@@ -189,6 +189,7 @@ const nameSize = (name, room, max) => Math.min(max, Math.floor(room / (Math.max(
 
 const matchupText = (p) => (p.bye ? BYE_LABEL : p.opponent ? `${p.isHome ? "vs" : "@"} ${p.opponent}` : "");
 const spotText = (lean) => (lean ? `${lean.call === "SMASH" ? "SMASH SPOT" : "TOUGH SPOT"} ${signed1(lean.effect)}` : null);
+const spotLabel = (lean) => (lean ? (lean.call === "SMASH" ? "SMASH SPOT" : "TOUGH SPOT") : null); // the start / sit card: the badge only, no points (they don't move the pick)
 
 // ---- the cards ---------------------------------------------------------------------------------------------------------------------------------
 
@@ -335,7 +336,7 @@ export function StartSitCard({ f, host, data, img }) {
         <div style={{ display: "flex", fontFamily: DISPLAY, fontSize: tall ? 100 : 84, lineHeight: 0.95, color: p.bye || p.out ? C.steel : chosen ? C.mint : C.star }}>{p.bye ? "BYE" : p.out ? "OUT" : fmt1(p.projection)}</div>
         <div style={{ display: "flex", flexDirection: "column", marginLeft: 14, marginBottom: 10 }}>
           {!(p.bye || p.out) && <Label size={tall ? 16 : 13}>Median</Label>}
-          {spotText(p.lean) && <div style={{ display: "flex", marginTop: 6, fontSize: tall ? 17 : 14, fontWeight: 700, color: SPOT[p.lean.call] }}>{spotText(p.lean)}</div>}
+          {spotLabel(p.lean) && <div style={{ display: "flex", marginTop: 6, fontSize: tall ? 17 : 14, fontWeight: 700, color: SPOT[p.lean.call] }}>{spotLabel(p.lean)}</div>}
         </div>
       </div>
       <div style={{ display: "flex", marginTop: tall ? 22 : 12 }}>
@@ -357,7 +358,7 @@ export function StartSitCard({ f, host, data, img }) {
           <div style={{ display: "flex", fontFamily: DISPLAY, fontSize: tall ? 50 : 40, textTransform: "uppercase", letterSpacing: 1 }}>{winner ? `Start ${winner.name}` : neither ? "Neither plays" : "Coin flip"}</div>
           <div style={{ display: "flex", fontSize: tall ? 20 : 16, fontWeight: 700 }}>{winner ? (a.bye || a.out || b.bye || b.out ? "the other isn't playing" : `+${gain.toFixed(1)} projected`) : neither ? "both off this week" : "within 0.1 points"}</div>
         </div>
-        <div style={{ display: "flex", fontSize: tall ? 17 : 13, color: C.steel, marginBottom: 6 }}>Median plus the Smash / Tough Spot effect: the two inputs that picked the higher scorer most often in our backtest.</div>
+        <div style={{ display: "flex", fontSize: tall ? 17 : 13, color: C.steel, marginBottom: 6 }}>By median projection, the same number as the weekly rankings. A Smash / Tough Spot is shown, not added.</div>
       </div>
     </Frame>
   );

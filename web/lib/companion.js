@@ -110,13 +110,6 @@ function lineupCards(savedTeams, gameStates, adjusted, injuriesByTeam) {
     // Why the player coming out won't score (founder, Nov 18 2026: "check if a player is on bye before saying they are projected to score 0"):
     // a bye, a listed-out tag, or no projection at all -- said in words, never as "about 0".
     const idle = out && (onBye(out, gameStates) ? `${out.name} is on bye this week` : out.unavailable ? `${out.name} is listed out` : !(num(out.myProjPts) > 0) ? `${out.name} isn't expected to play` : null);
-    const why = idle
-      ? ""
-      : inn.myLean?.effect > 0
-        ? ` ${inn.name} also has an easy matchup this week.`
-        : out?.myLean?.effect < 0
-          ? ` ${out.name} has a tough matchup this week.`
-          : "";
     const more = a.swaps.length > 1 ? ` ${plural(a.swaps.length - 1, "more change")} on the Lineup Alerts tab, ${fmt1(a.gain)} points in all.` : "";
     cards.push({
       id: `lineup:${t.id}`,
@@ -127,7 +120,7 @@ function lineupCards(savedTeams, gameStates, adjusted, injuriesByTeam) {
       body: idle
         ? `${idle}, so he won't score; ${inn.name} should be good for ${about(inn.myProjPts)}.${more}`
         : out
-        ? `We expect ${inn.name} to score ${about(inn.myProjPts)} and ${out.name} ${about(out.myProjPts)}: ${fmt1(top.gain)} more points for one switch.${why}${more}`
+        ? `We expect ${inn.name} to score ${about(inn.myProjPts)} and ${out.name} ${about(out.myProjPts)}: ${fmt1(top.gain)} more points for one switch.${more}`
         : `An empty spot scores zero; ${inn.name} should be good for ${about(inn.myProjPts)}.${more}`,
       player: chip({ name: inn.name, pos: inn.position, team: inn.team }),
       league: leagueOf(t),

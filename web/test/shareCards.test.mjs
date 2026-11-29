@@ -23,12 +23,12 @@ test("card tokens: round trip, tamper-proof, only known shapes", () => {
   assert.equal(cleanCard({ k: "d", id: "00-0034857", f: "2qb", m: "rebuilder" }), null);
 });
 
-test("start / sit: median plus the matchup effect, coin flips say so", () => {
-  assert.equal(startValue(12, 2.4), 14.4);
-  assert.equal(startValue(null, 2), null);
-  assert.deepEqual(pickStart({ projection: 12, effect: 0 }, { projection: 11, effect: 2.4 }), { pick: "b", gain: 1.4 });
+test("start / sit: by median alone (a Smash / Tough Spot adds nothing), coin flips say so", () => {
+  assert.equal(startValue(12), 12);
+  assert.equal(startValue(null), null);
+  assert.deepEqual(pickStart({ projection: 12, effect: 0 }, { projection: 11, effect: 2.4 }), { pick: "a", gain: 1 }); // a Smash Spot adds nothing
   assert.deepEqual(pickStart({ projection: 12 }, { projection: 12.04 }), { pick: null, gain: 0 });
-  assert.deepEqual(pickStart({ projection: 15 }, { projection: 10, effect: -2 }), { pick: "a", gain: 7 });
+  assert.deepEqual(pickStart({ projection: 15 }, { projection: 10, effect: -2 }), { pick: "a", gain: 5 });
 });
 
 const leans = [

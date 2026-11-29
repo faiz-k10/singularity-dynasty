@@ -1,24 +1,23 @@
 // Start / sit for one saved league (app/my-team/LineupAdvice.js, the Companion's "Lineup upgrade" cards): who to start over whom.
 // Pure; tested in test/lineupOptimizer.test.mjs.
 //
-// THE DECISION uses only what held up in a backtest (model/backtest_start_sit_rules.py: 2026 weeks 1-6 as published, ~43,000 same-position
-// pairs, "which rule picks the player who actually scored more"):
-//   - the weekly median (projection) -- the baseline;
-//   - plus his Smash Spot / Tough Spot, the FULL points-per-game effect the rankings page quotes for it (saved as myLean = { call, effect }).
-//     Among close calls (medians within 4 points) with a flagged player, picking by median alone was right 57.2% of the time, adding
-//     0.5x the effect 63.5%, the full effect 65.5%, 1.5x 65.2%; flagged Smash players beat their median by +2.5 on average (quoted effect
-//     +2.4), Tough players fell short by -2.3 (quoted -2.2), unflagged players by 0.0.
+// THE DECISION is the weekly median (projection) alone -- the published number (founder, Nov 29 2026: no Smash / Tough Spot points added;
+// the badge is still shown beside the name, saved as myLean = { call, effect }). Evidence for the median (model/backtest_start_sit_rules.py:
+// 2026 weeks 1-6 as published, ~43,000 same-position pairs, "which rule picks the player who actually scored more"): it was the best single
+// input (54.4% on close calls). Adding the full Smash / Tough effect scored higher in that backtest (65.5% vs 57.2% among flagged close
+// calls) and was used Oct 24 - Nov 29 2026; it was dropped because it isn't part of the published projection and a flat team-level effect
+// over-boosted low-volume players (an 8.0-median WR3 + 4.1 against Tennessee "beat" a 9.0-median WR).
 // NOT used: the floor and the ceiling. As tie-breakers or blended in (30/40/30, ceiling alone, mean of floor and ceiling) they picked the
 // higher scorer LESS often than the median in close calls (ceiling alone 48.1% vs 54.4%, 30/40/30 50.2%), and the ranges aren't equally
 // reliable: the widest-range quartile beat its ceiling 4.5% of the time (the narrowest 16.1%), and players whose ceiling is over 3x their
 // median beat it 3.8%. Likewise no win-chance simulation decides anything: that idea has NOT been backtested. A swap's gain is in points of
-// median + matchup trend; the floor and ceiling are shown for context only.
+// median; the floor and ceiling are shown for context only.
 //
 // What it will NOT touch: a player whose game has started (Sleeper locks him) stays where he is and can't be moved in or out;
 // slots our model has no projection for (K, DEF, IDP) and players with no projection keep whoever is there now. A player the injury
 // feed lists Doubtful or worse is never a start (and a starter like that scores 0).
 import { ELIGIBLE } from "./lineupSlots.js";
-import { num, round1 as r1, fmt1 } from "./format.js";
+import { num, round1 as r1 } from "./format.js";
 import { startValue } from "./startSit.js";
 
 // "SUPER_FLEX" -> "SUPERFLEX": how a slot is named on screen (the one place that maps it).
@@ -31,8 +30,8 @@ const MIN_GAIN = 0.1;
 const OUT_SEVERITY = 3;
 const outNames = (injuries) => new Set((injuries || []).filter((i) => i.severity >= OUT_SEVERITY).map((i) => i.name));
 
-// What a player is worth for start / sit: his median plus the full points effect of a Smash / Tough Spot (see the header for the evidence).
-const value = (p) => startValue(num(p.myProjPts), num(p.myLean?.effect));
+// What a player is worth for start / sit: his median (see the header).
+const value = (p) => startValue(num(p.myProjPts));
 
 // Roster with locks, Out players zeroed, the slots that can change and the bench players who can move in. null when there is nothing to optimize.
 function prepare(team, gameStates, injuries) {
@@ -92,16 +91,12 @@ export function optimizeLineup(team, gameStates, injuries = []) {
   return { current: r1(current), best: r1(current + gain), gain: r1(gain), swaps, optimizedSlots: open.length, lockedStarters: slots.length - open.length };
 }
 
-// What besides the medians moved a swap, in the numbers the site publishes: a Smash / Tough Spot on either side, or that the starter is listed Out
-// ("" otherwise -- an empty slot needs no caption).
-const leanText = (p) => (p.myLean ? `${p.myLean.call === "SMASH" ? "Smash" : "Tough"} Spot ${p.myLean.effect > 0 ? "+" : "−"}${fmt1(Math.abs(p.myLean.effect))}` : null);
+// What besides the medians moved a swap: only that the starter is listed Out ("" otherwise).
 function whyFor(inn, out) {
-  if (!out) return "";
-  if (out.unavailable) return `${out.name} is listed Out`;
-  return [inn.myLean && `${leanText(inn)} for him`, out.myLean && `${leanText(out)} for ${out.name}`].filter(Boolean).join(" · ");
+  return out?.unavailable ? `${out.name} is listed Out` : "";
 }
 
-// The advice for a league: the same greedy one-for-one swaps, valued by median + matchup trend.
+// The advice for a league: the same greedy one-for-one swaps, valued by median.
 export function lineupAdvice(team, gameStates, injuries = []) {
   const r = optimizeLineup(team, gameStates, injuries);
   return r && { ...r, swaps: r.swaps.map((x) => ({ ...x, why: whyFor(x.in, x.out) })) };

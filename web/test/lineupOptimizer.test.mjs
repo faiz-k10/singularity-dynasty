@@ -206,20 +206,16 @@ test("a higher median wins even when the range is tight", () => {
   assert.equal(a.swaps[0].why, ""); // the rows show both medians; nothing else moved it
 });
 
-test("a Smash Spot adds its full published effect and can flip a close call; a Tough Spot subtracts it", () => {
-  const near = PL("3", "Near", "WR", "D", 10.2, 8, 12);
-  assert.equal(lineupAdvice(league([near]), PRE).swaps.length, 0); // 10.2 < 10.8
-  const smash = { ...near, myLean: { call: "SMASH", effect: 2.4 } };
-  const a = lineupAdvice(league([smash]), PRE);
-  assert.equal(a.swaps[0].in.name, "Near");
-  assert.equal(a.swaps[0].gain, 1.8); // 10.2 + 2.4 - 10.8
-  assert.match(a.swaps[0].why, /^Smash Spot \+2\.4 for him$/);
+test("a Smash or Tough Spot does not move start / sit: the decision is by median, the badge stays on the player", () => {
+  const near = { ...PL("3", "Near", "WR", "D", 10.2, 8, 12), myLean: { call: "SMASH", effect: 4.1 } };
+  assert.equal(lineupAdvice(league([near]), PRE).swaps.length, 0); // 10.2 < 10.8, Smash Spot or not
   const tough = league([PL("3", "Better", "WR", "D", 11.5, 9, 14)]);
   tough.players[1] = { ...tough.players[1], myLean: { call: "AVOID", effect: -2.2 } }; // the starter's Tough Spot
   const b = lineupAdvice(tough, PRE);
   assert.equal(b.swaps[0].in.name, "Better");
-  assert.equal(b.swaps[0].gain, 2.9); // 11.5 - (10.8 - 2.2)
-  assert.match(b.swaps[0].why, /Tough Spot −2\.2 for Steady/);
+  assert.equal(b.swaps[0].gain, 0.7); // 11.5 - 10.8, the Tough Spot adds nothing
+  assert.equal(b.swaps[0].why, "");
+  assert.equal(b.swaps[0].out.myLean.call, "AVOID"); // the badge's data is still there for the tag
 });
 
 test("an Out starter is replaced, an Out bench player never chosen", () => {

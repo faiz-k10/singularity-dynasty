@@ -18,7 +18,7 @@ function Who({ p }) {
   );
 }
 
-// A Smash / Tough Spot tag when his matchup is flagged (it moves his number in the decision).
+// A Smash / Tough Spot tag when his matchup is flagged (shown for information; the decision is by median, lib/startSit.js).
 function LeanTag({ p }) {
   if (!p.myLean) return null;
   const lean = p.myLean.call === "SMASH" ? "Smash" : "Tough";
