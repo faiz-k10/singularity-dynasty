@@ -21,8 +21,13 @@ suppressMessages(library(jsonlite))
 source("dynasty_params.R")   # WINDOW, HALF_LIFE
 
 POSITIONS <- c("QB", "RB", "WR", "TE")
-REPL_RANK   <- list(`1QB` = c(QB = 16, RB = 29, WR = 42, TE = 6), SF = c(QB = 24, RB = 29, WR = 42, TE = 6))   # Contender (34 games)
-REPL_RANK_S <- list(`1QB` = c(QB = 5,  RB = 29, WR = 42, TE = 6), SF = c(QB = 20, RB = 29, WR = 42, TE = 6))   # Rebuilder (17 games)
+REPL_RANK   <- list(`1QB` = c(QB = 14, RB = 29, WR = 42, TE = 6), SF = c(QB = 24, RB = 29, WR = 42, TE = 6))   # Contender (WINDOW games, dynasty_params.R)
+REPL_RANK_S <- list(`1QB` = c(QB = 3,  RB = 29, WR = 42, TE = 6), SF = c(QB = 20, RB = 29, WR = 42, TE = 6))   # Rebuilder (WINDOW_SHORT games)
+# 1QB only: how far apart QBs sit -- a QB's points over replacement are multiplied by this (1 = as measured). Refit Nov 29 2026 by a quiz
+# of the founder ("wayyy too many QBs" in the 1QB top 20; targets: best QB around #18-22, 5-6 QBs in the top 50, Olave over Purdy,
+# then "a bit higher" for both): Contender QB14 + 0.7 -> best QB #18, 6 in the top 50; Rebuilder QB3 + 1.1 -> best #26, 6 in the top
+# 50, none in the top 24. (Was QB16 / QB5 with no spread: 10 and 8 QBs in the top 50, best #8 and #19.) Superflex is unchanged.
+QB_SPREAD_1QB <- c(contender = 0.7, rebuilder = 1.1)
 # Superflex Contender only: a QB above the QB12 level gets ELITE_K extra points a game for each point he is above it, up to ELITE_CAP
 # points (a bonus of up to 3 PPG: the top QBs go first). Capped because an uncapped premium put Josh Allen at 10.0 and the next player at 3.8.
 ELITE_RANK <- 12; ELITE_K <- 3; ELITE_CAP <- 1
@@ -52,13 +57,13 @@ replacement_ppg <- function(ref, ranks = REPL_RANK) sapply(names(ranks), functio
 }))
 repl   <- replacement_ppg(ref)     # Contender: 34-game memory
 repl_s <- replacement_ppg(ref_s, REPL_RANK_S)   # Rebuilder: 17-game memory, its own ranks
-elite  <- replacement_ppg(ref, list(SF = c(QB = ELITE_RANK, RB = 1, WR = 1, TE = 1)))["QB", "SF"]   # the QB12 line (34 games)
+elite  <- replacement_ppg(ref, list(SF = c(QB = ELITE_RANK, RB = 1, WR = 1, TE = 1)))["QB", "SF"]   # the QB12 line (Contender window)
 done_at <- function(p) { t <- agev[agev$position == p, ]; t <- t[order(t$age), ]; i <- which(t$retained_smooth < 0.5)[1]
   t$age[i - 1] + (t$retained_smooth[i - 1] - 0.5) / (t$retained_smooth[i - 1] - t$retained_smooth[i]) }
 DONE_AGE <- sapply(POSITIONS, function(p) if (p %in% names(DONE_FIXED)) DONE_FIXED[[p]] else round(done_at(p), 1))
 cat("done ages:", paste(names(DONE_AGE), DONE_AGE), "\n")
-cat("replacement PPG (34 games, Contender):\n"); print(round(repl, 2))
-cat("replacement PPG (17 games, Rebuilder):\n"); print(round(repl_s, 2))
+cat("replacement PPG (Contender window):\n"); print(round(repl, 2))
+cat("replacement PPG (Rebuilder window):\n"); print(round(repl_s, 2))
 
 rmse <- sapply(POSITIONS, function(p) bt$rmse_y1[bt$position == p & bt$window == WINDOW & bt$half_life == HALF_LIFE])
 sd_prod <- 9 / V_HI * rmse
@@ -76,11 +81,12 @@ d$games_s <- ifelse(is.na(d$games_in_window_s), d$games_in_window, d$games_in_wi
 d$age <- round(as.numeric(AGE_DATE - as.Date(d$birth_date)) / 365.25, 1)
 # NOT clipped: a player below replacement is worth LESS than replacement, so his production score goes below 1 (a floor at 1
 # had let a 1.7 PPG rookie and a 6 PPG backup tie, and then his age decided the order)
-por <- function(f) round(1 + 9 * (d$ppg_weighted - repl[cbind(d$position, f)]) / V_HI, 2)
+qb_k <- function(f, mode) if (f == "1QB") ifelse(d$position == "QB", QB_SPREAD_1QB[[mode]], 1) else 1
+por <- function(f) round(1 + qb_k(f, "contender") * 9 * (d$ppg_weighted - repl[cbind(d$position, f)]) / V_HI, 2)
 d$por_1qb <- por("1QB")
 d$por_sf <- round(por("SF") + ifelse(d$position == "QB", ELITE_K * 9 * pmin(ELITE_CAP, pmax(0, d$ppg_weighted - elite)) / V_HI, 0), 2)
 d$sd_prod <- round(sd_prod[d$position], 2)
-por_s <- function(f) round(1 + 9 * (d$ppg_s - repl_s[cbind(d$position, f)]) / V_HI, 2)
+por_s <- function(f) round(1 + qb_k(f, "rebuilder") * 9 * (d$ppg_s - repl_s[cbind(d$position, f)]) / V_HI, 2)
 d$por_1qb_s <- por_s("1QB"); d$por_sf_s <- por_s("SF")
 d$sd_prod_s <- round(sd_prod_s[d$position], 2)
 
