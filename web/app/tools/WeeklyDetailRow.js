@@ -354,7 +354,7 @@ export function PlayerStatsRow({ row }) {
         </span>
         <div className="weekly-stats-pair">
           <div className="weekly-stats-item" data-fit>
-            <span className="weekly-player-stat-label">Position rank</span>
+            <span className="weekly-player-stat-label">Projected rank</span>
             <span className="weekly-stats-value-big weekly-stats-value-gold">{bye ? "—" : row.positionLabel || "—"}</span>
           </div>
           {/* A player who has played this week shows his ACTUAL points here instead of the median projection. */}
