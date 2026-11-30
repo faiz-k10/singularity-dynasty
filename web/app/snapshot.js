@@ -118,6 +118,18 @@ function copyLoaded(img) {
 
 export async function sameSiteImages(el) {
   const swapped = [];
+  // Safari draws the picture as an image of the page, where nothing is ever "in view": an image marked loading="lazy" (the team logos)
+  // is never loaded there and came out blank, while the player photo (no such mark) showed (founder, Nov 30 2026). Chrome ignores the
+  // marks there, so it only ever failed in Safari. For the moment of the picture every image loads eagerly and decodes in step.
+  for (const img of el.querySelectorAll("img")) {
+    const loading = img.getAttribute("loading"), decoding = img.getAttribute("decoding");
+    if (loading == null && decoding == null) continue;
+    img.removeAttribute("loading"); img.removeAttribute("decoding");
+    swapped.push(() => {
+      if (loading != null) img.setAttribute("loading", loading);
+      if (decoding != null) img.setAttribute("decoding", decoding);
+    });
+  }
   await Promise.all([...el.querySelectorAll("img")].map(async (img) => {
     const src = foreign(img);
     if (!src) {
