@@ -2360,7 +2360,7 @@ footer .fcoord{font-size:10.5px; color:var(--star-dim); letter-spacing:0.08em;}
 .weekly-detail-grid .weekly-stats-next{
   border-color:rgba(var(--horizon-gold-rgb),0.6);
   background:linear-gradient(160deg, rgba(var(--horizon-gold-rgb),0.14), rgba(var(--horizon-gold-rgb),0.03) 60%, transparent);
-  box-shadow:0 0 0 1px rgba(var(--horizon-gold-rgb),0.12), 0 8px 28px rgba(var(--horizon-gold-rgb),0.10);
+  box-shadow:0 0 0 1px rgba(var(--horizon-gold-rgb),0.12); /* no soft drop glow: it spilled onto the Last week box beside it as a darker strip (founder, Nov 29 2026) */
 }
 @media (max-width:640px){ .weekly-stats-split{grid-template-columns:1fr;} }
 
@@ -4380,7 +4380,7 @@ html{font-stretch:82%;}
 .compare-panels .weekly-stats-next{
   border-color:rgba(var(--horizon-gold-rgb),0.6);
   background:linear-gradient(160deg, rgba(var(--horizon-gold-rgb),0.14), rgba(var(--horizon-gold-rgb),0.03) 60%, transparent);
-  box-shadow:0 0 0 1px rgba(var(--horizon-gold-rgb),0.12), 0 8px 28px rgba(var(--horizon-gold-rgb),0.10);
+  box-shadow:0 0 0 1px rgba(var(--horizon-gold-rgb),0.12); /* no soft drop glow: it spilled onto the Last week box beside it as a darker strip (founder, Nov 29 2026) */
 }
 .compare-panels .weekly-detail-curve-panel, .compare-panels .weekly-detail-pct-panel{max-width:none; padding:16px;}
 .compare-panels .weekly-gamelog-panel{padding:16px;}

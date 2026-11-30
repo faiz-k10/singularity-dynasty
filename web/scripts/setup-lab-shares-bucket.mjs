@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 const BUCKET = "lab-shares";
-const options = { public: true, fileSizeLimit: 4 * 1024 * 1024, allowedMimeTypes: ["image/png", "application/json"] };
+const options = { public: true, fileSizeLimit: 4 * 1024 * 1024, allowedMimeTypes: ["image/png", "image/jpeg", "application/json"] };
 
 const { data: existing } = await supabase.storage.getBucket(BUCKET);
 const { error } = existing ? await supabase.storage.updateBucket(BUCKET, options) : await supabase.storage.createBucket(BUCKET, options);

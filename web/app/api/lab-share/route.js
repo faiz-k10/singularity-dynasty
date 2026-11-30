@@ -49,7 +49,7 @@ export async function POST(request) {
   ]);
   if (img.error || json.error) {
     console.error("[lab-share] upload failed:", img.error?.message || json.error?.message);
-    return NextResponse.json({ error: "Couldn't create the share link. Try again." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't create the share link." }, { status: 500 });
   }
   awardLater(user.id, "share"); // a Night Sky star, once a day
   console.info("[lab-share]", JSON.stringify({ id, user: user.id })); // who made which share, in the server log only (the bucket is public)
