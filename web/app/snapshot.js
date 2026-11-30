@@ -52,6 +52,11 @@ function styleList(el) {
   }
   return [...keep];
 }
+// A style that points into the page (the logo's mask: url("#sd-mark-disc-...")) is NOT copied: html-to-image takes any url() in a copied
+// style for a file to download and embed, so it fetched the whole page and set the mask to that HTML -- an invalid mask, ignored, which
+// drew The Observatory's exported logo as a solid square with a ring (founder, Nov 29 2026). Left out, the element's own mask="url(#...)"
+// attribute applies and resolves inside the picture.
+const pageRef = /url\(\s*["']?#/;
 export async function withStyleList(el, draw) {
   const list = styleList(el);
   const real = window.getComputedStyle;
@@ -62,6 +67,7 @@ export async function withStyleList(el, draw) {
         if (k === "length") return list.length;
         if (typeof k === "string" && /^\d+$/.test(k)) return list[+k];
         if (k === "cssText") return "";
+        if (k === "getPropertyValue") return (name) => { const v = t.getPropertyValue(name); return pageRef.test(v) ? "" : v; };
         const v = Reflect.get(t, k, t);
         return typeof v === "function" ? v.bind(t) : v;
       },
