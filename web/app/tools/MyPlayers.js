@@ -175,7 +175,7 @@ export function MyEmpty({ status, toggle = null }) {
       {status === "signedOut" ? (
         <Link href={joinHref(here)} prefetch={false} className="mine-empty-note">Sign in to see which of your teams he is on</Link>
       ) : status === "noTeams" ? (
-        <Link href="/my-team" prefetch={false} className="mine-empty-note">Add your team to see where he is</Link>
+        <Link href="/my-team" prefetch={false} className="mine-empty-note">Add your team to check on this player&rsquo;s status</Link>
       ) : (
         <span className="mine-empty-note">Not on any of your teams</span>
       )}
