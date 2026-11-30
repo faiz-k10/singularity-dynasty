@@ -9,6 +9,12 @@ import { useLayoutEffect, useRef } from "react";
 // CSS) is lowered a little at a time, down to a floor. Re-measured when the box is resized and when fonts finish loading.
 const STEP = 0.03;
 const FLOOR = 0.5;
+// Fit to a little less than the full width: a share picture draws the text again with the embedded fonts, which can come out a few pixels
+// wider than on screen, and a heading that filled its box exactly then lost its last piece (founder, Nov 30 2026: the opponent's logo after
+// "Played @" was cut off in the export). Only for children marked data-fit="slack" (the heading): a child sized to its own text can never
+// leave room inside itself, and would shrink to the floor.
+const SLACK = 0.94;
+const room = (n) => n.clientWidth * (n.dataset.fit === "slack" ? SLACK : 1);
 
 export default function FitBox({ className, children }) {
   const ref = useRef(null);
@@ -23,7 +29,7 @@ export default function FitBox({ className, children }) {
       const range = document.createRange();
       const tooWide = (n) => {
         range.selectNodeContents(n);
-        return range.getBoundingClientRect().width > n.clientWidth + 0.5;
+        return range.getBoundingClientRect().width > room(n) + 0.5;
       };
       // Text width scales with the font size, so one measurement at full size gives the factor directly (one layout instead of one per 3%
       // step -- inside the big rankings table each forced layout is expensive); the small loop only covers rounding.
@@ -31,7 +37,7 @@ export default function FitBox({ className, children }) {
       for (const n of marked) {
         range.selectNodeContents(n);
         const w = range.getBoundingClientRect().width;
-        if (w > n.clientWidth + 0.5) ratio = Math.min(ratio, n.clientWidth / w);
+        if (w > room(n) + 0.5) ratio = Math.min(ratio, room(n) / w);
       }
       if (ratio < 1) {
         s = Math.max(FLOOR, Math.floor(ratio * 100) / 100);

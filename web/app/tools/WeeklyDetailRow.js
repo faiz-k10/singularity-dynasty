@@ -342,7 +342,7 @@ export function PlayerStatsRow({ row }) {
   return (
     <div className="weekly-stats-split">
       <FitBox className="stat-panel weekly-stats-next">
-        <span className="weekly-stats-eyebrow weekly-stats-eyebrow-next" data-fit>
+        <span className="weekly-stats-eyebrow weekly-stats-eyebrow-next" data-fit="slack">
           This week{!bye && ` · ${row.playedThisWeek != null ? "Played" : "Projected"}`}
           {row.opponent && !isBye(row.opponent) && (
             <span className="weekly-stats-opp">
