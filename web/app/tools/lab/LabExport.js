@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ShareDialog from "../../ShareDialog";
-import { loadLib, fontsFor, bodyColor, withStyleList, toShareCard, uploadShare } from "../../snapshot";
+import { loadLib, fontsFor, bodyColor, withStyleList, sameSiteImages, toShareCard, uploadShare } from "../../snapshot";
 
 // The library and the font CSS are the heavy first-time costs (a chunk download + parse, then every font file fetched and base64'd). They are
 // fetched when the browser is idle after The Observatory loads, so opening the menu never has to do them while the pointer is on it.
@@ -17,7 +17,10 @@ async function renderPng(stage) {
   const holder = document.createElement("div");
   holder.setAttribute("aria-hidden", "true");
   holder.style.cssText = `position:fixed; left:-100000px; top:0; width:${stage.offsetWidth}px; pointer-events:none;`;
+  // images copied into the page first (team logos as data: addresses, photos through the relay) so the copy carries them
+  const restore = await sameSiteImages(stage);
   const copy = stage.cloneNode(true);
+  restore();
   copy.classList.add("is-exporting");
   holder.appendChild(copy);
   document.body.appendChild(holder);

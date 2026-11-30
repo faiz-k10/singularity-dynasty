@@ -100,11 +100,39 @@ const foreign = (img) => {
   const src = img.currentSrc || img.src;
   return src && !src.startsWith("data:") && !src.startsWith("blob:") && new URL(src, location.href).origin !== location.origin ? src : null;
 };
-async function sameSiteImages(el) {
+// Our own images (team logos) are copied straight off the picture already on screen into a data: address the library uses as is. Left to
+// the library they were downloaded again, and on the founder's machine every team logo came back empty and was missing from the picture
+// (Nov 30 2026; the relayed photo was fine). A loaded same-site image can be drawn onto a canvas without tainting it.
+const copied = new Map(); // address -> data: URL
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+function copyLoaded(img) {
+  const src = img.currentSrc || img.src;
+  if (!copied.has(src)) {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d").drawImage(img, 0, 0);
+    copied.set(src, c.toDataURL("image/png"));
+  }
+  return copied.get(src);
+}
+
+export async function sameSiteImages(el) {
   const swapped = [];
   await Promise.all([...el.querySelectorAll("img")].map(async (img) => {
     const src = foreign(img);
-    if (!src) return;
+    if (!src) {
+      const own = img.currentSrc || img.src;
+      if (!own || own.startsWith("data:") || own.startsWith("blob:")) return;
+      // never loaded (the other theme's hidden logo): a blank stands in, so the picture downloads nothing
+      let data = BLANK;
+      if (img.complete && img.naturalWidth) { try { data = copyLoaded(img); } catch { return; } }
+      const { srcset } = img;
+      img.removeAttribute("srcset"); img.src = data;
+      // a hidden lazy image never decodes (it waits to be shown), so only the visible ones are waited for
+      if (data !== BLANK) await img.decode().catch(() => {});
+      swapped.push(() => { img.src = own; if (srcset) img.srcset = srcset; });
+      return;
+    }
     const local = await relay(src);
     if (local) {
       const { srcset } = img;
