@@ -17,6 +17,63 @@ export async function fontsFor(el) {
 }
 export const bodyColor = () => getComputedStyle(document.body).backgroundColor;
 
+// Which style properties to copy into the picture (founder, Nov 29 2026: "the speed for the image to render is still too slow, it took 7 seconds").
+// html-to-image copies EVERY computed property of every element (~590 x ~400 elements on a player dashboard = a 6 MB picture description
+// that then has to be parsed and drawn, 3-7 seconds). Most of those values are the browser's defaults, which the copy gets anyway, so only
+// the properties that differ from the default on at least one element (or its ::before / ::after) are copied, plus the ones the browser
+// styles differently per element type (a button's padding, a link's underline, a heading's margins) and every site colour variable an
+// element refers to directly (a chart dot's fill="var(--pos-wr)": the picture has no stylesheet to resolve it, so it would draw black).
+// The library (1.11.11) has no setting for this -- 1.11.12+ adds one but also stops copying the styles of everything inside a chart (svg),
+// which drew the Dynasty profile's dial and charts black, so DON'T upgrade it -- so while a picture is drawn, getComputedStyle hands it
+// the browser's real values but only lists these properties (withStyleList). Checked: a player dashboard's picture is pixel-for-pixel the
+// same as with every property copied, and draws in ~0.7s instead of 3-4s.
+const ALWAYS = ["display", "box-sizing", "margin-top", "margin-right", "margin-bottom", "margin-left", "padding-top", "padding-right",
+  "padding-bottom", "padding-left", "border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-top-style",
+  "border-right-style", "border-bottom-style", "border-left-style", "border-top-color", "border-right-color", "border-bottom-color",
+  "border-left-color", "color", "background-color", "font-family", "font-size", "font-weight", "font-style", "line-height", "text-align",
+  "text-decoration-line", "text-decoration-color", "vertical-align", "white-space", "list-style-type", "appearance", "-webkit-appearance",
+  "outline-style", "outline-width", "cursor", "width", "height", "fill", "stroke"];
+let defaults = null;
+function styleList(el) {
+  if (!defaults) {
+    const probe = document.createElement("div");
+    probe.style.cssText = "all:initial";
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    defaults = new Map(Array.from(cs, (name) => [name, cs.getPropertyValue(name)]));
+    probe.remove();
+  }
+  const keep = new Set(ALWAYS);
+  const check = (cs) => { for (const [name, value] of defaults) if (!keep.has(name) && cs.getPropertyValue(name) !== value) keep.add(name); };
+  for (const node of [el, ...el.querySelectorAll("*")]) {
+    check(getComputedStyle(node));
+    for (const attr of node.attributes) for (const m of attr.value.matchAll(/var\((--[\w-]+)/g)) keep.add(m[1]);
+    for (const pseudo of ["::before", "::after"]) { const ps = getComputedStyle(node, pseudo); if (ps.content && ps.content !== "none" && ps.content !== "normal") check(ps); }
+  }
+  return [...keep];
+}
+export async function withStyleList(el, draw) {
+  const list = styleList(el);
+  const real = window.getComputedStyle;
+  window.getComputedStyle = function (node, pseudo) {
+    const cs = real.call(window, node, pseudo);
+    return new Proxy(cs, {
+      get(t, k) {
+        if (k === "length") return list.length;
+        if (typeof k === "string" && /^\d+$/.test(k)) return list[+k];
+        if (k === "cssText") return "";
+        const v = Reflect.get(t, k, t);
+        return typeof v === "function" ? v.bind(t) : v;
+      },
+    });
+  };
+  try {
+    return await draw();
+  } finally {
+    window.getComputedStyle = real;
+  }
+}
+
 // The element exactly as it is on screen (its real styles, at twice the screen's pixels, on the page's background), leaving out anything that
 // matches `skip` (the Share button itself). Drawing blocks the page for a moment, so it first lets the page paint.
 // Images from another site (player photos on Sleeper's server) can't be copied into a picture, so for the moment of the snapshot they are
@@ -71,15 +128,16 @@ export async function snapshotPng(el, { skip = ".share-card-btn, [data-noshot]" 
   await new Promise((r) => setTimeout(r, 20)); // lets the pop-up paint first
   const restore = await sameSiteImages(el);
   try {
-    const blob = await toBlob(el, {
+    const fontEmbedCSS = await fontsFor(el);
+    const blob = await withStyleList(el, () => toBlob(el, {
       pixelRatio: 2,
       backgroundColor: bodyColor(),
-      fontEmbedCSS: await fontsFor(el),
+      fontEmbedCSS,
       width: el.offsetWidth,
       height: el.offsetHeight,
       style: { margin: "0", position: "static", left: "auto", top: "auto", transform: "none" },
       filter: (node) => !(node instanceof Element && node.matches?.(skip)),
-    });
+    }));
     if (!blob) throw new Error("no image");
     return blob;
   } finally {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ShareDialog from "../../ShareDialog";
-import { loadLib, fontsFor, bodyColor, toShareCard, uploadShare } from "../../snapshot";
+import { loadLib, fontsFor, bodyColor, withStyleList, toShareCard, uploadShare } from "../../snapshot";
 
 // The library and the font CSS are the heavy first-time costs (a chunk download + parse, then every font file fetched and base64'd). They are
 // fetched when the browser is idle after The Observatory loads, so opening the menu never has to do them while the pointer is on it.
@@ -22,13 +22,15 @@ async function renderPng(stage) {
   holder.appendChild(copy);
   document.body.appendChild(holder);
   try {
-    const blob = await toBlob(copy, {
+    const fontEmbedCSS = await fontsFor(copy);
+    // only the style properties that matter (app/snapshot.js): a much smaller picture to draw
+    const blob = await withStyleList(copy, () => toBlob(copy, {
       pixelRatio: 2,
       backgroundColor: bodyColor(),
-      fontEmbedCSS: await fontsFor(copy),
+      fontEmbedCSS,
       width: Math.max(copy.scrollWidth, copy.offsetWidth),
       style: { margin: "0" },
-    });
+    }));
     if (!blob) throw new Error("no image");
     return blob;
   } finally {
