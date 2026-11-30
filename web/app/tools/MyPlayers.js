@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { joinHref } from "@/lib/joinLink";
@@ -134,13 +134,44 @@ export function MyPlayersFilter({ mine, view, gated, compact }) {
 // How a player of yours is marked in the tables: his name is set in the brand colour (`mineClass`, on the name cell) -- nothing else, no count of teams.
 export const mineClass = (owned) => (owned ? " is-mine" : "");
 
+// The opened player's "Your player" panel can hide the viewer's teams (founder, Nov 30 2026: a toggle at its top right, so a screenshot or a
+// share picture doesn't show which leagues he is in). Hidden = the panel acts as if no teams were entered. One choice for every opened
+// player, remembered in this browser.
+const HIDE_KEY = "sd-hide-my-teams";
+const HIDE_EVENT = "sd-hide-my-teams";
+const readHide = () => { try { return localStorage.getItem(HIDE_KEY) === "1"; } catch { return false; } };
+const onHide = (cb) => {
+  window.addEventListener(HIDE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => { window.removeEventListener(HIDE_EVENT, cb); window.removeEventListener("storage", cb); };
+};
+export function useHideTeams() {
+  const hidden = useSyncExternalStore(onHide, readHide, () => false);
+  const setHidden = (v) => {
+    try { localStorage.setItem(HIDE_KEY, v ? "1" : "0"); } catch {}
+    window.dispatchEvent(new Event(HIDE_EVENT));
+  };
+  return [hidden, setHidden];
+}
+
+// The switch itself; left out of share pictures (data-noshot).
+export function TeamsToggle({ hidden, onChange }) {
+  return (
+    <button type="button" role="switch" aria-checked={!hidden} aria-label="Show my teams" className={`mine-teams-toggle${hidden ? "" : " is-on"}`}
+      onClick={() => onChange(!hidden)} data-noshot>
+      <span className="mine-teams-toggle-label">Teams</span>
+      <span className="mine-teams-toggle-track"><span className="mine-teams-toggle-knob" /></span>
+    </button>
+  );
+}
+
 // The far-right panel's empty state, for a player who is on none of the viewer's saved teams (or a viewer with no
 // saved teams / not signed in). `status`: "signedOut" | "noTeams" | "ready".
-export function MyEmpty({ status }) {
+export function MyEmpty({ status, toggle = null }) {
   const here = usePathname();
   return (
     <div className="mine-strip mine-strip-vertical">
-      <span className="weekly-panel-title">Your player</span>
+      <div className="mine-panel-head"><span className="weekly-panel-title">Your player</span>{toggle}</div>
       {status === "signedOut" ? (
         <Link href={joinHref(here)} prefetch={false} className="mine-empty-note">Sign in to see which of your teams he is on</Link>
       ) : status === "noTeams" ? (
@@ -152,12 +183,14 @@ export function MyEmpty({ status }) {
   );
 }
 
-export function MyStrip({ owned, vertical = false }) {
+export function MyStrip({ owned, vertical = false, toggle = null }) {
   if (!owned) return null;
   return (
     <div className={`mine-strip${vertical ? " mine-strip-vertical" : ""}`}>
       {/* Vertical (the opened-player panel, a fixed size) heads itself like every other panel there (dash + dim title); the leagues scroll under it. */}
-      <span className={vertical ? "weekly-panel-title" : "mine-strip-star"}>{vertical ? "Your player" : "★ Your player"}</span>
+      {vertical
+        ? <div className="mine-panel-head"><span className="weekly-panel-title">Your player</span>{toggle}</div>
+        : <span className="mine-strip-star">★ Your player</span>}
       <div className={vertical ? "mine-strip-list" : "mine-strip-leagues"}>
         {owned.leagues.map((l, i) => (
           <div key={i} className="mine-strip-row">

@@ -11,7 +11,7 @@ import { getAchievements } from "./achievements";
 import DragonBall from "./DragonBall";
 import { badgeTitle } from "@/lib/badgeBlurbs";
 import FitBox from "./FitBox";
-import { MyStrip, MyEmpty } from "./MyPlayers";
+import { MyStrip, MyEmpty, TeamsToggle, useHideTeams } from "./MyPlayers";
 import { PANEL_KEYS } from "@/lib/statPanel";
 import { ageOn, formatHeight } from "@/lib/format";
 import { PROFILE_METRICS as METRICS } from "@/lib/statMetrics";
@@ -575,9 +575,15 @@ export default function WeeklyDetailRow({ row, colSpan, maxSpread, owned, mineSt
   // Left: This week / Last week, then the "Your player" panel and the Outcome Curve; middle: Recent Games on its own; right: the usage /
   // touchdown profile (founder, Oct 29 2026: Recent Games swapped places with Your player + Outcome Curve). Without a "Your player"
   // panel the left column is just the boxes and the curve.
+  // The Teams switch (top right) hides his leagues: the panel then reads as it does with no teams entered, and so does the share picture.
+  const [hideTeams, setHideTeams] = useHideTeams();
+  const hasTeams = owned || mineStatus === "ready";
+  const toggle = hasTeams ? <TeamsToggle hidden={hideTeams} onChange={setHideTeams} /> : null;
   const mine = (owned || mineStatus) && (
     <div className="stat-panel weekly-detail-mine-panel">
-      {owned ? <MyStrip owned={owned} vertical /> : <MyEmpty status={mineStatus} />}
+      {owned && !hideTeams
+        ? <MyStrip owned={owned} vertical toggle={toggle} />
+        : <MyEmpty status={hasTeams && hideTeams ? "noTeams" : mineStatus} toggle={toggle} />}
     </div>
   );
   return (
