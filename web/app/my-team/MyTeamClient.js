@@ -14,7 +14,6 @@ import RosterNews from "./RosterNews";
 import PanelBoard, { StaticPanel } from "./PanelBoard";
 import MyWeekFeed from "./MyWeekFeed";
 import PositionBadge from "../tools/PositionBadge";
-import AchievementDots from "../tools/AchievementDots";
 import { sortRows, sortArrow } from "@/lib/sortLink";
 import { buildPortfolio, aggregateGames, PORTFOLIO_COLUMN_TYPES } from "@/lib/portfolio";
 import { liveRosterNews, lineupChanged } from "@/lib/rosterAlerts";
@@ -245,7 +244,7 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
                   <td className="player-cell align-left">
                     <span className="exp-player">
                       {bioOf(p)?.headshot ? <img className="exp-photo" src={bioOf(p).headshot} alt="" loading="lazy" /> : <span className="exp-photo" aria-hidden="true" />}
-                      {p.name} <AchievementDots achievements={p.achievements || []} />
+                      {p.name}
                     </span>
                   </td>
                   <td><PositionBadge position={p.position} /></td>
