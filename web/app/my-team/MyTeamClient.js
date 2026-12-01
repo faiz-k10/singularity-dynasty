@@ -366,7 +366,7 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
             <td><PositionBadge position={p.position} /></td>
             <td className="exp-team"><TeamBadge team={p.team} /></td>
             <td className="mono">{p.age == null ? "—" : p.age}</td>
-            <td className="align-left">
+            <td className="align-left exp-leagues-cell">
               {/* every saved league he is on, starters first; three show, the rest scroll (founder, Dec 1 2026) */}
               <ul className="exp-leagues">
                 {p.leagues.map((l) => (
