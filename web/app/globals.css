@@ -3277,15 +3277,12 @@ tr.stat-row-selected td{background:var(--void-panel);}
 .my-analysis-row.selected td{background:rgba(var(--neon-blue-rgb),0.12) !important;}
 /* Exposure cell: "3/5 · 60%" label with a share-bar under it. */
 .portfolio-exposure{display:inline-flex; flex-direction:column; gap:4px; min-width:96px;}
-.portfolio-exposure-bar{
-  height:5px; width:var(--pct, 0%); min-width:2px; border-radius:2px;
-  background:linear-gradient(90deg, var(--neon-blue-dim), var(--neon-blue));
-}
 .my-team-remove{
   background:transparent; border:1px solid var(--line); color:var(--star-dim);
   border-radius:2px; padding:5px 14px; font-size:12px; cursor:pointer; transition:border-color .2s ease, color .2s ease;
 }
 .my-team-remove:hover{border-color:var(--down); color:var(--down);}
+.my-team-add:hover, .my-team-add.is-on{border-color:var(--rule-strong); color:var(--star);}
 /* Proj/Live x You/Opp figure on the right of a saved team's summary bar
    -- replaces the plain "· proj 146.6-96.7" text MatchupLine used to
    inline. Styled as an inset panel welded into the bar rather than a
@@ -3626,9 +3623,6 @@ tr.stat-row-selected td{background:var(--void-panel);}
 
 /* My Team page: wide layout with a right-hand exposure column */
 .my-team-page-wrap{max-width:calc(100vw - 48px); padding-left:24px; padding-right:24px;}
-.my-team-layout{display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:start;}
-.my-team-layout.has-side{grid-template-columns:minmax(0,1fr) 320px;}
-@media (max-width:1100px){.my-team-layout.has-side{grid-template-columns:minmax(0,1fr);}}
 .my-team-main{min-width:0;}
 
 /* Combined GM Archetype + Portfolio Pulse panel */
@@ -3649,17 +3643,6 @@ tr.stat-row-selected td{background:var(--void-panel);}
 }
 
 /* Right-hand vertical exposure list */
-.exposure-side{position:sticky; top:90px; padding:16px; max-height:calc(100vh - 120px); display:flex; flex-direction:column;}
-.exposure-side-head{margin-bottom:12px;}
-.exposure-side-list{list-style:none; margin:0; padding:0; overflow-y:auto;}
-.exposure-side-row{display:grid; grid-template-columns:22px minmax(0,1fr) auto 44px; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line);}
-.exposure-side-row:first-child{border-top:0;}
-.exposure-side-rank{font-family:var(--font-mono), monospace; font-size:11px; color:var(--star-dim); text-align:right;}
-.exposure-side-name{font-size:13.5px; color:var(--star); min-width:0;}
-.exposure-side-bar{display:block; height:3px; margin-top:5px; border-radius:2px; background:var(--void-panel-2); overflow:hidden;}
-.exposure-side-bar > span{display:block; height:100%; background:var(--horizon-gold);}
-.exposure-side-pct{font-family:var(--font-mono), monospace; font-size:12px; color:var(--star); text-align:right; line-height:1.2;}
-.exposure-side-pct small{display:block; color:var(--star-dim); font-size:10.5px;}
 /* My Team: tuck the page up under the fixed header (the shared .tool-wrap
    150px top padding is sized for the taller tool-page hero blocks). */
 .my-team-page-wrap{padding-top:52px;}
@@ -3765,7 +3748,7 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
    Tables nested INSIDE a panel go flat -- .rankings-table-wrap is itself a
    glass panel, so left alone it draws a second border + shadow inside the
    first (a visible panel-in-panel double edge). */
-.portfolio-overview, .exposure-side, .league-dash, .roster-news, .my-team-lookup{border-radius:2px;}
+.portfolio-overview, .league-dash, .roster-news, .my-team-lookup{border-radius:2px;}
 .league-dash .rankings-table-wrap, .roster-news .rankings-table-wrap{
   border:0; border-radius:0; box-shadow:none; background:transparent;
   backdrop-filter:none; -webkit-backdrop-filter:none;
@@ -3819,9 +3802,6 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
   backdrop-filter:none; -webkit-backdrop-filter:none; padding:0; margin:0;
 }
 .board-panel-body .portfolio-overview{padding:0;}
-.board-panel-body .exposure-side{position:static; max-height:none;}
-.board-panel-body .exposure-side-list{overflow:visible;}
-.board-panel-body .exposure-side-head .portfolio-pulse-label{display:none;}
 .board-panel-body .my-team-saved{margin:0;}
 
 /* Panel header actions: the status/controls that used to sit in a second
@@ -3875,6 +3855,15 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* Static (non-theater) panels: same chrome as board panels, but they flow
    with the page instead of filling a fixed-height grid. */
 .my-team-main-stack{display:flex; flex-direction:column; gap:12px;}
+/* My Team in tabs (Dec 1 2026): the tab row under the GM / Portfolio Pulse strip, This Week's two panels side by side */
+.my-team-page-tabs{display:flex;}
+.my-team-page-tabs .league-dash-tabs{flex-wrap:wrap;}
+.my-team-week-grid{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:12px; align-items:start;}
+@media (max-width:1100px){.my-team-week-grid{grid-template-columns:minmax(0,1fr);}}
+@media (max-width:640px){.my-team-page-tabs .league-dash-tabs{display:grid; grid-template-columns:1fr 1fr; width:100%;}}
+/* the GM / Portfolio Pulse strip is slimmer on the tabbed page */
+.my-team-wrap > .portfolio-overview{padding:12px 16px; gap:20px;}
+.my-team-wrap > .portfolio-overview .po-archetype{padding-right:20px; min-width:0;}
 .board-static{overflow:visible;}
 .board-static-head{cursor:default; user-select:auto;}
 .board-static-capped .board-panel-body{max-height:560px;}
@@ -6055,14 +6044,14 @@ details.acct-danger > summary.acct-h{color:var(--down)}
   border:1px solid rgba(var(--star-dot-rgb), .28); border-top:2px solid rgba(var(--star-dot-rgb), .6); border-bottom:2px solid rgba(var(--star-dot-rgb), .6);
 }
 .pctile-vbar-fill, .stat-panel-pace-rangebar-typical, .stat-panel-pace-rangebar-upside{-webkit-mask:var(--hazard); mask:var(--hazard); border-radius:0;}
-/* VERNIER SCALE: Player Exposure (how much of your leagues ride on one player) */
-.exposure-side-bar{
+/* VERNIER SCALE: Player Exposure (how much of your leagues ride on one player; the Exposure tab's table since Dec 1 2026) */
+.portfolio-exposure-bar{
   position:relative; display:flex; align-items:flex-end; height:10px; margin-top:5px; border-radius:0; overflow:visible;
   background:linear-gradient(rgba(var(--star-dot-rgb), .3), rgba(var(--star-dot-rgb), .3)) left bottom / 100% 1px no-repeat,
              repeating-linear-gradient(90deg, rgba(var(--star-dot-rgb), .38) 0 1px, transparent 1px 25%) left bottom / calc(100% + 1px) 6px no-repeat;
 }
-.exposure-side-bar > span{position:relative; display:block; height:3px; background:var(--horizon-gold);}
-.exposure-side-bar > span::after{content:""; position:absolute; right:-4px; bottom:3px; width:8px; height:6px; background:inherit; clip-path:polygon(0 0, 100% 0, 50% 100%);}
+.portfolio-exposure-bar > span{position:relative; display:block; height:3px; background:var(--horizon-gold);}
+.portfolio-exposure-bar > span::after{content:""; position:absolute; right:-4px; bottom:3px; width:8px; height:6px; background:inherit; clip-path:polygon(0 0, 100% 0, 50% 100%);}
 /* ARC GAUGE */
 .arc-gauge{position:relative; display:inline-flex; flex-direction:column; align-items:center; flex:none;}
 .arc-gauge{max-width:100%;}

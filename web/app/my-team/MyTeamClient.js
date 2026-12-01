@@ -841,10 +841,9 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
             <td><TeamBadge team={p.team} /></td>
             <td className="mono">
               <span className="portfolio-exposure">
-                <span
-                  className="portfolio-exposure-bar"
-                  style={{ "--pct": `${p.exposurePct}%` }}
-                />
+                <span className="portfolio-exposure-bar">
+                  <span style={{ width: `${p.exposurePct}%` }} />
+                </span>
                 <span className="portfolio-exposure-label">
                   {p.teams}/{teamCount} · {Math.round(p.exposurePct)}%
                 </span>
@@ -868,8 +867,11 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
   );
 }
 
-function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios, onNeedLogs, logsLoading }) {
-  const [tab, setTab] = useState("exposure");
+// `view` ("exposure" | "analysis") pins one view and hides the switch (the page's Exposure / Analytics tabs); without it the panel
+// keeps its own Exposure | Analytics switch (the full-screen Panels layout).
+function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios, onNeedLogs, logsLoading, view = null }) {
+  const [ownTab, setTab] = useState("exposure");
+  const tab = view || ownTab;
   // The Analytics tab is the only user of the game log, so it is fetched the first time that tab opens (not with the page).
   useEffect(() => {
     if (tab === "analysis") onNeedLogs?.();
@@ -910,7 +912,7 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
   return (
     <div className="my-team-portfolio">
       <div className="portfolio-toggles">
-        <div className="board-toggle my-team-view-toggle">
+        {!view && <div className="board-toggle my-team-view-toggle">
           <button
             type="button"
             className={tab === "exposure" ? "active" : ""}
@@ -925,7 +927,7 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
           >
             Analytics
           </button>
-        </div>
+        </div>}
 
         {tab === "exposure" && (
           <div className="board-toggle">
@@ -1105,7 +1107,6 @@ export default function MyTeamClient({
   playerSims = {},
   playerBios = {},
   overview = null,
-  exposure = null,
   feed = null,
   heading = "My Team",
   welcome = false,
@@ -1269,6 +1270,25 @@ export default function MyTeamClient({
   // overlay (same idea as the Rankings / Player Sims theater button); the
   // normal page is the traditional scrolling layout with static panels.
   const [theater, setTheater] = useState(false);
+  // The normal page is four tabs (founder, Dec 1 2026: "too long and not structured"): Leagues / This Week / Exposure / Analytics.
+  // The last one opened is remembered in this browser; "Add a league" opens the Sleeper lookup on the Leagues tab.
+  const [pageTab, setPageTabState] = useState("leagues");
+  const [adding, setAdding] = useState(false);
+  const setPageTab = (t) => {
+    setPageTabState(t);
+    try {
+      localStorage.setItem("myteam.pageTab", t);
+    } catch {}
+  };
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem("myteam.pageTab");
+        if (saved) setPageTabState(saved);
+      } catch {}
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     keepLiveRef.current = theater;
   }, [theater]);
@@ -1708,6 +1728,18 @@ export default function MyTeamClient({
     );
   }
 
+  const portfolioNode = (view) => (
+    <Portfolio
+      savedTeams={savedTeams}
+      buyIns={buyIns}
+      playerSims={playerSims}
+      playerGameLogs={gameLogs}
+      playerBios={playerBios}
+      onNeedLogs={loadGameLogs}
+      logsLoading={gameLogsState === "loading"}
+      view={view}
+    />
+  );
   const panels = [
     overview && { id: "overview", title: "Overview", node: overview, defaultOpen: false },
     {
@@ -1717,7 +1749,6 @@ export default function MyTeamClient({
       node: <MyWeekFeed feed={feed} />,
     },
     { id: "teams", title: "Saved Teams", node: teamsNode, sub: teamsSub, actions: teamsActions || null },
-    exposure && { id: "exposure", title: "Player Exposure", node: exposure },
     hasSaved && {
       id: "news",
       title: "Injury & News",
@@ -1730,17 +1761,7 @@ export default function MyTeamClient({
       title: "My Guys",
       defaultOpen: false,
       actions: portfolioActions,
-      node: (
-        <Portfolio
-          savedTeams={savedTeams}
-          buyIns={buyIns}
-          playerSims={playerSims}
-          playerGameLogs={gameLogs}
-          playerBios={playerBios}
-          onNeedLogs={loadGameLogs}
-          logsLoading={gameLogsState === "loading"}
-        />
-      ),
+      node: portfolioNode(null),
     },
     { id: "lookup", title: "Find Teams", node: lookupNode, defaultOpen: false },
   ].filter(Boolean);
@@ -1764,10 +1785,34 @@ export default function MyTeamClient({
     </button>
   );
 
-  // Normal page: overview on top, then a main column of static panels with
-  // the Player Exposure list pinned in a right-hand column.
-  const staticIds = new Set(["week", "teams", "news", "portfolio", "lookup"]);
-  const staticPanels = panels.filter((p) => staticIds.has(p.id));
+  // Normal page: the title bar and the GM / Portfolio Pulse strip, then one tab at a time (no long scroll of stacked panels).
+  const byId = Object.fromEntries(panels.map((p) => [p.id, p]));
+  const many = savedTeams.length >= 2; // exposure and analytics need players spread over 2+ leagues
+  const pageTabs = [
+    ["leagues", "Leagues"],
+    ["week", "This Week"],
+    ...(many ? [["exposure", "Exposure"], ["analysis", "Analytics"]] : []),
+  ];
+  const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : "leagues";
+  const addBtn = (
+    <button type="button" className={`my-team-remove my-team-add${adding ? " is-on" : ""}`} aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+      {adding ? "Close" : "Add a league"}
+    </button>
+  );
+  const tabBody =
+    tabNow === "week" ? (
+      <div className="my-team-week-grid">
+        <StaticPanel panel={byId.week} />
+        {byId.news && <StaticPanel panel={byId.news} />}
+      </div>
+    ) : tabNow === "exposure" || tabNow === "analysis" ? (
+      <StaticPanel panel={{ ...byId.portfolio, title: tabNow === "exposure" ? "Exposure" : "Analytics", node: portfolioNode(tabNow) }} />
+    ) : (
+      <>
+        <StaticPanel panel={{ ...byId.teams, actions: <>{byId.teams.actions}{addBtn}</> }} />
+        {(adding || result) && <StaticPanel panel={byId.lookup} />}
+      </>
+    );
 
   const theaterLayout = theaterPick || (isGameDay(gameStates) ? "board" : "panels");
   const layoutSwitch = (
@@ -1817,14 +1862,10 @@ export default function MyTeamClient({
             </div>
           )}
           {overview}
-          <div className={`my-team-layout${exposure ? " has-side" : ""}`}>
-            <div className="my-team-main my-team-main-stack">
-              {staticPanels.map((p) => (
-                <StaticPanel key={p.id} panel={p} />
-              ))}
-            </div>
-            {exposure}
+          <div className="my-team-page-tabs">
+            <PanelTabs tabs={pageTabs} value={tabNow} onChange={setPageTab} label="My Team view" />
           </div>
+          <div className="my-team-main my-team-main-stack">{tabBody}</div>
         </>
       )}
     </div>

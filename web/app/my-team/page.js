@@ -11,7 +11,6 @@ import { getSleeperPlayers } from "@/lib/sleeper";
 import { fetchGameStates } from "@/lib/gameStatus";
 import { loadInsight, loadTeamInsightForAll, getInsight } from "@/lib/insights";
 import PortfolioOverview from "./PortfolioOverview";
-import ExposureSidebar from "./ExposureSidebar";
 import MyTeamClient from "./MyTeamClient";
 import { loadFeedInputs, buildTeamsFeed } from "@/lib/myFeedData";
 
@@ -99,10 +98,8 @@ export default async function MyTeamPage({ searchParams }) {
   // page load and cheap to read elsewhere later (a badge, a share card)
   // without re-deriving them.
   let portfolioSummary = null;
-  let exposureRows = [];
   if (user && many) {
     const { rows } = buildPortfolio(savedTeams, {}, playerSims, {});
-    exposureRows = rows;
 
     // Achievement badge keys per player (player-level, so the same in every
     // league); Established / Building (key "confidence") are excluded.
@@ -179,11 +176,6 @@ export default async function MyTeamPage({ searchParams }) {
           playerBios={playerBios}
           feed={feed}
           overview={user ? <PortfolioOverview archetype={archetypeResult} summary={portfolioSummary} /> : null}
-          exposure={
-            exposureRows.length > 0 ? (
-              <ExposureSidebar rows={exposureRows} teamCount={savedTeams.length} />
-            ) : null
-          }
         />
         </TierProvider>
       </main>
