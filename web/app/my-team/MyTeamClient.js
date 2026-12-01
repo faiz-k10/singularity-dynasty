@@ -560,66 +560,6 @@ function BuyInField({ teamId, value, disabled, onSave }) {
   );
 }
 
-// The Exposure tab's league list (founder, Dec 1 2026: the league rows lost their dropdown, so this is where a league's buy-in is set and
-// a league is removed): one plain row per saved league -- league, your team, format, buy-in, Remove (asks first).
-function LeagueManager({ savedTeams, buyIns, savingId, deletingId, onBuyIn, onRemove }) {
-  return (
-    <table className="rankings-table league-manage-table">
-      <thead>
-        <tr>
-          <th className="align-left">League</th>
-          <th className="align-left">Format</th>
-          <th>Buy-in</th>
-          <th aria-label="Remove" />
-        </tr>
-      </thead>
-      <tbody>
-        {savedTeams.map((t) => (
-          <tr key={t.id}>
-            <td className="align-left">
-              <div className="league-dash-team">{t.league_name || t.team_name}</div>
-              {t.team_name && t.team_name !== t.league_name && <div className="league-dash-league">{t.team_name}</div>}
-            </td>
-            <td className="align-left"><LeagueBadges settings={t.settings} /></td>
-            <td>
-              <BuyInField teamId={t.id} value={buyIns[t.id] ?? t.buy_in ?? null} disabled={savingId === t.id} onSave={onBuyIn} />
-            </td>
-            <td>
-              <button
-                type="button"
-                className="my-team-remove"
-                disabled={deletingId === t.id}
-                onClick={() => {
-                  if (window.confirm(`Remove ${t.league_name || t.team_name} from your saved leagues?`)) onRemove(t.id);
-                }}
-              >
-                {deletingId === t.id ? "Removing…" : "Remove League"}
-              </button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-// One league's full roster, picked from a list (no dropdown rows): the roster table the league rows used to open.
-function RosterPicker({ savedTeams, gameStates, playerBios }) {
-  const [id, setId] = useState(savedTeams[0]?.id ?? null);
-  const team = savedTeams.find((t) => t.id === id) || savedTeams[0];
-  if (!team) return null;
-  return (
-    <div className="roster-picker">
-      <select className="my-filter-select" value={team.id} onChange={(e) => setId(e.target.value)} aria-label="League">
-        {savedTeams.map((t) => (
-          <option key={t.id} value={t.id}>{t.league_name || t.team_name}</option>
-        ))}
-      </select>
-      <RosterTable players={team.players || []} playerPoints={team.settings?.playerPoints} gameStates={gameStates} playerBios={playerBios} />
-    </div>
-  );
-}
-
 // isSignedIn gates the Save button only -- the lookup itself works
 // signed out too (it's a read-only call against Sleeper's public API, no
 // Supabase involved), so a visitor can preview their team before ever
@@ -1326,7 +1266,7 @@ export default function MyTeamClient({
     ["board", "Game Board"],
     ["leagues", "Leagues"],
     ["week", "This Week"],
-    ["exposure", "Exposure"], // with one league it holds just the league list and roster (exposure needs 2+); an Analytics tab was removed (founder)
+    ...(many ? [["exposure", "Exposure"]] : []), // exposure needs 2+ leagues; an Analytics tab was removed (founder)
     ["dashboard", "My Dashboard"],
   ];
   const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : isGameDay(gameStates) ? "board" : "leagues";
@@ -1356,26 +1296,7 @@ export default function MyTeamClient({
         {byId.news && <StaticPanel panel={byId.news} />}
       </div>
     ) : tabNow === "exposure" ? (
-      <>
-        {many && <StaticPanel panel={byId.portfolio} />}
-        <StaticPanel
-          panel={{
-            id: "manage",
-            title: "Your Leagues",
-            node: (
-              <LeagueManager
-                savedTeams={savedTeams}
-                buyIns={buyIns}
-                savingId={buyInSavingId}
-                deletingId={deletingId}
-                onBuyIn={handleSetBuyIn}
-                onRemove={handleDelete}
-              />
-            ),
-          }}
-        />
-        <StaticPanel panel={{ id: "roster", title: "Roster", node: <RosterPicker savedTeams={savedTeams} gameStates={gameStates} playerBios={playerBios} /> }} />
-      </>
+      <StaticPanel panel={byId.portfolio} />
     ) : (
       <>
         <StaticPanel panel={{ ...byId.teams, actions: <>{byId.teams.actions}{addBtn}</> }} />

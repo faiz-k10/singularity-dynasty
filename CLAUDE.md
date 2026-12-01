@@ -688,3 +688,6 @@ Clicking a league row (chevron, Enter, Esc, j / k all back, `LeagueDashboard.js`
 
 ## Analytics removed everywhere (Dec 1 2026, founder: in My Dashboard, rename "My Guys" to "Exposure" and remove the Analytics tab)
 My Dashboard's panel is now **Exposure** (exposure table only). With the page's Analytics tab already gone, the whole Analytics view was dead and was removed: `MyAnalysisPanel` and its metrics / player card / filters in `MyTeamClient.js`, the on-demand game-log loader (`getMyGameLogs` in `actions.js`, `lib/myGameLogs.js`), `aggregateGames` and the `gameLogs` / `_games` part of `buildPortfolio` (`lib/portfolio.js`, and their tests), and the `.my-analysis-*` / `.mac-*` CSS. `Portfolio` takes no `view` prop any more. The older "Analytics" notes above describe the removed feature.
+
+## Exposure tab = the exposure table only (Dec 1 2026, founder: "remove these" -- the Your Leagues and Roster panels)
+The Exposure tab's **Your Leagues** (`LeagueManager`) and **Roster** (`RosterPicker`) panels are gone with their CSS; buy-in, Remove League and the roster live in each league row's dropdown on the Leagues tab. The Exposure tab shows again only with 2+ saved leagues.
