@@ -34,10 +34,9 @@ export default function PortfolioPulse({ summary }) {
       <div className="po-pulse-head">
         <div className="portfolio-pulse-label">Portfolio Pulse</div>
         <span className="portfolio-pulse-sub">
-          {tab.title}
           {tab.unit === "badges"
-            ? ` · ${tab.rated} ${tab.rated === 1 ? "badge" : "badges"} across ${tab.players} players`
-            : ` · ${tab.rated} of ${tab.total} players`}
+            ? `${tab.rated} ${tab.rated === 1 ? "badge" : "badges"} across ${tab.players} players`
+            : `${tab.rated} of ${tab.total} players`}
           {tab.locked > 0 && ` · ${tab.locked} locked`}
         </span>
         <div className="board-toggle po-pulse-tabs" role="tablist">

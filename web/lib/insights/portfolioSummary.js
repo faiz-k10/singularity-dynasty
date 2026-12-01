@@ -106,7 +106,8 @@ function buildTabs(list) {
 
   for (const r of list) {
     if (typeof r.age === "number" && r.age > 0) {
-      const i = AGE_BANDS.findIndex((b) => b.test(r.age));
+      // the bands are in whole years: ages arrive with a decimal (23.5), which fell between two bands and went uncounted (Dec 1 2026)
+      const i = AGE_BANDS.findIndex((b) => b.test(Math.floor(r.age)));
       if (i >= 0) age[i] += 1;
     }
     const pi = POSITIONS.indexOf(r.position);

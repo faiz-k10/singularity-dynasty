@@ -151,13 +151,14 @@ test("tabs: age bands count each player once (not per team) and leave unknown ag
     { name: "Young", teams: 3, age: 22, position: "WR" },
     { name: "Young2", teams: 5, age: 23, position: "WR" },
     { name: "Prime", teams: 1, age: 26, position: "WR" },
+    { name: "Between", teams: 1, age: 27.6, position: "WR" }, // a decimal age between two bands still counts (whole years)
     { name: "NoAge", teams: 5, age: null, position: "WR" },
   ];
   const t = tabOf(await computePortfolioSummary(rows), "age");
-  assert.equal(t.rated, 3);
-  assert.equal(t.total, 4);
-  assert.equal(pctOf(t, "rising"), 67);
-  assert.equal(pctOf(t, "prime"), 33);
+  assert.equal(t.rated, 4);
+  assert.equal(t.total, 5);
+  assert.equal(pctOf(t, "rising"), 50);
+  assert.equal(pctOf(t, "prime"), 50);
   assert.equal(t.buckets.reduce((s, b) => s + b.pct, 0), 100);
 });
 
