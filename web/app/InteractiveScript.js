@@ -138,6 +138,9 @@ export default function InteractiveScript() {
       let dragging = false;
       let startX = 0;
       let startScrollLeft = 0;
+      let captured = false;
+      let pointerId = null;
+      const DRAG_PX = 4;
       wrap.addEventListener(
         "pointerdown",
         (e) => {
@@ -156,11 +159,13 @@ export default function InteractiveScript() {
           // clicks work normally; only a press starting on genuinely
           // inert cell content begins a drag.
           if (e.target.closest('a, button, [role="button"], summary')) return;
+          // The pointer is only captured once it has really moved (DRAG_PX): capturing on the press itself still ate plain clicks on
+          // clickable rows that are none of the above -- My Team's league rows (a <tr> with onClick) never opened (Dec 1 2026).
           dragging = true;
-          wrap.setPointerCapture(e.pointerId);
+          captured = false;
+          pointerId = e.pointerId;
           startX = e.clientX;
           startScrollLeft = wrap.scrollLeft;
-          wrap.classList.add("rankings-table-wrap-grabbing");
         },
         { signal }
       );
@@ -171,6 +176,12 @@ export default function InteractiveScript() {
         "pointermove",
         (e) => {
           if (!dragging) return;
+          if (!captured) {
+            if (Math.abs(e.clientX - startX) < DRAG_PX) return;
+            captured = true;
+            wrap.setPointerCapture(pointerId);
+            wrap.classList.add("rankings-table-wrap-grabbing");
+          }
           wrap.scrollLeft = startScrollLeft - (e.clientX - startX);
         },
         { signal }
@@ -180,6 +191,7 @@ export default function InteractiveScript() {
           evt,
           () => {
             dragging = false;
+            captured = false;
             wrap.classList.remove("rankings-table-wrap-grabbing");
           },
           { signal }
