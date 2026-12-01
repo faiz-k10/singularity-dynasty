@@ -1066,7 +1066,7 @@ function BuyInField({ teamId, value, disabled, onSave }) {
 // Game Board takes over). The step the visitor is on is marked for screen readers too (aria-current).
 const ONBOARDING = [
   ["Find Your Leagues", "Enter your Sleeper username below."],
-  ["Save Your Teams", "Save the leagues you want us to watch."],
+  ["Save Your Teams", "Save the leagues you want to watch."],
   ["Track Your Week", "Your matchups, win chances, lineup alerts and what changed for your players, all on one board."],
 ];
 function Onboarding({ step, signedIn, welcome }) {
