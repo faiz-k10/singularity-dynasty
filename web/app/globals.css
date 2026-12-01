@@ -3867,7 +3867,16 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .my-team-page-tabs{display:flex;}
 .my-team-page-tabs .league-dash-tabs{flex-wrap:wrap;}
 .my-team-week-grid{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:12px; align-items:start;}
-@media (max-width:1100px){.my-team-week-grid{grid-template-columns:minmax(0,1fr);}}
+/* Injury & News runs the full height of the column beside it and scrolls inside (founder, Dec 1 2026): its own height is taken out of
+   the row's sizing (height:0) and it fills the stretched cell (min-height:100%), never shorter than 420px. */
+.my-team-week-grid{align-items:stretch;}
+.my-team-week-grid > .board-static-capped{height:0; min-height:max(100%, 420px);}
+.my-team-week-grid > .board-static-capped .board-panel-body{max-height:none;}
+@media (max-width:1100px){
+  .my-team-week-grid{grid-template-columns:minmax(0,1fr);}
+  .my-team-week-grid > .board-static-capped{height:auto; min-height:0;}
+  .my-team-week-grid > .board-static-capped .board-panel-body{max-height:560px;}
+}
 @media (max-width:640px){.my-team-page-tabs .league-dash-tabs{display:grid; grid-template-columns:1fr 1fr; width:100%;}}
 /* the GM / Portfolio Pulse strip is slimmer on the tabbed page */
 .my-team-wrap > .portfolio-overview{padding:12px 16px; gap:20px;}
@@ -6053,8 +6062,9 @@ details.acct-danger > summary.acct-h{color:var(--down)}
 .portfolio-exposure-bar{
   position:relative; display:flex; align-items:flex-end; height:10px; margin-top:5px; border-radius:0; overflow:visible;
   background:linear-gradient(rgba(var(--star-dot-rgb), .3), rgba(var(--star-dot-rgb), .3)) left bottom / 100% 1px no-repeat,
-             repeating-linear-gradient(90deg, rgba(var(--star-dot-rgb), .38) 0 1px, transparent 1px 25%) left bottom / calc(100% + 1px) 6px no-repeat;
+             repeating-linear-gradient(90deg, rgba(var(--star-dot-rgb), .38) 0 1px, transparent 1px calc((100% - 1px) / var(--ticks, 4))) left bottom / calc(100% + 1px) 6px no-repeat;
 }
+/* one tick per saved league (--ticks = the league count), so a 3/5 marker sits on the third tick (founder, Dec 1 2026) */
 .portfolio-exposure-bar > span{position:relative; display:block; height:3px; background:var(--horizon-gold);}
 .portfolio-exposure-bar > span::after{content:""; position:absolute; right:-4px; bottom:3px; width:8px; height:6px; background:inherit; clip-path:polygon(0 0, 100% 0, 50% 100%);}
 /* ARC GAUGE */

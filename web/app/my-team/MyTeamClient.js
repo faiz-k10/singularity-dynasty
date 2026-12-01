@@ -841,7 +841,7 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
             <td><TeamBadge team={p.team} /></td>
             <td className="mono">
               <span className="portfolio-exposure">
-                <span className="portfolio-exposure-bar">
+                <span className="portfolio-exposure-bar" style={{ "--ticks": teamCount }}>
                   <span style={{ width: `${p.exposurePct}%` }} />
                 </span>
                 <span className="portfolio-exposure-label">
@@ -1011,11 +1011,6 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
                 thProps={thProps}
               />
             </div>
-          )}
-          {!anyBuyIn && (
-            <p className="my-team-hint">
-              Set a buy-in on each saved team (below) to see dollars staked per player.
-            </p>
           )}
         </>
       )}
