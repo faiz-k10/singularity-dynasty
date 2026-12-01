@@ -25,7 +25,7 @@ import MatchupPanel, { leagueTabs } from "./MatchupPanel";
 import PanelTabs from "../PanelTabs";
 import SundayBoard from "./SundayBoard";
 import { isGameDay } from "@/lib/liveFeed";
-import { fmt1, formatHeight, ordinal, signed1 } from "@/lib/format";
+import { formatHeight, ordinal, signed1 } from "@/lib/format";
 import DesktopAlertsToggle, { useDesktopAlerts, useDesktopAlertsSetting } from "./DesktopAlerts";
 
 const POSITION_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
@@ -833,7 +833,6 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
           <Th label="Leagues" sortKeyName="teams" className="align-left" {...thProps} />
           <Th label="Exposure" sortKeyName="exposurePct" {...thProps} />
           <Th label="Starts" sortKeyName="starterCount" {...thProps} />
-          <Th label="Proj" sortKeyName="myProjPts" {...thProps} />
           {anyBuyIn && <Th label="Invested" sortKeyName="invested" {...thProps} />}
           {anyBuyIn && <Th label="Bankroll %" sortKeyName="weightPct" {...thProps} />}
         </tr>
@@ -873,7 +872,6 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
               </span>
             </td>
             <td className="mono">{p.starterCount}</td>
-            <td className="mono">{fmt1(p.myProjPts)}</td>
             {anyBuyIn && (
               <td className="mono">
                 {p.hasInvested ? `$${p.invested.toLocaleString()}` : "—"}
