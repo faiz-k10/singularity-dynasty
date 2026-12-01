@@ -289,9 +289,11 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
     };
   }, [theater]);
 
+  // a free viewer is sent each view's top 20 (lib/dynastyData.js); this view shows only its own 20 (its ranks past 20 arrive locked)
+  const viewRows = useMemo(() => (gated ? rows.filter((r) => r.ranks?.[`${format}:${mode}`]?.rank) : rows), [rows, gated, format, mode]);
   const { L, groups, tiers, ties } = useMemo(() => {
-    return viewBoard(rows, { format, mode, pos }); // a position view keeps the all-positions groups
-  }, [rows, format, mode, pos]);
+    return viewBoard(viewRows, { format, mode, pos }); // a position view keeps the all-positions groups
+  }, [viewRows, format, mode, pos]);
   // All players / My players, like the other tools: hides rows the way the search does; counted over the board on screen
   const myView = useMyView(mine, L, nameOfRow);
 
@@ -458,7 +460,7 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
           </div>
         </div>
         <div className="dyb-pane">
-          {open && <DynastyProfile key={`${open.id}-${format}-${mode}`} player={open} rows={rows} L={L} board={{ groups, tiers, ties }} format={format} mode={mode} meta={meta} gated={gated} />}
+          {open && <DynastyProfile key={`${open.id}-${format}-${mode}`} player={open} rows={viewRows} L={L} board={{ groups, tiers, ties }} format={format} mode={mode} meta={meta} gated={gated} />}
         </div>
       </div>
     </div>

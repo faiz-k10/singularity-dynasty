@@ -3,13 +3,13 @@ import { unstable_cache } from "next/cache";
 import bundledValues from "@/data/dynasty-values.json";
 import bundledLogs from "@/data/dynasty-logs.json";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { metaFromData, rankGrid, rowsFromData, scoreRows } from "./dynastyBoard";
+import { metaFromData, rankGrid, rowsFromData } from "./dynastyBoard";
 
 // The Dynasty Board's data. The Tuesday run (scripts/weekly-run.mjs -> model/run_dynasty.sh -> scripts/publish-dynasty.mjs) rebuilds it
 // through the newest finished week and puts it in the private Storage bucket "dynasty"; the site reads it from there, cached an hour
 // and refreshed on publish (tag "model-data"). The copy in web/data ships with the site and is used when Storage can't be read.
-// Server-only: the page hands the client only the rows its tier may see. Everyone sees the same TOP FREE_ROWS players
-// (by the default view, Superflex / Contender), so a free visitor never gets the rest in the page.
+// Server-only: the page hands the client only the rows its tier may see. A free visitor gets the top FREE_ROWS players of each view
+// (Superflex / 1QB x Contender / Rebuilder) and the board shows the current view's own 20 (`freeRows`), so the rest never reach the page.
 export const FREE_ROWS = 20;
 
 async function download(name) {
@@ -55,7 +55,9 @@ export async function getDynastyRows(hasFullAccess) {
   const all = base.map((r) => ({ ...r, ranks: grid.get(r.id) }));
   const meta = metaFromData(data);
   if (hasFullAccess) return { rows: all, built: data.built, total: all.length, meta };
-  const ids = new Set(scoreRows(all, "sf", "contender").slice(0, FREE_ROWS).map((r) => r.id));
+  // the top FREE_ROWS of EVERY view (format x mode), so switching to 1QB / Rebuilder shows that view's real top 20 -- it used to send only the
+  // Superflex / Contender 20 and the board re-ranked those, which put eight quarterbacks in the 1QB top 20 (founder, Dec 1 2026)
+  const ids = new Set(all.filter((r) => Object.values(r.ranks || {}).some((c) => c.rank <= FREE_ROWS)).map((r) => r.id));
   // A free player's rank in the OTHER views can be past the free 20 (founder, Nov 23 2026: blur every box past No. 20): those cells
   // are replaced by { locked: true } here, so the numbers never reach the page.
   const lockPast = (ranks) => ranks && Object.fromEntries(Object.entries(ranks).map(([k, c]) => [k, c.rank > FREE_ROWS ? { locked: true } : c]));
