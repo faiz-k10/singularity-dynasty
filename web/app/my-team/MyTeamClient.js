@@ -1270,7 +1270,7 @@ export default function MyTeamClient({
   // overlay (same idea as the Rankings / Player Sims theater button); the
   // normal page is the traditional scrolling layout with static panels.
   const [theater, setTheater] = useState(false);
-  // The normal page is four tabs (founder, Dec 1 2026: "too long and not structured"): Leagues / This Week / Exposure / Analytics.
+  // The normal page is three tabs (founder, Dec 1 2026: "too long and not structured"): Leagues / This Week / Exposure.
   // The last one opened is remembered in this browser; "Add a league" opens the Sleeper lookup on the Leagues tab.
   const [pageTab, setPageTabState] = useState("leagues");
   const [adding, setAdding] = useState(false);
@@ -1791,7 +1791,7 @@ export default function MyTeamClient({
   const pageTabs = [
     ["leagues", "Leagues"],
     ["week", "This Week"],
-    ...(many ? [["exposure", "Exposure"], ["analysis", "Analytics"]] : []),
+    ...(many ? [["exposure", "Exposure"]] : []), // an Analytics tab was removed the same day (founder)
   ];
   const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : "leagues";
   const addBtn = (
@@ -1805,8 +1805,8 @@ export default function MyTeamClient({
         <StaticPanel panel={byId.week} />
         {byId.news && <StaticPanel panel={byId.news} />}
       </div>
-    ) : tabNow === "exposure" || tabNow === "analysis" ? (
-      <StaticPanel panel={{ ...byId.portfolio, title: tabNow === "exposure" ? "Exposure" : "Analytics", node: portfolioNode(tabNow) }} />
+    ) : tabNow === "exposure" ? (
+      <StaticPanel panel={{ ...byId.portfolio, title: "Exposure", node: portfolioNode("exposure") }} />
     ) : (
       <>
         <StaticPanel panel={{ ...byId.teams, actions: <>{byId.teams.actions}{addBtn}</> }} />
