@@ -1085,7 +1085,7 @@ export default function PlayerSimSearch({ rows: sortedRows, sortKey: initialKey,
             )}
             <button
               type="button"
-              className="rankings-theater-btn"
+              className={`rankings-theater-btn${theater ? " is-on" : ""}`}
               onClick={() => (theater ? exitTheater() : setTheater(true))}
               aria-label={theater ? "Exit full-screen view" : "Expand to full-screen view"}
             >

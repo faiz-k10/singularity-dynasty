@@ -1252,7 +1252,7 @@ export default function MyTeamClient({
   const theaterBtn = (
     <button
       type="button"
-      className="rankings-theater-btn"
+      className={`rankings-theater-btn${theater ? " is-on" : ""}`}
       onClick={() => setTheater((v) => !v)}
       aria-label={theater ? "Exit full screen" : "Open this tab full screen"}
     >

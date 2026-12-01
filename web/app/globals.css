@@ -6973,3 +6973,8 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 /* Open-in-Sleeper mark (app/my-team/SleeperMark.js): our own SL box + arrow, in place of Sleeper's logo */
 .sleeper-mark{display:block; flex:none; overflow:visible;}
 .sleeper-mark-text{font-family:var(--font-mono); font-size:8.5px; font-weight:700; letter-spacing:-.02em; fill:currentColor;}
+
+/* Full-screen button while full screen is open: the OPPOSITE of the current theme -- an ink block on the dark site, a bone block on
+   the light one (--star / --void swap with the theme), so the way out reads at a glance (founder, Dec 1 2026). All four tools. */
+.rankings-theater-btn.is-on, .rankings-theater-btn.is-on:hover{background-color:var(--star); border-color:var(--star); color:var(--void);}
+.rankings-theater-btn.is-on:hover{filter:brightness(.88);}
