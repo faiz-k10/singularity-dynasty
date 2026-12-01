@@ -4229,7 +4229,7 @@ a.mine-empty-note{color:var(--horizon-gold);}
 .btn-ghost:hover{border-color:var(--horizon-gold); box-shadow:none;}
 
 /* No ambient glow behind the tool pages any more (there is no glass left for it to catch). */
-.tool-page{isolation:isolate;}
+.tool-page{isolation:isolate; z-index:1;} /* z-index 1: the site footer sits outside .tool-page, and without a stacking order it painted over the full-screen (theater) tables; pop-ups portalled to <body> (share dialog, glossary card, tips) are z 300-400 and stay above */
 .tool-page::before{display:none;}
 
 /* Hover tips: a flat square label with a hairline, still topped by the gold-to-blue rule. */
