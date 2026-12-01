@@ -3890,6 +3890,9 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* My Team title row: heading left, theater button right, no stray rows. */
 .my-team-titlebar{display:flex; align-items:flex-end; justify-content:space-between; gap:16px;}
 .my-team-titlebar .eyebrow{margin-bottom:10px;}
+.my-team-titlebar-actions{display:flex; align-items:center; gap:8px;}
+.my-team-board-btn{height:36px; box-sizing:border-box; padding:0 14px; border:1px solid var(--rule); border-radius:var(--r-sm); background:transparent; color:var(--star); font-family:var(--font-mono); font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; cursor:pointer; transition:border-color .15s ease, background .15s ease;}
+.my-team-board-btn:hover{border-color:var(--rule-strong); background:rgba(var(--star-dot-rgb),0.06);}
 .my-team-page-wrap .my-team-titlebar h1{margin:0;}
 
 /* Saved Teams table: left-aligned names, mono numerics, status dots. */

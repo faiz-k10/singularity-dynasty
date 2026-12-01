@@ -1800,7 +1800,22 @@ export default function MyTeamClient({
         </div>
       ) : (
         <>
-          {headingRow(theaterBtn)}
+          {headingRow(
+            <div className="my-team-titlebar-actions">
+              {/* straight into the full-screen Game Board from anywhere on the page (founder, Dec 1 2026) */}
+              <button
+                type="button"
+                className="my-team-board-btn"
+                onClick={() => {
+                  pickTheaterLayout("board");
+                  setTheater(true);
+                }}
+              >
+                Game Board
+              </button>
+              {theaterBtn}
+            </div>
+          )}
           {overview}
           <div className={`my-team-layout${exposure ? " has-side" : ""}`}>
             <div className="my-team-main my-team-main-stack">
