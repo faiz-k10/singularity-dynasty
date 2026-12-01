@@ -48,9 +48,9 @@ export default function MyWeekFeed({ feed }) {
       </div>
       <div className="week-feed-list">
         {shown.map((it) => {
-          const [main, ...more] = it.lines;
-          // a player listed out shows just that (founder, Dec 1 2026): his season / range / role notes don't matter this week
-          const rest = main.kind === "status" && main.dir === "down" ? [] : more;
+          // every player shows ONLY his headline change: the secondary lines (season median, ceiling, floor, role notes) are gone
+          // (founder, Dec 1 2026)
+          const main = it.lines[0];
           return (
             <div className="week-card" key={it.name}>
               <span className={`week-card-icon ${main.dir}`} aria-hidden="true">
@@ -62,11 +62,6 @@ export default function MyWeekFeed({ feed }) {
                   {it.position && <span className="week-card-pos">{it.position}</span>}
                 </div>
                 <div className="week-card-line">{main.text}</div>
-                {rest.map((l, i) => (
-                  <div className="week-card-line week-card-line-more" key={i}>
-                    {l.text}
-                  </div>
-                ))}
               </div>
               <div className="week-card-where">
                 <span className={`week-card-role${it.starter ? " starter" : ""}`}>{it.starter ? "starter" : "bench"}</span>

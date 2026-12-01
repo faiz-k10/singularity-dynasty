@@ -697,3 +697,6 @@ The Exposure tab's **Your Leagues** (`LeagueManager`) and **Roster** (`RosterPic
 
 ## Exit-full-screen button is inverted (Dec 1 2026, founder)
 While full screen (theater) is open, the full-screen button on every tool (Weekly Projection Rankings, Season Simulations, Dynasty Board, My Team) carries `is-on` and is drawn in the OPPOSITE of the current theme: a bone block with an ink icon on the dark site, an ink block with a bone icon on the light one (`--star` fill, `--void` icon; one rule at the end of `globals.css`).
+
+## Player Updates cards are one line (Dec 1 2026, founder: "remove the secondary captions from here"; SUPERSEDES the same-day rule that dropped them only for a player listed out)
+Each card in My Team's Player Updates panel (`MyWeekFeed.js`) shows the player's name and ONLY his headline change (`it.lines[0]`); the dimmer secondary lines (season median, ceiling, floor, role / tag notes) are no longer drawn for anyone. `buildFeed` (`lib/myFeed.js`) still computes them (the Companion's "Since week N" cards read the feed too). `.week-card-line-more` CSS removed.

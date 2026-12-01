@@ -4027,7 +4027,6 @@ a.mine-empty-note{color:var(--horizon-gold);}
 .week-card-name{font-weight:600; font-size:14px; color:var(--star);}
 .week-card-pos{font-family:var(--font-mono), monospace; font-size:10.5px; color:var(--star-dim); margin-left:8px; font-weight:400;}
 .week-card-line{font-size:13px; color:var(--star); margin-top:1px;}
-.week-card-line-more{color:var(--star-dim); font-size:12.5px;}
 .week-card-where{display:flex; flex-direction:column; align-items:flex-end; gap:3px; text-align:right; max-width:190px;}
 .week-card-role{font-family:var(--font-mono), monospace; font-size:10.5px; border:1px solid var(--line); border-radius:2px; padding:1px 8px; color:var(--star-dim);}
 .week-card-role.starter{color:var(--up); border-color:rgba(74,222,128,.4);}
