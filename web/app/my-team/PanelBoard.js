@@ -108,9 +108,13 @@ export default function PanelBoard({ panels, headerExtra }) {
     dragId.current = null;
     setDragOver(null);
     if (!from || from === targetId) return;
-    const base = ordered.map((p) => p.id).filter((id) => id !== from);
+    // The dragged panel takes the target's place: dropped on a panel BELOW it, it goes after that panel; on one above, before it. (It always
+    // went before the target, so dragging the top panel onto the one under it put it back where it was -- founder, Dec 1 2026.)
+    const all = ordered.map((p) => p.id);
+    const down = all.indexOf(from) < all.indexOf(targetId);
+    const base = all.filter((id) => id !== from);
     const at = base.indexOf(targetId);
-    base.splice(at < 0 ? base.length : at, 0, from);
+    base.splice(at < 0 ? base.length : at + (down ? 1 : 0), 0, from);
     setOrder(base);
   }
 
