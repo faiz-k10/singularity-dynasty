@@ -1,6 +1,6 @@
 "use client";
 
-import { SHARE_W, SHARE_H } from "@/lib/labShare";
+import { SHARE_W, SHARE_H, SHARE_MAX_BYTES } from "@/lib/labShare";
 import { joinHref } from "@/lib/joinLink";
 import { drawBrand } from "./brandCanvas";
 
@@ -169,6 +169,13 @@ export function warmShare(el) {
   else setTimeout(go, 300);
 }
 
+// How many picture pixels per page pixel: 3 (sharp after the card shrinks a big dashboard to fit), held to 2 at least and to what keeps the
+// picture under ~16M pixels (Safari refuses a bigger canvas). Founder, Nov 30 2026: share pictures looked fuzzy; 2 left text soft once fitted.
+export function captureRatio(el) {
+  const area = Math.max(1, el.offsetWidth * el.offsetHeight);
+  return Math.max(2, Math.min(3, Math.sqrt(15_500_000 / area)));
+}
+
 export async function snapshotPng(el, { skip = ".share-card-btn, [data-noshot]" } = {}) {
   const { toBlob } = await loadLib();
   await new Promise((r) => setTimeout(r, 20)); // lets the pop-up paint first
@@ -176,7 +183,7 @@ export async function snapshotPng(el, { skip = ".share-card-btn, [data-noshot]" 
   try {
     const fontEmbedCSS = await fontsFor(el);
     const blob = await withStyleList(el, () => toBlob(el, {
-      pixelRatio: 2,
+      pixelRatio: captureRatio(el),
       backgroundColor: bodyColor(),
       fontEmbedCSS,
       width: el.offsetWidth,
@@ -229,8 +236,14 @@ function columnsFor(blocks, gap, boxW, boxH) {
   return best;
 }
 
-// `type`: "image/jpeg" for an upload (a fifth of a PNG's size at no visible cost on these flat cards, and quicker to encode), PNG otherwise.
-const encode = (canvas, type) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no card"))), type, 0.9));
+// Encoded as PNG: JPEG blurred the small text and the coloured figures (founder, Nov 30 2026: "the resolution is fuzzy"). `type` "image/jpeg"
+// (an upload) only falls back to a high-quality JPEG when the PNG would pass the upload cap.
+const blobOf = (canvas, type, q) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no card"))), type, q));
+async function encode(canvas, type) {
+  const png = await blobOf(canvas, "image/png");
+  if (type !== "image/jpeg" || png.size <= SHARE_MAX_BYTES * 0.9) return png;
+  return blobOf(canvas, "image/jpeg", 0.96);
+}
 
 export async function toShareCard(blob, head = null, blocks = null, { type = "image/png" } = {}) {
   const img = await createImageBitmap(blob);
@@ -238,6 +251,8 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
   canvas.width = SHARE_W;
   canvas.height = SHARE_H;
   const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high"; // the picture is shrunk onto the card: the browser's best filter keeps text crisp
   ctx.fillStyle = bodyColor();
   ctx.fillRect(0, 0, SHARE_W, SHARE_H);
   let top = 40;

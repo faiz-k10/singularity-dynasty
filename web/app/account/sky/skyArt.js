@@ -46,7 +46,9 @@ export function sharpen(cv, find, edge, done) {
 }
 
 
-// ---- share cards (1200 x 630, the link-preview size; uploaded through /api/lab-share as /s/<id>) ----
+// ---- share cards (laid out in 1200 x 630 units, the link-preview shape, and drawn at CARD_K x that: 2400 x 1260 pixels, so the picture is
+// sharp well past 720p -- founder, Nov 30 2026; uploaded through /api/lab-share as /s/<id>) ----
+const CARD_K = 2;
 const font = (name) => (typeof window === "undefined" ? "sans-serif" : getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "sans-serif");
 let badgeText = null; // this season's badge ("2026 · SURVEYOR"), set by the page before drawing a card
 export const setCardBadge = (t) => { badgeText = t || null; };
@@ -60,7 +62,7 @@ export const setCardFrame = (f) => { cardFrame = f || null; };
 const DARK_VARS = { "--sky-gold": "#E9C46A", "--sky-band": "#D9CFC0", "--sky-white": "#ECE7DC", "--sky-glow": "#CFE0FF", "--sky-blue": "#4C7DF0", "--sky-ember": "#E8643F", "--star": "#ECE7DC", "--sky-t-blue": "#CFE0FF", "--sky-t-white": "#F4F1EA", "--sky-t-gold": "#FFE3A8", "--sky-t-orange": "#FFB57A", "--sky-gal-warm": "#F2C894", "--sky-gal-cool": "#A9C4FF", "--sky-scrim": "#000" };
 // Renders a whole <svg> through React (so SVG elements like linearGradient are recognised) and loads it as a picture.
 function svgPicture(children, viewBox, w, h) {
-  const markup = renderToStaticMarkup(<svg xmlns="http://www.w3.org/2000/svg" width={w} height={h} viewBox={viewBox} style={DARK_VARS}>{children}</svg>);
+  const markup = renderToStaticMarkup(<svg xmlns="http://www.w3.org/2000/svg" width={w * CARD_K} height={h * CARD_K} viewBox={viewBox} style={DARK_VARS}>{children}</svg>);
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -154,13 +156,13 @@ async function base(ctx, eyebrow, { corners = true, shadeTo = 760 } = {}) {
   ctx.textAlign = "left";
 }
 function wrap(ctx, text, x, y, maxW, lh) { const words = text.split(" "); let line = ""; for (const w of words) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); line = w; y += lh; } else line = t; } ctx.fillText(line, x, y); return y; }
-const canvas = () => { const c = document.createElement("canvas"); c.width = 1200; c.height = 630; return c; };
+const canvas = () => { const c = document.createElement("canvas"); c.width = 1200 * CARD_K; c.height = 630 * CARD_K; c.getContext("2d").scale(CARD_K, CARD_K); return c; };
 
 export async function findCard(find, { title, compliment, have, size }) {
   const cv = canvas(), ctx = cv.getContext("2d");
   await base(ctx, `${title} discovered`);
-  const off = document.createElement("canvas"); off.width = off.height = 420;
-  drawObject(off.getContext("2d"), 420, find);
+  const off = document.createElement("canvas"); off.width = off.height = 420 * CARD_K;
+  drawObject(off.getContext("2d"), 420 * CARD_K, find);
   ctx.save(); ctx.beginPath(); ctx.arc(900, 300, 200, 0, 7); ctx.clip(); ctx.drawImage(off, 690, 90, 420, 420); ctx.restore();
   ctx.strokeStyle = "#27251F"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(900, 300, 200, 0, 7); ctx.stroke();
   ctx.fillStyle = "#ECE7DC"; ctx.font = `800 84px ${font("--font-display")}`;
@@ -221,7 +223,7 @@ export async function seasonCard(state, { title, size, rarest }) {
   // with its orbit drawn faintly when it has one
   for (const { find, place: p } of placeShowcase(state.found, sky, { w: 600, h: 600 })) {
     if (p.orbit) { ctx.save(); ctx.strokeStyle = "rgba(236,231,220,.16)"; ctx.lineWidth = p.belt ? 6 : 1; ctx.setLineDash(p.belt ? [1, 5] : [3, 5]); ctx.beginPath(); ctx.arc(SX, SY, p.orbit, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-    const art = p.size * 1.45, img = skyObject(find, Math.round(art * 2), p.rot);
+    const art = p.size * 1.45, img = skyObject(find, Math.round(art * 2 * CARD_K), p.rot);
     ctx.drawImage(img, SX + p.x - art / 2, SY + p.y - art / 2, art, art);
   }
   await drawCore(ctx, SX, SY, 1);

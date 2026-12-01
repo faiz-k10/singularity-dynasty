@@ -11,6 +11,7 @@ import { fmt1, signed1 } from "@/lib/format";
 // 1080 x 1350 is the Instagram feed shape, for downloading. Colours are the Europa dark theme's tokens (app/globals.css), fonts are the
 // site's display and mono faces (TTF copies in assets/og-fonts, OFL), so a card reads as the site.
 
+export const CARD_SCALE = 2;
 export const SIZES = { wide: { width: 1200, height: 630 }, tall: { width: 1080, height: 1350 } };
 export const sizeOf = (f) => (f === "tall" ? "tall" : "wide");
 
@@ -77,7 +78,15 @@ export async function cardImage(node, { f, dl }, { cache = 3600 } = {}) {
   const size = SIZES[sizeOf(f)];
   const headers = { "Cache-Control": `public, max-age=600, s-maxage=${cache}, stale-while-revalidate=86400` };
   if (dl) headers["Content-Disposition"] = `attachment; filename="${dl}-${sizeOf(f)}.png"`;
-  return new ImageResponse(node, { ...size, fonts: await fonts(), headers });
+  // Laid out at the card's own size and drawn at CARD_SCALE x it (2400 x 1260 / 2160 x 2700 pixels), so a shared card is sharp well past
+  // 720p (founder, Nov 30 2026: "make sure all export and share images are at the very least 720p").
+  const k = CARD_SCALE;
+  const scaled = (
+    <div style={{ display: "flex", width: size.width * k, height: size.height * k }}>
+      <div style={{ display: "flex", width: size.width, height: size.height, transform: `scale(${k})`, transformOrigin: "top left" }}>{node}</div>
+    </div>
+  );
+  return new ImageResponse(scaled, { width: size.width * k, height: size.height * k, fonts: await fonts(), headers });
 }
 
 
