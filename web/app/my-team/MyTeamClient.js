@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { Activity, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { joinHref } from "@/lib/joinLink";
@@ -338,7 +338,7 @@ function groupExposureRows(rows, groupBy, teamCount) {
 
 // The Exposure table itself -- pulled out so the flat view and each
 // grouped <details> render the exact same columns/sort headers.
-function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
+function ExposureTableView({ rows, teamCount, anyBuyIn, thProps }) {
   return (
     <table className="rankings-table exp-table">
       <thead>
@@ -406,47 +406,56 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
   );
 }
 
+// memo: the page re-renders on every live poll; the table only redraws when its rows / sort change
+const ExposureTable = memo(ExposureTableView);
+
 // Exposure across every saved league: who you roster, where and how often (the Exposure tab and My Dashboard's Exposure panel). The
 // Analytics scatter that used to sit beside it was removed (founder, Dec 1 2026).
-function Portfolio({ savedTeams, buyIns, playerSims, playerBios }) {
+function PortfolioView({ savedTeams, buyIns, playerSims, playerBios }) {
   const [groupBy, setGroupBy] = useState("none");
   const [openGroups, setOpenGroups] = useState({}); // { [groupKey]: bool } override of the default-open rule
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
-  const built = buildPortfolio(savedTeams, buyIns, playerSims);
-  const { totalBuyIn, teamsWithBuyIn, teamCount } = built;
+  // Memoised: the page re-renders on every live poll (15-30s), and this only changes with the leagues, buy-ins, sort or grouping.
+  const built = useMemo(() => buildPortfolio(savedTeams, buyIns, playerSims), [savedTeams, buyIns, playerSims]);
+  const { teamsWithBuyIn, teamCount } = built;
   // photo and age from the player directory (playerBios), leagues he starts in first
-  const rows = built.rows.map((r) => {
-    const bio = playerBios?.[r.player_id];
-    return {
-      ...r,
-      headshot: bio?.headshot || null,
-      age: typeof bio?.age === "number" ? bio.age : null,
-      leagues: [...r.leagues].sort((a, b) => b.starter - a.starter || a.name.localeCompare(b.name)),
-    };
-  });
+  const rows = useMemo(
+    () =>
+      built.rows.map((r) => {
+        const bio = playerBios?.[r.player_id];
+        return {
+          ...r,
+          headshot: bio?.headshot || null,
+          age: typeof bio?.age === "number" ? bio.age : null,
+          leagues: [...r.leagues].sort((a, b) => b.starter - a.starter || a.name.localeCompare(b.name)),
+        };
+      }),
+    [built, playerBios]
+  );
   const anyBuyIn = teamsWithBuyIn > 0;
 
-  const defaultSorted = [...rows].sort(
-    (a, b) =>
-      b.exposurePct - a.exposurePct ||
-      b.invested - a.invested ||
-      a.name.localeCompare(b.name)
+  const display = useMemo(
+    () =>
+      sortKey
+        ? sortRows(rows, sortKey, sortDir, PORTFOLIO_COLUMN_TYPES)
+        : [...rows].sort((a, b) => b.exposurePct - a.exposurePct || b.invested - a.invested || a.name.localeCompare(b.name)),
+    [rows, sortKey, sortDir]
   );
-  const display = sortKey
-    ? sortRows(rows, sortKey, sortDir, PORTFOLIO_COLUMN_TYPES)
-    : defaultSorted;
-  const groups = groupExposureRows(display, groupBy, teamCount);
+  const groups = useMemo(() => groupExposureRows(display, groupBy, teamCount), [display, groupBy, teamCount]);
 
-  function handleSort(key) {
-    if (sortKey === key) {
-      setSortDir((d) => (d === "desc" ? "asc" : "desc"));
-    } else {
-      setSortKey(key);
-      setSortDir("desc");
-    }
-  }
-  const thProps = { sortKey, sortDir, onSort: handleSort };
+  const handleSort = useCallback(
+    (key) => {
+      if (sortKey === key) {
+        setSortDir((d) => (d === "desc" ? "asc" : "desc"));
+      } else {
+        setSortKey(key);
+        setSortDir("desc");
+      }
+    },
+    [sortKey]
+  );
+  const thProps = useMemo(() => ({ sortKey, sortDir, onSort: handleSort }), [sortKey, sortDir, handleSort]);
 
   return (
     <div className="my-team-portfolio">
@@ -505,14 +514,12 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerBios }) {
                           ` · $${gInvested.toLocaleString()}`}
                       </span>
                     </summary>
-                    <div className="rankings-table-wrap">
-                      <ExposureTable
-                        rows={g.rows}
-                        teamCount={teamCount}
-                        anyBuyIn={anyBuyIn}
-                        thProps={thProps}
-                      />
-                    </div>
+                    {/* a closed group builds no table (every group's rows, photos and logos used to be built on each click) */}
+                    {isOpen && (
+                      <div className="rankings-table-wrap">
+                        <ExposureTable rows={g.rows} teamCount={teamCount} anyBuyIn={anyBuyIn} thProps={thProps} />
+                      </div>
+                    )}
                   </details>
                 );
               })}
@@ -530,6 +537,8 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerBios }) {
     </div>
   );
 }
+
+const Portfolio = memo(PortfolioView);
 
 // A league's buy-in, edited in place. Commits on blur / Enter, only when the value actually changed.
 function BuyInField({ teamId, value, disabled, onSave }) {
@@ -761,6 +770,7 @@ export default function MyTeamClient({
   // rest of that day (localStorage). Full screen enlarges whichever tab is open. "Add a league" opens the lookup on Leagues.
   const [pageTab, setPageTabState] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [visited, setVisited] = useState([]); // tabs opened so far, kept mounted (hidden) after the first visit
   const setPageTab = (t) => {
     setPageTabState(t);
     try {
@@ -1005,7 +1015,7 @@ export default function MyTeamClient({
     </>
   );
 
-  const sum = summarizeLeagues(savedTeams, liveNews?.byTeam, gameStates);
+  const sum = useMemo(() => summarizeLeagues(savedTeams, liveNews?.byTeam, gameStates), [savedTeams, liveNews, gameStates]);
   const teamsSub = (
     <>
       <span><strong>{sum.leagues}</strong> {sum.leagues === 1 ? "league" : "leagues"}</span>
@@ -1022,7 +1032,7 @@ export default function MyTeamClient({
     </>
   );
 
-  const pf = buildPortfolio(savedTeams, buyIns, {}, {});
+  const pf = useMemo(() => buildPortfolio(savedTeams, buyIns, {}, {}), [savedTeams, buyIns]);
   const portfolioActions = (
     <span>
       {pf.rows.length} players across {pf.teamCount} teams
@@ -1271,14 +1281,15 @@ export default function MyTeamClient({
   ];
   const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : isGameDay(gameStates) ? "board" : "leagues";
   const staged = tabNow === "board" || tabNow === "dashboard";
+  if (!visited.includes(tabNow)) setVisited((v) => [...v, tabNow]); // render-time update (React's documented pattern)
   const addBtn = (
     <button type="button" className={`my-team-remove my-team-add${adding ? " is-on" : ""}`} aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
       {adding ? "Close" : "Add a league"}
     </button>
   );
   const tabSwitch = <PanelTabs tabs={pageTabs} value={tabNow} onChange={setPageTab} label="My Team view" />;
-  const tabBody =
-    tabNow === "board" ? (
+  const renderTab = (tab) =>
+    tab === "board" ? (
       <SundayBoard
         savedTeams={savedTeams}
         gameStates={gameStates}
@@ -1287,15 +1298,15 @@ export default function MyTeamClient({
         weekFeed={feed}
         toolbar={<>{alertsToggle}{theater && theaterBtn}</>}
       />
-    ) : tabNow === "dashboard" ? (
+    ) : tab === "dashboard" ? (
       // the panels the member arranges into their own dashboard: drag to reorder, collapse, focus one, side by side or stacked
       <PanelBoard panels={panels} headerExtra={theater ? theaterBtn : null} />
-    ) : tabNow === "week" ? (
+    ) : tab === "week" ? (
       <div className="my-team-week-grid">
         <StaticPanel panel={byId.week} />
         {byId.news && <StaticPanel panel={byId.news} />}
       </div>
-    ) : tabNow === "exposure" ? (
+    ) : tab === "exposure" ? (
       <StaticPanel panel={byId.portfolio} />
     ) : (
       <>
@@ -1303,6 +1314,15 @@ export default function MyTeamClient({
         {(adding || result) && <StaticPanel panel={byId.lookup} />}
       </>
     );
+  // Every tab visited stays mounted, hidden by React's Activity: switching back is instant (no rebuilding the Game Board or the
+  // tables), and a hidden tab's effects (timers, key handlers) are switched off while it is hidden.
+  const tabBody = pageTabs
+    .filter(([k]) => k === tabNow || visited.includes(k))
+    .map(([k]) => (
+      <Activity key={k} mode={k === tabNow ? "visible" : "hidden"}>
+        {renderTab(k)}
+      </Activity>
+    ));
 
   return (
     <div className="my-team-wrap">
