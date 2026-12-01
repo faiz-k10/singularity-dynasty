@@ -80,7 +80,11 @@ function resolveMatchup(matchups, myRoster, rosters, leagueUsers) {
     oppEntry: null,
   };
   if (!matchups) return out;
-  const mine = matchups.find((m) => m.roster_id === myRoster.roster_id);
+  // A future week's matchup entry can come back with no starters (starters: null) until that manager touches the lineup -- Sleeper
+  // fills it in later. The roster's own starters are the lineup then, for both sides (founder, Dec 1 2026: an opponent's empty week-13
+  // entry left the projection, live score and win chance blank).
+  const withStarters = (entry, roster) => (entry?.starters?.length || !roster?.starters?.length ? entry : { ...entry, starters: roster.starters });
+  const mine = withStarters(matchups.find((m) => m.roster_id === myRoster.roster_id), myRoster);
   if (!mine || mine.matchup_id == null) return out;
   out.mine = mine;
   const oppEntry = matchups.find(
@@ -90,8 +94,8 @@ function resolveMatchup(matchups, myRoster, rosters, leagueUsers) {
     out.weekIsBye = true;
     return out;
   }
-  out.oppEntry = oppEntry;
   const oppRoster = rosters.find((r) => r.roster_id === oppEntry.roster_id);
+  out.oppEntry = withStarters(oppEntry, oppRoster);
   const oppUser = oppRoster ? leagueUsers.find((u) => u.user_id === oppRoster.owner_id) : null;
   out.weekOpponent =
     oppUser?.metadata?.team_name || oppUser?.display_name || `Roster ${oppEntry.roster_id}`;
