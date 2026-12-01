@@ -1277,7 +1277,7 @@ export default function MyTeamClient({
     overview && { id: "overview", title: "Overview", node: overview, defaultOpen: false },
     {
       id: "week",
-      title: "Your Players This Week",
+      title: "Player Updates",
       sub: feed?.ready && feed.week != null ? `Week ${feed.week} vs ${feed.prevWeek}` : null,
       node: <MyWeekFeed feed={feed} />,
     },
