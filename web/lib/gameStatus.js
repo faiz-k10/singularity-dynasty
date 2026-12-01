@@ -49,6 +49,20 @@ export function nextKickoff(states, now = Date.now()) {
   return Object.values(states || {}).filter((g) => g?.state === "pre" && g.start && Date.parse(g.start) > now).map((g) => g.start).sort()[0] || null;
 }
 
+// The next regular-season week's scoreboard when every game of this one is final (null otherwise, or when it can't be read).
+async function nextWeekIfDone(json) {
+  const week = json?.week?.number, season = json?.season?.year, type = json?.season?.type;
+  const events = json?.events || [];
+  if (type !== 2 || !Number.isFinite(week) || week >= 18 || !season || !events.length) return null;
+  if (!events.every((e) => e.competitions?.[0]?.status?.type?.state === "post")) return null;
+  try {
+    const res = await fetch(`${URL}?dates=${season}&seasontype=2&week=${week + 1}`, { cache: "no-store" });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 let cached = null;
 let cachedAt = 0;
 let inflight = null; // callers that arrive while ESPN is being read wait for that one request instead of sending their own
@@ -60,7 +74,12 @@ export async function fetchGameStates() {
     try {
       const res = await fetch(URL, { cache: "no-store" });
       if (res.ok) {
-        cached = parseScoreboard(await res.json());
+        let json = await res.json();
+        // ESPN's default scoreboard stays on a finished week until about Wednesday, while the site has moved on (projections publish
+        // Tuesday, My Team shows the new week): every game of last week then read as "final" and the new week's 0 points as if
+        // played (founder, Dec 1 2026). Once every game of ESPN's week is final, read the next regular-season week instead.
+        json = (await nextWeekIfDone(json)) || json;
+        cached = parseScoreboard(json);
         cachedAt = Date.now();
       }
     } catch {
