@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { sleeperMatchupUrl } from "./MatchupPanel";
 import { formatWin, standing } from "@/lib/standing";
 import ArcGauge from "../ArcGauge";
@@ -107,18 +107,13 @@ export function moveFocus(root, selector, step) {
 
 const STORE_KEY = "myteam.dashboard";
 
-// The main saved-teams view: one sortable row per league, click a row to
-// expand its roster and league settings (renderExpanded, supplied by
-// MyTeamClient since those pieces live there). Default sort floats leagues
-// with lineup alerts to the top.
-// Keyboard: j / k (anywhere) or the arrow keys (on a row) move between leagues, Enter opens or closes one, Esc closes
-// it. Which leagues are open and the sort are remembered per browser (localStorage, a convenience).
-export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesByTeam, gameStates = null, refreshing = false }) {
+// The main saved-teams view: one sortable row per league, a plain row (founder, Dec 1 2026: no dropdown -- a league's matchup, lineup,
+// waivers and standings live on the Game Board tab). Default sort floats leagues with lineup alerts to the top; the sort is
+// remembered per browser (localStorage, a convenience).
+export default function LeagueDashboard({ savedTeams, injuriesByTeam, gameStates = null, refreshing = false }) {
   const oddsLocked = useTier() === "stargazer"; // playoff odds are an Explorer feature (founder, Nov 22 2026)
   const [sortKey, setSortKey] = useState("alerts");
   const [dir, setDir] = useState("desc");
-  const [open, setOpen] = useState(() => new Set());
-  const rootRef = useRef(null);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -127,7 +122,6 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
         const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
         if (saved?.sortKey && COLS.some((c) => c.key === saved.sortKey)) setSortKey(saved.sortKey);
         if (saved?.dir === "asc" || saved?.dir === "desc") setDir(saved.dir);
-        if (Array.isArray(saved?.open)) setOpen(new Set(saved.open));
       } catch {}
       loaded.current = true;
     }, 0);
@@ -136,35 +130,9 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
   useEffect(() => {
     if (!loaded.current) return;
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ sortKey, dir, open: [...open] }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ sortKey, dir }));
     } catch {}
-  }, [sortKey, dir, open]);
-
-  // j / k from anywhere on the page (not while typing).
-  useEffect(() => {
-    const onKey = (e) => {
-      if (isTyping(e) || (e.key !== "j" && e.key !== "k")) return;
-      if (!rootRef.current?.offsetParent) return;
-      e.preventDefault();
-      moveFocus(rootRef.current, "[data-dash-row]", e.key === "j" ? 1 : -1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  function rowKey(e, id) {
-    if (e.target !== e.currentTarget) return; // keys inside the row's links / controls keep their own meaning
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      toggle(id);
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      moveFocus(rootRef.current, "[data-dash-row]", e.key === "ArrowDown" ? 1 : -1);
-    } else if (e.key === "Escape" && open.has(id)) {
-      e.stopPropagation(); // close the league first; a second Esc can leave full screen
-      toggle(id);
-    }
-  }
+  }, [sortKey, dir]);
 
   const rows = useMemo(() => {
     const built = savedTeams.map((t) => ({ ...buildRow(t, injuriesByTeam?.[t.id], gameStates), team_obj: t }));
@@ -185,16 +153,8 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
     }
   }
 
-  function toggle(id) {
-    setOpen((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  }
-
   return (
-    <div className="league-dash glass-panel" aria-busy={refreshing} ref={rootRef}>
+    <div className="league-dash glass-panel" aria-busy={refreshing}>
       {/* Non-blocking: the saved snapshot stays readable and clickable while the live refresh runs. */}
       {refreshing && (
         <div className="league-dash-refresh" role="status">
@@ -222,18 +182,9 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
           </thead>
           <tbody>
             {rows.map((r) => (
-              <Fragment key={r.id}>
-              <tr
-                className="league-dash-row"
-                tabIndex={0}
-                data-dash-row={r.id}
-                aria-expanded={open.has(r.id)}
-                onClick={() => toggle(r.id)}
-                onKeyDown={(e) => rowKey(e, r.id)}
-              >
+              <tr key={r.id} className="league-dash-row">
                 <td className="align-left">
                   <div className="league-dash-teamcell">
-                    <span className={`league-dash-chev${open.has(r.id) ? " open" : ""}`} aria-hidden="true">▸</span>
                     <div>
                       {/* the league leads (your team name is usually the same in every league); your team under it */}
                       <div className="league-dash-team">{r.league || r.team}</div>
@@ -243,7 +194,7 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                 </td>
                 <td className="mono">{r.record}</td>
                 <td className={`mono standings-odds ${oddsTone(r.playoffOdds)}`}>
-                  {oddsLocked ? <Link href="/#pricing" data-wall="playoff-odds" onClick={(e) => e.stopPropagation()}>Explorer</Link> : formatOdds(r.playoffOdds, r.playoffSettled)}
+                  {oddsLocked ? <Link href="/#pricing" data-wall="playoff-odds">Explorer</Link> : formatOdds(r.playoffOdds, r.playoffSettled)}
                 </td>
                 <td className="align-left league-dash-opp">{r.opponent}</td>
                 <td className="mono league-dash-score">
@@ -306,7 +257,6 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Open ${r.league} in Sleeper`}
-                      onClick={(e) => e.stopPropagation()}
                     >
                       <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
                         <path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -315,20 +265,6 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                   )}
                 </td>
               </tr>
-              {open.has(r.id) && (
-                <tr
-                  className="league-dash-expanded"
-                  onKeyDown={(e) => {
-                    if (e.key !== "Escape" || isTyping(e)) return;
-                    e.stopPropagation();
-                    toggle(r.id);
-                    rootRef.current?.querySelector(`[data-dash-row="${r.id}"]`)?.focus();
-                  }}
-                >
-                  <td colSpan={COLS.length + 1}>{renderExpanded(r.team_obj)}</td>
-                </tr>
-              )}
-              </Fragment>
             ))}
           </tbody>
         </table>

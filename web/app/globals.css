@@ -3135,20 +3135,6 @@ tr.stat-row-selected td{background:var(--void-panel);}
 /* Saved-teams header row: the "N of M saved · upgrade" counter sits
    opposite the section heading. */
 
-/* Inline buy-in editor on a saved-team card summary. Mono, sits inline
-   with the team name / league like the record badge does. */
-.my-team-buyin{
-  display:inline-flex; align-items:center; gap:2px; margin-left:8px;
-  font-family:var(--font-mono), monospace; font-size:12px; color:var(--star-dim);
-}
-.my-team-buyin-input{
-  width:64px; padding:2px 6px; font:inherit; color:var(--star);
-  background:var(--void-panel-2); border:1px solid var(--line); border-radius:2px;
-  -moz-appearance:textfield;
-}
-.my-team-buyin-input::-webkit-outer-spin-button,
-.my-team-buyin-input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
-.my-team-buyin-input:focus{outline:none; border-color:var(--horizon-gold);}
 
 /* Portfolio ("My Guys" -- exposure across all saved teams, plus the
    My Analysis tab) -- same outer spacing as the saved-teams block,
@@ -3604,13 +3590,9 @@ tr.stat-row-selected td{background:var(--void-panel);}
 .league-dash-th{white-space:nowrap; user-select:none; cursor:pointer;}
 .league-dash-th:hover{color:var(--star);}
 .league-dash-sort{margin-left:6px; font-size:10px; color:var(--horizon-gold);}
-.league-dash-row{cursor:pointer;}
 .league-dash-team{font-family:var(--font-display),sans-serif; font-weight:600; font-size:16px; color:var(--star);}
 .league-dash-league,.league-dash-muted{font-size:.75rem; color:var(--star-dim);}
 .league-dash-table .up{color:var(--up);} .league-dash-table .down{color:var(--down);}
-.league-dash-expanded > td{padding:0 !important; background:rgba(var(--star-rgb,255,255,255),.02);}
-.league-dash-detail{padding:12px 14px 16px;}
-.league-dash-detail-head{display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:12px;}
 /* Injury & news panel (my-team/RosterNews.js) */
 .roster-news{margin-bottom:22px; padding:20px;}
 .roster-news-list{list-style:none; margin:0; padding:0;}
@@ -3698,7 +3680,6 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .rankings-table tbody tr{transition:background-color .15s ease;}
 .rankings-table tbody tr:hover{background:color-mix(in srgb, var(--neon-blue) 7%, transparent);}
 .league-dash-row:active{background:color-mix(in srgb, var(--horizon) 10%, transparent);}
-.league-dash-row:has(+ .league-dash-expanded){background:color-mix(in srgb, var(--horizon) 7%, transparent);}
 
 /* Buttons: tactile press. */
 /* (scoped to the .btn-* classes/.my-team-remove: a blanket button rule would clobber buttons positioned with transform, e.g. the radial menu) */
@@ -3916,9 +3897,6 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
    Player Exposure column at 1440px. */
 .rankings-table.league-dash-table th, .rankings-table.league-dash-table td{padding-left:12px; padding-right:12px;}
 .league-dash-teamcell{display:flex; align-items:center; gap:12px; text-align:left;}
-.league-dash-chev{width:12px; color:var(--star-dim); font-size:11px; transition:transform .18s ease, color .15s ease;}
-.league-dash-chev.open{transform:rotate(90deg); color:var(--horizon-gold);}
-.league-dash-row:hover .league-dash-chev{color:var(--star);}
 .league-dash-league{margin-top:2px;}
 .league-dash-opp{color:var(--star);}
 .league-dash-score{white-space:nowrap;}
@@ -4565,12 +4543,10 @@ html{font-stretch:82%;}
 /* Inside the dashboard table (min-width:max-content) the panel adds no width of its own: it fills the opened row's
    cell instead of stretching the table past its card. */
 .h2h-wrap{display:flex; flex-direction:column; gap:16px; text-align:left;}
-.league-dash-detail .h2h-wrap{width:0; min-width:100%; box-sizing:border-box;}
 /* When the dashboard table is wider than its card (phones, narrow windows) the opened league stays pinned to the
    visible width instead of scrolling sideways with the table: the scroller is a size container and the detail is
    sticky at its left edge, exactly as wide as what's visible. */
 .league-dash .rankings-table-wrap{container-type:inline-size;}
-.league-dash-expanded .league-dash-detail{position:sticky; left:0; width:100cqw; box-sizing:border-box;}
 .h2h-empty{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px; padding:6px 2px; color:var(--star-dim);}
 .h2h-empty p{margin:0;}
 .h2h-muted{color:var(--star-dim);}
@@ -4961,8 +4937,8 @@ html{font-stretch:82%;}
    dashboard hid Standings / Roster off to the side (Nov 1 2026). */
 @media (max-width:640px){
   .sb-drawer-tabs{flex:1 1 100%; margin-left:0;}
-  .sb-drawer-tabs .board-toggle, .league-dash-detail-head .board-toggle{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); width:100%; box-sizing:border-box; margin-bottom:0;}
-  .sb-drawer-tabs .board-toggle button, .league-dash-detail-head .board-toggle button{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sb-drawer-tabs .board-toggle{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); width:100%; box-sizing:border-box; margin-bottom:0;}
+  .sb-drawer-tabs .board-toggle button{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 }
 .sb-drawer-back{all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--star-dim); padding:6px 12px; border-radius:2px; border:1px solid rgba(var(--star-dot-rgb),.14); transition:color .15s ease, border-color .15s ease;}
 .sb-drawer-back:hover{color:var(--star); border-color:rgba(var(--star-dot-rgb),.3);}

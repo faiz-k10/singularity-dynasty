@@ -6,7 +6,7 @@ import Link from "next/link";
 import { joinHref } from "@/lib/joinLink";
 import { UpgradeMoment, BuyInPrompt, startExplorerCheckout } from "./UpgradeMoment";
 import { startBackgroundTimer } from "@/lib/backgroundTimer";
-import { lookupSleeperTeams, saveTeam, deleteTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews, getMyGameLogs } from "./actions";
+import { lookupSleeperTeams, saveTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews, getMyGameLogs } from "./actions";
 import TeamBadge from "../tools/TeamBadge";
 import BrandMark from "../BrandMark";
 import LeagueDashboard, { summarizeLeagues } from "./LeagueDashboard";
@@ -18,10 +18,8 @@ import AchievementDots from "../tools/AchievementDots";
 import { sortRows, sortArrow } from "@/lib/sortLink";
 import { buildPortfolio, aggregateGames, PORTFOLIO_COLUMN_TYPES } from "@/lib/portfolio";
 import { liveRosterNews, lineupChanged } from "@/lib/rosterAlerts";
-import { lineupAlertCount } from "@/lib/lineupOptimizer";
 import { livePointsFor } from "@/lib/gameStatus";
 import SlotBadge from "./SlotBadge";
-import MatchupPanel, { leagueTabs } from "./MatchupPanel";
 import PanelTabs from "../PanelTabs";
 import SundayBoard from "./SundayBoard";
 import { isGameDay } from "@/lib/liveFeed";
@@ -252,46 +250,6 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
           </tbody>
         </table>
       </div>
-    </div>
-  );
-}
-
-// One opened league on the dashboard, as tabs: Matchup (head-to-head with this week's opponent, MatchupPanel.js),
-// Standings (with playoff odds), Best available, and Roster (the lineup / full roster table). Opens on the matchup
-// whenever this week's schedule is posted. `children` are the league's badges + buy-in + remove controls, shown in the
-// header row beside the tabs.
-function LeagueDetail({ team, gameStates, injuries, children }) {
-  const s = team.settings || {};
-  const [tab, setTabState] = useState(s.opponent || s.isBye ? "matchup" : "roster");
-  const tabs = [...leagueTabs(team, lineupAlertCount(team, gameStates, injuries).total), ["roster", "Roster"]];
-  // The tab picked per league is remembered per browser.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        const saved = JSON.parse(localStorage.getItem("myteam.leagueTabs") || "{}")[team.id];
-        if (["matchup", "lineup", "standings", "available", "roster"].includes(saved)) setTabState(saved); // a view this league lacks falls back to Matchup below
-      } catch {}
-    }, 0);
-    return () => clearTimeout(t);
-  }, [team.id]);
-  function setTab(next) {
-    setTabState(next);
-    try {
-      const all = JSON.parse(localStorage.getItem("myteam.leagueTabs") || "{}");
-      localStorage.setItem("myteam.leagueTabs", JSON.stringify({ ...all, [team.id]: next }));
-    } catch {}
-  }
-  return (
-    <div className="league-dash-detail">
-      <div className="league-dash-detail-head">
-        <PanelTabs tabs={tabs} value={tab} onChange={setTab} label="League view" />
-        {children}
-      </div>
-      {tab === "roster" ? (
-        <RosterTable players={team.players || []} playerPoints={s.playerPoints} gameStates={gameStates} />
-      ) : (
-        <MatchupPanel team={team} gameStates={gameStates} injuries={injuries} tab={tabs.some(([key]) => key === tab) ? tab : "matchup"} />
-      )}
     </div>
   );
 }
@@ -1046,40 +1004,6 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
   );
 }
 
-// Inline buy-in editor on a saved-team card. Lives inside the <summary>,
-// so its clicks are stopped from toggling the <details>. Commits on blur
-// / Enter, only when the value actually changed.
-function BuyInField({ teamId, value, disabled, onSave }) {
-  const asString = value == null ? "" : String(value);
-  const [v, setV] = useState(asString);
-
-  return (
-    <span
-      className="my-team-buyin"
-      onClick={(e) => e.stopPropagation()}
-    >
-      $
-      <input
-        type="number"
-        min="0"
-        step="1"
-        inputMode="decimal"
-        className="my-team-buyin-input"
-        placeholder="buy-in"
-        value={v}
-        disabled={disabled}
-        onChange={(e) => setV(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-        onBlur={() => {
-          if (v !== asString) onSave(teamId, v);
-        }}
-      />
-    </span>
-  );
-}
-
 // isSignedIn gates the Save button only -- the lookup itself works
 // signed out too (it's a read-only call against Sleeper's public API, no
 // Supabase involved), so a visitor can preview their team before ever
@@ -1157,16 +1081,13 @@ export default function MyTeamClient({
   const [refreshing, setRefreshing] = useState(false);
 
   // Teams saved from the lookup panel this session (the server page isn't
-  // re-rendered after each save, so they're appended here) and teams removed
-  // this session. Merged over the server-provided list.
+  // re-rendered after each save, so they're appended here), merged over the
+  // server-provided list.
   const [addedTeams, setAddedTeams] = useState([]);
-  const [removedIds, setRemovedIds] = useState([]);
   const baseSaved = useMemo(() => {
     const have = new Set(savedTeamsProp.map((t) => t.id));
-    return [...savedTeamsProp, ...addedTeams.filter((t) => !have.has(t.id))].filter(
-      (t) => !removedIds.includes(t.id)
-    );
-  }, [savedTeamsProp, addedTeams, removedIds]);
+    return [...savedTeamsProp, ...addedTeams.filter((t) => !have.has(t.id))];
+  }, [savedTeamsProp, addedTeams]);
 
   const savedTeams = useMemo(
     () =>
@@ -1369,7 +1290,6 @@ export default function MyTeamClient({
   );
   const [pending, startTransition] = useTransition();
   const [savingKey, setSavingKey] = useState(null);
-  const [deletingId, setDeletingId] = useState(null);
   // buy-in per saved team id, seeded from the DB and updated in place so
   // the Portfolio table re-totals without a page reload.
   const [buyIns, setBuyIns] = useState(() =>
@@ -1476,25 +1396,6 @@ export default function MyTeamClient({
     });
   }
 
-  function handleDelete(id) {
-    setDeletingId(id);
-    const league = savedTeams.find((t) => t.id === id)?.platform_league_id;
-    startTransition(async () => {
-      const res = await deleteTeam(id);
-      setDeletingId(null);
-      if (!res?.error) {
-        setRemovedIds((prev) => [...prev, id]);
-        if (league) {
-          setSavedKeys((prev) => {
-            const next = new Set(prev);
-            next.delete(league);
-            return next;
-          });
-        }
-      }
-    });
-  }
-
   const savedCount = savedKeys.size;
   const atLimit = savedTeamLimit != null && savedCount >= savedTeamLimit;
 
@@ -1570,25 +1471,6 @@ export default function MyTeamClient({
             injuriesByTeam={liveNews?.byTeam}
             gameStates={gameStates}
             refreshing={refreshing}
-            renderExpanded={(t) => (
-              <LeagueDetail key={t.id} team={t} gameStates={gameStates} injuries={liveNews?.byTeam?.[t.id]}>
-                  <LeagueBadges settings={t.settings} />
-                  <BuyInField
-                    teamId={t.id}
-                    value={buyIns[t.id] ?? t.buy_in ?? null}
-                    disabled={pending && buyInSavingId === t.id}
-                    onSave={handleSetBuyIn}
-                  />
-                  <button
-                    type="button"
-                    className="my-team-remove"
-                    disabled={pending && deletingId === t.id}
-                    onClick={() => handleDelete(t.id)}
-                  >
-                    {pending && deletingId === t.id ? "Removing…" : "Remove"}
-                  </button>
-              </LeagueDetail>
-            )}
           />
         </div>
   );
