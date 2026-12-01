@@ -106,7 +106,9 @@ const ROSTER_COLUMN_TYPES = {
   position: "string",
   team: "string",
   age: "number",
+  myFloor: "number",
   myProjPts: "number",
+  myCeiling: "number",
   livePts: "number",
 };
 
@@ -226,7 +228,10 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
               <Th label="Team" sortKeyName="team" {...thProps} />
               <Th label="Age" sortKeyName="age" {...thProps} />
               {showLive && <Th label="Points" sortKeyName="livePts" {...thProps} />}
-              <Th label="Singularity Proj" sortKeyName="myProjPts" {...thProps} />
+              {/* this week's range in three columns (founder, Dec 1 2026; was one "Singularity Proj" column) */}
+              <Th label="Floor" sortKeyName="myFloor" {...thProps} />
+              <Th label="Median" sortKeyName="myProjPts" {...thProps} />
+              <Th label="Ceiling" sortKeyName="myCeiling" {...thProps} />
             </tr>
           </thead>
           <tbody>
@@ -260,7 +265,9 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
                       {p.livePts == null ? "—" : p.livePts.toFixed(2)}
                     </td>
                   )}
+                  <td className="mono roster-floor">{formatPts(p.myFloor)}</td>
                   <td className="mono">{formatPts(p.myProjPts)}</td>
+                  <td className="mono roster-ceiling">{formatPts(p.myCeiling)}</td>
                 </tr>
               );
             })}

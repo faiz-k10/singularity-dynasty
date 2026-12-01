@@ -3871,6 +3871,7 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* the roster's rows are compact: a smaller photo and logo, less padding (founder, Dec 1 2026) */
 .rankings-table.roster-table td{padding-top:6px; padding-bottom:6px;}
 .roster-table .exp-photo{width:36px; height:36px;}
+.roster-table .roster-floor{color:var(--down);} .roster-table .roster-ceiling{color:var(--up);} /* floor red, ceiling blue, like every range on the site */
 .roster-table .exp-team .team-logo img{width:30px; height:30px;}
 /* the roster's head row: Starting Lineup / Full Roster on the left, the league's buy-in and Remove on the right (Dec 1 2026) */
 .roster-block{display:flex; flex-direction:column; gap:12px;}
