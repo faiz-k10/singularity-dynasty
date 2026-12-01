@@ -173,7 +173,7 @@ export function MyEmpty({ status, toggle = null }) {
     <div className="mine-strip mine-strip-vertical">
       <div className="mine-panel-head"><span className="weekly-panel-title">Your player</span>{toggle}</div>
       {status === "signedOut" ? (
-        <Link href={joinHref(here)} prefetch={false} className="mine-empty-note">Sign in to see which of your teams he is on</Link>
+        <Link href={joinHref(here)} prefetch={false} className="mine-empty-note">Sign in for your team's status</Link>
       ) : status === "noTeams" ? (
         <Link href="/my-team" prefetch={false} className="mine-empty-note">Add your team to check on this player&rsquo;s status</Link>
       ) : (
