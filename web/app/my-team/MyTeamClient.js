@@ -1580,6 +1580,11 @@ export default function MyTeamClient({
         <div className="my-team-saved">
           <LeagueDashboard
             savedTeams={savedTeams}
+            renderExpanded={(t) => (
+              <div className="league-dash-detail">
+                <RosterTable players={t.players || []} playerPoints={t.settings?.playerPoints} gameStates={gameStates} />
+              </div>
+            )}
             injuriesByTeam={liveNews?.byTeam}
             gameStates={gameStates}
             refreshing={refreshing}

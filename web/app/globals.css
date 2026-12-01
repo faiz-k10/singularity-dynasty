@@ -3288,8 +3288,9 @@ tr.stat-row-selected td{background:var(--void-panel);}
 }
 /* My Team roster table hugs its content: no column stretches to fill the card, so there are no wide empty gaps
    between columns (the wrap shrinks with it, centred under the Starting Lineup / Full Roster toggle). */
-.rankings-table-wrap.roster-table-wrap{width:fit-content; max-width:calc(100% - 32px); margin-left:auto; margin-right:auto;}
+.rankings-table-wrap.roster-table-wrap{width:fit-content; max-width:calc(100% - 32px); margin-left:auto; margin-right:auto; container-type:normal;} /* a size container ignores its contents when sizing, so with fit-content it collapsed to 0px and the roster vanished (Dec 1 2026) */
 .rankings-table.roster-table{width:auto; min-width:0;}
+.board-panel-body .rankings-table-wrap.roster-table-wrap{margin-left:auto; margin-right:auto;} /* stays centred inside a panel, where tables lose their margins */
 .rankings-table.roster-table th, .rankings-table.roster-table td{padding-left:14px; padding-right:14px;}
 .rankings-table.roster-table td.player-cell{padding-right:28px;}
 /* My Team lineup's live Points column: gold once a player has matched his projection; the pulsing dot only while his
@@ -3859,6 +3860,14 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .my-team-buyin-input{width:80px; height:30px; box-sizing:border-box; padding:0 8px; font-family:var(--font-mono), monospace; font-size:12.5px; color:var(--star); background:var(--void-panel-2); border:1px solid var(--rule); border-radius:var(--r-sm); -moz-appearance:textfield;}
 .my-team-buyin-input::-webkit-outer-spin-button, .my-team-buyin-input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
 .my-team-buyin-input:focus{outline:none; border-color:var(--horizon-gold);}
+/* League rows open the league's roster underneath (the same table as the Exposure tab's Roster panel) */
+.league-dash-row{cursor:pointer;}
+.league-dash-row:has(+ .league-dash-expanded){background:color-mix(in srgb, var(--horizon) 7%, transparent);}
+.league-dash-expanded > td{padding:0 !important; background:rgba(var(--star-dot-rgb),.02);}
+.league-dash-expanded .league-dash-detail{position:sticky; left:0; width:100cqw; box-sizing:border-box; padding:12px 14px 16px;}
+.league-dash-chev{width:12px; color:var(--star-dim); font-size:11px; transition:transform .18s ease, color .15s ease;}
+.league-dash-chev.open{transform:rotate(90deg); color:var(--horizon-gold);}
+.league-dash-row:hover .league-dash-chev{color:var(--star);}
 .roster-picker{display:flex; flex-direction:column; gap:12px; align-items:flex-start;}
 .roster-picker > .rankings-table-wrap, .roster-picker > table{width:100%;}
 /* Exposure table: the player's photo beside his name, and the leagues he is on -- three lines tall, the rest scroll; a filled dot = starting */
@@ -4555,7 +4564,7 @@ html{font-stretch:82%;}
 /* When the dashboard table is wider than its card (phones, narrow windows) the opened league stays pinned to the
    visible width instead of scrolling sideways with the table: the scroller is a size container and the detail is
    sticky at its left edge, exactly as wide as what's visible. */
-.league-dash .rankings-table-wrap{container-type:inline-size;}
+.league-dash .rankings-table-wrap:not(.roster-table-wrap){container-type:inline-size;}
 .h2h-empty{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px; padding:6px 2px; color:var(--star-dim);}
 .h2h-empty p{margin:0;}
 .h2h-muted{color:var(--star-dim);}
