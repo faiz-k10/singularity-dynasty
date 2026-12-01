@@ -3872,6 +3872,10 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* the roster's rows are compact: a smaller photo and logo, less padding (founder, Dec 1 2026) */
 .rankings-table.roster-table td{padding-top:6px; padding-bottom:6px;}
 .roster-table .exp-photo{width:36px; height:36px;}
+/* the roster table centres its headings and values (founder, Dec 1 2026), unlike the left-aligned Exposure table */
+.rankings-table.roster-table.exp-table th, .rankings-table.roster-table.exp-table td{text-align:center;}
+.rankings-table.roster-table.exp-table .th-sort-btn{justify-content:center;}
+.roster-table .exp-player{justify-content:center;}
 .roster-table .roster-floor{color:var(--down);} .roster-table .roster-ceiling{color:var(--up);} /* floor red, ceiling blue, like every range on the site */
 .roster-table .exp-team .team-logo img{width:30px; height:30px;}
 /* the roster's head row: Starting Lineup / Full Roster on the left, the league's buy-in and Remove on the right (Dec 1 2026) */
@@ -3936,10 +3940,10 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .league-dash-sep{margin:0 7px; color:var(--star-dim);}
 .league-dash-alerts{display:flex; flex-direction:column; gap:6px; align-items:flex-start;}
 .league-dash-alert{display:inline-flex; align-items:center; gap:8px; font-size:13.5px; white-space:nowrap;}
-/* headings read from the left, the values sit centred under them (founder, Dec 1 2026); the league name stays on the left */
-.rankings-table.league-dash-table th{text-align:left;}
-.rankings-table.league-dash-table td{text-align:center;}
-.rankings-table.league-dash-table td:first-child{text-align:left;}
+/* headings and values centred (founder, Dec 1 2026; left-aligned headings were tried the same day); the league name stays on the left.
+   Direct children only, so the roster table that opens inside a row keeps its own alignment. */
+.rankings-table.league-dash-table > thead > tr > th, .rankings-table.league-dash-table > tbody > tr > td{text-align:center;}
+.rankings-table.league-dash-table > thead > tr > th:first-child, .rankings-table.league-dash-table > tbody > tr.league-dash-row > td:first-child{text-align:left;}
 .league-dash-table .league-dash-alerts{align-items:center;}
 .league-dash-more{font-family:var(--font-mono), monospace; font-size:11.5px; color:var(--star-dim); padding-left:16px;}
 /* one row height for every league (the dial is the tallest piece), names and numbers centred on it */
