@@ -48,7 +48,9 @@ export default function MyWeekFeed({ feed }) {
       </div>
       <div className="week-feed-list">
         {shown.map((it) => {
-          const [main, ...rest] = it.lines;
+          const [main, ...more] = it.lines;
+          // a player listed out shows just that (founder, Dec 1 2026): his season / range / role notes don't matter this week
+          const rest = main.kind === "status" && main.dir === "down" ? [] : more;
           return (
             <div className="week-card" key={it.name}>
               <span className={`week-card-icon ${main.dir}`} aria-hidden="true">
