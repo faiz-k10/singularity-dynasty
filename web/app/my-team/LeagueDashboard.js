@@ -2,7 +2,8 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { sleeperMatchupUrl } from "./MatchupPanel";
-import { formatWin } from "@/lib/standing";
+import { formatWin, standing } from "@/lib/standing";
+import ArcGauge from "../ArcGauge";
 import { formatOdds, oddsTone } from "./Standings";
 import { lineupAlertCount } from "@/lib/lineupOptimizer";
 import Link from "next/link";
@@ -78,7 +79,7 @@ export function summarizeLeagues(savedTeams, injuriesByTeam, gameStates = null) 
 }
 
 const COLS = [
-  { key: "team", label: "Team", align: "left", sort: (r) => r.team.toLowerCase() },
+  { key: "team", label: "League", align: "left", sort: (r) => (r.league || r.team).toLowerCase() },
   { key: "recPct", label: "Record", sort: (r) => r.recPct },
   { key: "playoffOdds", label: "Playoffs", sort: (r) => r.playoffOdds ?? -1 },
   { key: "opponent", label: "Opponent", align: "left", sort: (r) => r.opponent.toLowerCase() },
@@ -234,8 +235,9 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                   <div className="league-dash-teamcell">
                     <span className={`league-dash-chev${open.has(r.id) ? " open" : ""}`} aria-hidden="true">▸</span>
                     <div>
-                      <div className="league-dash-team">{r.team}</div>
-                      <div className="league-dash-league">{r.league}</div>
+                      {/* the league leads (your team name is usually the same in every league); your team under it */}
+                      <div className="league-dash-team">{r.league || r.team}</div>
+                      {r.league && r.team && r.team !== r.league && <div className="league-dash-league">{r.team}</div>}
                     </div>
                   </div>
                 </td>
@@ -268,9 +270,12 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                 </td>
                 <td className="mono league-dash-win">
                   {r.winPct != null ? (
-                    <span className={r.winPct >= 0.5 ? "up" : "down"}>
-                      {formatWin(r.winPct)}
-                      <span className="league-dash-winbar" aria-hidden="true"><span style={{ width: `${r.winPct * 100}%` }} /></span>
+                    // the Game Board card's dial, toned by the same one-word reading (Favored blue, Toss-up / Underdog grey, Long shot red)
+                    <span className={`league-dash-gauge is-tone-${standing(r.winPct, false).tone || "grey"}`}>
+                      <ArcGauge value={r.winPct} size={72} label={`${formatWin(r.winPct)} chance to win`}>
+                        <b>{formatWin(r.winPct)}</b>
+                        <small>to win</small>
+                      </ArcGauge>
                     </span>
                   ) : (
                     <span className="league-dash-muted">—</span>
@@ -279,13 +284,15 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                 <td className="align-left">
                   {r.outStarters.length > 0 ? (
                     <div className="league-dash-alerts">
-                      {r.outStarters.map((p) => (
+                      {/* two at most, so every row keeps one height; the rest are counted (all of them are in the league's Lineup Alerts tab) */}
+                      {r.outStarters.slice(0, 2).map((p) => (
                         <span key={p.name} className="league-dash-alert">
                           <span className={`status-dot status-dot-${p.severity}`} aria-hidden="true" />
                           {shortName(p.name)}
                           <span className={`status-text status-text-${p.severity}`}>{p.status}</span>
                         </span>
                       ))}
+                      {r.outStarters.length > 2 && <span className="league-dash-more">+{r.outStarters.length - 2} more</span>}
                     </div>
                   ) : (
                     <span className="league-dash-muted">—</span>
