@@ -6977,3 +6977,23 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
    the light one (--star / --void swap with the theme), so the way out reads at a glance (founder, Dec 1 2026). All four tools. */
 .rankings-theater-btn.is-on, .rankings-theater-btn.is-on:hover{background-color:var(--star); border-color:var(--star); color:var(--void);}
 .rankings-theater-btn.is-on:hover{filter:brightness(.88);}
+
+/* The Night Sky's main sky: three stacked svg layers (still sky / moving finds / core, SkyClient.js Sky), each promoted to its own
+   compositing layer so a moving find or the spinning core never makes the browser redraw the cloud textures under it. */
+.sky-layers{position:relative}
+.sky-layers > .sky-layer{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;will-change:transform}
+.sky-layers > .sky-layer + .sky-layer{pointer-events:none}
+.sky-layers > .sky-layer + .sky-layer *{pointer-events:auto}
+
+/* The sky is always a night sky (founder, Dec 1 2026: "make the sky black no matter which of light or dark mode is on"): the main sky
+   panel and the skin previews carry the DARK theme's values whatever the page theme, so the stars, labels, core and clouds are drawn
+   exactly as on the dark site. */
+.sky-panel-fill, .sky-skin-art{
+  --void:#0B0B0B;--void-panel:#131210;--void-panel-2:#1A1915;--line:#27251F;--star:#ECE7DC;--star-dim:#A39E92;--star-dot-rgb:236,231,220;--star-rgb:236,231,220;
+  --rule:rgba(236,231,220,.16);--rule-strong:rgba(236,231,220,.55);--ember:#E8643F;--ember-rgb:232,100,63;--established:#FFC773;--established-rgb:255,199,115;
+  --horizon:#4C7DF0;--horizon-gold:#4C7DF0;--neon-blue:#8E897E;--on-brand:#120804;
+  --sky-blue:#4C7DF0;--sky-ember:#E8643F;--sky-white:#ECE7DC;--sky-gold:#E9C46A;--sky-gold-rgb:233,196,106;--sky-glow:#CFE0FF;--sky-band:#D9CFC0;--sky-t-blue:#CFE0FF;--sky-t-white:#F4F1EA;--sky-t-gold:#FFE3A8;--sky-t-orange:#FFB57A;--sky-gal-warm:#F2C894;--sky-gal-cool:#A9C4FF;--sky-scrim:#000;
+  background-color:#0B0B0B;color:var(--star);
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) :is(.sky-panel-fill, .sky-skin-art) .sky-core:not(.is-collapsed):not(.skin-horizon) .sky-core-shine{display:inline}}
+:root[data-theme="light"] :is(.sky-panel-fill, .sky-skin-art) .sky-core:not(.is-collapsed):not(.skin-horizon) .sky-core-shine{display:inline}

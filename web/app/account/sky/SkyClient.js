@@ -152,7 +152,12 @@ const Sky = memo(function Sky({ state, picks, pending }) {
   const open = state.findsTotal >= UNLOCK.constellations;
   const lift = pending ? 40 : 0; // while the telescope button sits at the bottom of the sky, the picks waiting move up out of its way
   return (
-    <svg className="sky-svg" viewBox="-480 -300 960 600" role="img" aria-label={`Your sky: ${state.findsTotal} finds, the core ${pending ? "collapsed" : stageOf(state.mass).label.toLowerCase()}`}>
+    // Three stacked svgs on the same viewBox, each its own compositing layer (founder, Dec 1 2026: "the visual is a bit choppy with the
+    // motion"): in ONE svg every moving thing (the orbiting find, the core's spinning debris and skins) made the browser redraw the
+    // turbulence-filtered nebula clouds under it every frame. Now the still sky (backdrop, clouds, stars, constellations) is drawn once
+    // and only the small core and finds layers repaint.
+    <div className="sky-svg sky-layers" role="img" aria-label={`Your sky: ${state.findsTotal} finds, the core ${pending ? "collapsed" : stageOf(state.mass).label.toLowerCase()}`}>
+    <svg className="sky-layer" viewBox="-480 -300 960 600" aria-hidden="true">
       <SkyBackdrop skin={equipped(state).sky} />
       <Galaxies id={fid} seed={31} n={19} w={960} />
       <StarField seed={7} n={270} w={960} />
@@ -194,6 +199,8 @@ const Sky = memo(function Sky({ state, picks, pending }) {
           </g>
         );
       })}
+    </svg>
+    <svg className="sky-layer" viewBox="-480 -300 960 600" aria-hidden="true">
       <RarestInSky state={state} />
       {/* the picks waiting sit at the bottom of the sky, just above the core's heat line (founder, Nov 17 2026) */}
       {picks > 0 && (
@@ -202,8 +209,11 @@ const Sky = memo(function Sky({ state, picks, pending }) {
           <text className="sky-creal" x="0" y={252 - lift} textAnchor="middle">{picks} pick{picks === 1 ? "" : "s"} waiting</text>
         </g>
       )}
+    </svg>
+    <svg className="sky-layer" viewBox="-480 -300 960 600" aria-hidden="true">
       <Core mass={state.mass} collapsed={pending > 0} skin={equipped(state).core} />
     </svg>
+    </div>
   );
 });
 
@@ -547,7 +557,7 @@ export default function SkyClient({ initial, weekKey, event, compliments, now: s
   return (
     <div className="sky">
       <div className="sky-top">
-        <h1>Your sky</h1>
+        <h1>Your Night Sky</h1>
         <button type="button" className="btn-ghost" onClick={() => setShare({ title: `My season sky: ${title}`, caption: `My Night Sky this season: ${title}, ${sp.points.toLocaleString()} season points, ${entries.length} of ${CATALOGUE_SIZE.toLocaleString()} in my catalog.`, make: () => seasonCard(state, { title, size: CATALOGUE_SIZE, rarest }) })}>Share my season sky</button>
       </div>
       {(state.choices || []).length > 0 && (

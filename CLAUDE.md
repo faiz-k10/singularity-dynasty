@@ -700,3 +700,6 @@ While full screen (theater) is open, the full-screen button on every tool (Weekl
 
 ## Player Updates cards are one line (Dec 1 2026, founder: "remove the secondary captions from here"; SUPERSEDES the same-day rule that dropped them only for a player listed out)
 Each card in My Team's Player Updates panel (`MyWeekFeed.js`) shows the player's name and ONLY his headline change (`it.lines[0]`); the dimmer secondary lines (season median, ceiling, floor, role / tag notes) are no longer drawn for anyone. `buildFeed` (`lib/myFeed.js`) still computes them (the Companion's "Since week N" cards read the feed too). `.week-card-line-more` CSS removed.
+
+## Night Sky: "Your Night Sky", always dark, layered sky (Dec 1 2026, founder)
+The page heading reads "Your Night Sky". The main sky panel and the skin previews always use the DARK theme's colours (`.sky-panel-fill, .sky-skin-art` redefine the dark tokens and `--sky-*` values in `globals.css`; the core's shine shows there in light mode too). For smoothness the sky is three stacked svgs on one viewBox (`Sky` in `SkyClient.js`: still sky / moving finds / core), each its own compositing layer (`.sky-layers`), so a moving find or the spinning core no longer redraws the turbulence-filtered clouds. NOT yet measured or checked in the browser (usage limit hit).
