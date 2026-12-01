@@ -3868,6 +3868,10 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .league-dash-chev.open{transform:rotate(90deg); color:var(--horizon-gold);}
 .league-dash-row:hover .league-dash-chev{color:var(--star);}
 .roster-picker{display:flex; flex-direction:column; gap:12px; align-items:flex-start;}
+/* the roster's rows are compact: a smaller photo and logo, less padding (founder, Dec 1 2026) */
+.rankings-table.roster-table td{padding-top:6px; padding-bottom:6px;}
+.roster-table .exp-photo{width:36px; height:36px;}
+.roster-table .exp-team .team-logo img{width:30px; height:30px;}
 /* the roster's head row: Starting Lineup / Full Roster on the left, the league's buy-in and Remove on the right (Dec 1 2026) */
 .roster-block{display:flex; flex-direction:column; gap:12px;}
 .roster-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
