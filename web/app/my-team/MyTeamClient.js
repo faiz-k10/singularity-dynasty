@@ -8,6 +8,7 @@ import { UpgradeMoment, BuyInPrompt, startExplorerCheckout } from "./UpgradeMome
 import { startBackgroundTimer } from "@/lib/backgroundTimer";
 import { lookupSleeperTeams, saveTeam, deleteTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews, getMyGameLogs } from "./actions";
 import TeamBadge from "../tools/TeamBadge";
+import BrandMark from "../BrandMark";
 import LeagueDashboard, { summarizeLeagues } from "./LeagueDashboard";
 import RosterNews from "./RosterNews";
 import PanelBoard, { StaticPanel } from "./PanelBoard";
@@ -769,7 +770,7 @@ const EXPOSURE_GROUP_TABS = [
   { key: "none", label: "List" },
   { key: "position", label: "Position" },
   { key: "team", label: "Team" },
-  { key: "count", label: "Exposure count" },
+  { key: "count", label: "Exposure Counts" },
 ];
 
 // Split already-sorted portfolio rows into groups (order within a group
@@ -802,7 +803,8 @@ function groupExposureRows(rows, groupBy, teamCount) {
   } else if (groupBy === "team") {
     groups.sort((a, b) => b.rows.length - a.rows.length || a.key.localeCompare(b.key));
     for (const g of groups) {
-      g.label = <TeamBadge team={g.key === "—" ? null : g.key} />;
+      // players on no NFL team get the site's unmarked logo in place of a team logo (founder, Dec 1 2026)
+      g.label = g.key === "—" ? <BrandMark plain className="no-team-mark" role="img" aria-hidden="false" aria-label="No NFL team" /> : <TeamBadge team={g.key} />;
     }
   } else {
     groups.sort((a, b) => Number(b.key) - Number(a.key));

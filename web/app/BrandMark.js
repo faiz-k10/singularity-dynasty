@@ -8,7 +8,8 @@ import { MARK_DISC, MARK_SPIRAL, MARK_BALL, MARK_CENTER_BALL, MARK_DS, MARK_DISC
 // (useId): with shared ids every copy used the first one in the document, and when that first copy was hidden the mask was ignored -- The
 // Observatory's exported picture showed the logo as a solid square with a ring (founder, Nov 29 2026).
 // `initials`: the alternate logo (the "-ds" brand files) with just the letters DS, upright and large, cut out of the disc instead of the football.
-export default function BrandMark({ className = "ring", initials = false, ...svgProps }) { // svgProps: e.g. width / height when the mark is nested inside another svg (CSS sizing does not apply to a nested svg)
+// `plain`: the unmarked logo -- a solid disc, nothing cut out of it (the spiral and its small football stay).
+export default function BrandMark({ className = "ring", initials = false, plain = false, ...svgProps }) { // svgProps: e.g. width / height when the mark is nested inside another svg (CSS sizing does not apply to a nested svg)
   const { cx, cy, r } = MARK_DISC;
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const discId = `sd-mark-disc-${uid}`, lineId = `sd-mark-line-${uid}`;
@@ -17,7 +18,7 @@ export default function BrandMark({ className = "ring", initials = false, ...svg
       <defs>
         <mask id={discId} maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40">
           <circle cx={cx} cy={cy} r={r} fill="#fff" />
-          {initials ? (
+          {plain ? null : initials ? (
             <path d={MARK_DS} transform={MARK_DISC_DS.transform} fill="#000" />
           ) : (
             <g transform={MARK_CENTER_BALL.transform}>

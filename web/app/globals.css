@@ -3870,6 +3870,7 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* Injury & News runs the full height of the column beside it and scrolls inside (founder, Dec 1 2026): its own height is taken out of
    the row's sizing (height:0) and it fills the stretched cell (min-height:100%), never shorter than 420px. */
 .my-team-week-grid{align-items:stretch;}
+.no-team-mark{display:block; width:24px; height:24px; flex:none;}
 .my-team-week-grid > .board-static-capped{height:0; min-height:max(100%, 420px);}
 .my-team-week-grid > .board-static-capped .board-panel-body{max-height:none;}
 @media (max-width:1100px){
