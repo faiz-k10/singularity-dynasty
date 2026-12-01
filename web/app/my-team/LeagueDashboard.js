@@ -195,13 +195,6 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
 
   return (
     <div className="league-dash glass-panel" aria-busy={refreshing} ref={rootRef}>
-      {/* Non-blocking: the saved snapshot stays readable and clickable while the live refresh runs. */}
-      {refreshing && (
-        <div className="league-dash-refresh" role="status">
-          <span className="league-dash-spinner" aria-hidden="true" />
-          <span>Refreshing live data…</span>
-        </div>
-      )}
       <div className="rankings-table-wrap">
         <table className="rankings-table league-dash-table">
           <thead>

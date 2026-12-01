@@ -3695,27 +3695,9 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
   *, *::before, *::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important;}
 }
 
-/* "Refreshing" indicator on the dashboard while a full Sleeper refresh is in flight (not shown for the light 30s
-   score poll) -- see .league-dash-refresh below. */
+/* While a full Sleeper refresh is in flight (not the light score poll) a hairline sweeps along the card's top edge; the "Refreshing live
+   data" chip was removed (founder, Dec 1 2026). */
 .league-dash{position:relative;}
-.league-dash-spinner{
-  width:20px; height:20px; border-radius:50%;
-  border:2px solid color-mix(in srgb, var(--star) 20%, transparent);
-  border-top-color:var(--horizon);
-  animation:league-dash-spin .8s linear infinite;
-}
-@keyframes league-dash-spin{to{transform:rotate(360deg);}}
-@keyframes league-dash-fade{from{opacity:0;}to{opacity:1;}}
-/* The refresh indicator that replaced the overlay: a chip in the top-right corner plus a sweeping hairline along
-   the card's top edge; pointer-events off so nothing underneath is blocked. */
-.league-dash-refresh{
-  position:absolute; top:6px; right:14px; z-index:5; pointer-events:none;
-  display:inline-flex; align-items:center; gap:8px; padding:4px 10px; border-radius:2px;
-  background:rgba(var(--scrim-rgb),.85); border:1px solid rgba(var(--star-dot-rgb),.12);
-  font-family:var(--font-mono), monospace; font-size:11px; color:var(--star-dim);
-  animation:league-dash-fade .18s ease both;
-}
-.league-dash-refresh .league-dash-spinner{width:12px; height:12px; border-width:1.5px;}
 .league-dash[aria-busy="true"]::before{
   content:""; position:absolute; left:16px; right:16px; top:0; height:2px; z-index:5; pointer-events:none; border-radius:2px;
   background:linear-gradient(90deg, transparent, var(--horizon-gold), var(--neon-blue), transparent) 0 0 / 40% 100% no-repeat;
