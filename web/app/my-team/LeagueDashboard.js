@@ -8,6 +8,7 @@ import { formatOdds, oddsTone } from "./Standings";
 import { lineupAlertCount } from "@/lib/lineupOptimizer";
 import Link from "next/link";
 import { useTier } from "./TierContext";
+import SleeperMark from "./SleeperMark";
 
 // "Rico Dowdle" -> "R. Dowdle" (first initial, full remaining name incl. suffixes).
 function shortName(name) {
@@ -301,9 +302,7 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                       aria-label={`Open ${r.league} in Sleeper`}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-                        <path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
+                      <SleeperMark size={20} />
                     </a>
                   )}
                 </td>

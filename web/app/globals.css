@@ -4432,7 +4432,7 @@ html{font-stretch:82%;}
 .league-dash-gauge small{font-family:var(--font-mono), monospace; font-size:8px; letter-spacing:.08em; text-transform:uppercase; color:var(--star-dim); margin-top:1px;}
 .league-dash-th-link{width:34px;}
 .league-dash-link-cell{width:34px; padding-left:4px !important; padding-right:10px !important;}
-.league-dash-sleeper{display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; color:var(--star-dim); transition:color .15s ease, background-color .15s ease;}
+.league-dash-sleeper{display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:var(--r-sm); color:var(--star-dim); transition:color .15s ease, background-color .15s ease;}
 .league-dash-sleeper:hover, .league-dash-sleeper:focus-visible{color:var(--neon-blue); background:rgba(var(--neon-blue-rgb),.1);}
 
 .h2h{display:flex; flex-direction:column; gap:14px; text-align:left; container:h2h / inline-size;} /* lineups stack by the panel's own width, see @container h2h below */
@@ -4705,7 +4705,8 @@ html{font-stretch:82%;}
 .sb-card-status.is-live{color:var(--star);}
 .sb-card-status .sb-live-dot{width:6px; height:6px;}
 .sb-card-sleeper{flex:none; display:inline-flex; opacity:.7; transition:opacity .15s ease;}
-.sb-card-sleeper-logo{width:18px; height:18px; border-radius:4px; display:block;}
+.sb-card-sleeper{color:var(--star-dim);}
+.sb-card-sleeper:hover, .sb-card-sleeper:focus-visible{color:var(--star);}
 .sb-card-head .sb-card-status + .sb-card-sleeper{margin-left:4px;}
 .sb-card-head .sb-card-league + .sb-card-sleeper, .sb-card-head .sb-card-record + .sb-card-sleeper{margin-left:auto;}
 .sb-card:hover .sb-card-sleeper, .sb-card-sleeper:focus-visible{opacity:1;}
@@ -4890,7 +4891,6 @@ html{font-stretch:82%;}
 .compare-h2h td .archetype-pill-compact{display:inline-block; width:132px; max-width:100%; box-sizing:border-box; padding:4px 8px; font-size:11px; line-height:1.3; text-align:center; vertical-align:middle;}
 .compare-h2h td .compare-pos{font-size:14px; line-height:22px; vertical-align:middle;}
 .lu-gain-label{font-size:10.5px; font-weight:400; letter-spacing:.1em; text-transform:uppercase; color:var(--star-dim); margin-right:4px;}
-.lu-sleeper-logo{width:22px; height:22px; border-radius:4px; display:block;}
 .lu-sleeper:hover{text-decoration:none; background:rgba(var(--neon-blue-rgb), .2);}
 .lineup-advice > .standings-note{margin:14px 0 0;}
 .odds-high, td.standings-odds.odds-high{color:var(--up);} .odds-mid, td.standings-odds.odds-mid{color:var(--horizon-gold);} .odds-low, td.standings-odds.odds-low{color:var(--down);}
@@ -6969,3 +6969,7 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 .auth-legal{margin:10px 0 0;padding:10px 12px;border:1px solid var(--rule);font-size:12.5px;line-height:1.5;color:var(--star-dim)}
 .auth-legal strong{color:var(--star)}
 .auth-legal a{color:var(--star);text-decoration:underline;text-underline-offset:2px}
+
+/* Open-in-Sleeper mark (app/my-team/SleeperMark.js): our own SL box + arrow, in place of Sleeper's logo */
+.sleeper-mark{display:block; flex:none; overflow:visible;}
+.sleeper-mark-text{font-family:var(--font-mono); font-size:8.5px; font-weight:700; letter-spacing:-.02em; fill:currentColor;}

@@ -7,6 +7,7 @@ import PositionBadge from "../tools/PositionBadge";
 import TeamBadge from "../tools/TeamBadge";
 import { fmt1 } from "@/lib/format";
 import { lineupAlertCount, slotLabel } from "@/lib/lineupOptimizer";
+import SleeperMark from "./SleeperMark";
 
 function Who({ p }) {
   return (
@@ -75,8 +76,8 @@ export default function LineupAdvice({ team, gameStates, injuries = [] }) {
           </h4>
           {url && (
             <a className="h2h-sleeper lu-sleeper mono" href={url} target="_blank" rel="noopener noreferrer">
-              <img src="/sleeper-logo.png" alt="" width="22" height="22" className="lu-sleeper-logo" />
-              Set Lineup in Sleeper <span aria-hidden="true">↗</span>
+              <SleeperMark size={22} />
+              Set Lineup in Sleeper
             </a>
           )}
         </div>

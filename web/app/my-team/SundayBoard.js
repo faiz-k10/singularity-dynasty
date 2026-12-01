@@ -20,6 +20,7 @@ import { leagueFacts, matchesFilters, emptyFilters, filterCount } from "@/lib/bo
 import BoardFilters from "./BoardFilters";
 import Companion from "./Companion";
 import { useStatsSlide, StatsPanel } from "./GameStats";
+import SleeperMark from "./SleeperMark";
 
 // "Christian McCaffrey" -> "C. McCaffrey"
 const shortName = (name) => {
@@ -112,7 +113,7 @@ function LeagueCard({ team, ms, onOpen }) {
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <img src="/sleeper-logo.png" alt="" width="18" height="18" className="sb-card-sleeper-logo" />
+            <SleeperMark size={20} />
           </a>
         )}
       </div>
