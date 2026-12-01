@@ -6,7 +6,7 @@ import Link from "next/link";
 import { joinHref } from "@/lib/joinLink";
 import { UpgradeMoment, BuyInPrompt, startExplorerCheckout } from "./UpgradeMoment";
 import { startBackgroundTimer } from "@/lib/backgroundTimer";
-import { lookupSleeperTeams, saveTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews, getMyGameLogs } from "./actions";
+import { lookupSleeperTeams, saveTeam, deleteTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews, getMyGameLogs } from "./actions";
 import TeamBadge from "../tools/TeamBadge";
 import BrandMark from "../BrandMark";
 import LeagueDashboard, { summarizeLeagues } from "./LeagueDashboard";
@@ -1004,6 +1004,95 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
   );
 }
 
+// A league's buy-in, edited in place. Commits on blur / Enter, only when the value actually changed.
+function BuyInField({ teamId, value, disabled, onSave }) {
+  const asString = value == null ? "" : String(value);
+  const [v, setV] = useState(asString);
+  return (
+    <span className="my-team-buyin">
+      $
+      <input
+        type="number"
+        min="0"
+        step="1"
+        inputMode="decimal"
+        className="my-team-buyin-input"
+        placeholder="buy-in"
+        aria-label="Buy-in in dollars"
+        value={v}
+        disabled={disabled}
+        onChange={(e) => setV(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={() => {
+          if (v !== asString) onSave(teamId, v);
+        }}
+      />
+    </span>
+  );
+}
+
+// The Exposure tab's league list (founder, Dec 1 2026: the league rows lost their dropdown, so this is where a league's buy-in is set and
+// a league is removed): one plain row per saved league -- league, your team, format, buy-in, Remove (asks first).
+function LeagueManager({ savedTeams, buyIns, savingId, deletingId, onBuyIn, onRemove }) {
+  return (
+    <table className="rankings-table league-manage-table">
+      <thead>
+        <tr>
+          <th className="align-left">League</th>
+          <th className="align-left">Format</th>
+          <th>Buy-in</th>
+          <th aria-label="Remove" />
+        </tr>
+      </thead>
+      <tbody>
+        {savedTeams.map((t) => (
+          <tr key={t.id}>
+            <td className="align-left">
+              <div className="league-dash-team">{t.league_name || t.team_name}</div>
+              {t.team_name && t.team_name !== t.league_name && <div className="league-dash-league">{t.team_name}</div>}
+            </td>
+            <td className="align-left"><LeagueBadges settings={t.settings} /></td>
+            <td>
+              <BuyInField teamId={t.id} value={buyIns[t.id] ?? t.buy_in ?? null} disabled={savingId === t.id} onSave={onBuyIn} />
+            </td>
+            <td>
+              <button
+                type="button"
+                className="my-team-remove"
+                disabled={deletingId === t.id}
+                onClick={() => {
+                  if (window.confirm(`Remove ${t.league_name || t.team_name} from your saved leagues?`)) onRemove(t.id);
+                }}
+              >
+                {deletingId === t.id ? "Removing…" : "Remove"}
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// One league's full roster, picked from a list (no dropdown rows): the roster table the league rows used to open.
+function RosterPicker({ savedTeams, gameStates }) {
+  const [id, setId] = useState(savedTeams[0]?.id ?? null);
+  const team = savedTeams.find((t) => t.id === id) || savedTeams[0];
+  if (!team) return null;
+  return (
+    <div className="roster-picker">
+      <select className="my-filter-select" value={team.id} onChange={(e) => setId(e.target.value)} aria-label="League">
+        {savedTeams.map((t) => (
+          <option key={t.id} value={t.id}>{t.league_name || t.team_name}</option>
+        ))}
+      </select>
+      <RosterTable players={team.players || []} playerPoints={team.settings?.playerPoints} gameStates={gameStates} />
+    </div>
+  );
+}
+
 // isSignedIn gates the Save button only -- the lookup itself works
 // signed out too (it's a read-only call against Sleeper's public API, no
 // Supabase involved), so a visitor can preview their team before ever
@@ -1084,10 +1173,11 @@ export default function MyTeamClient({
   // re-rendered after each save, so they're appended here), merged over the
   // server-provided list.
   const [addedTeams, setAddedTeams] = useState([]);
+  const [removedIds, setRemovedIds] = useState([]); // leagues removed this session (Exposure tab)
   const baseSaved = useMemo(() => {
     const have = new Set(savedTeamsProp.map((t) => t.id));
-    return [...savedTeamsProp, ...addedTeams.filter((t) => !have.has(t.id))];
-  }, [savedTeamsProp, addedTeams]);
+    return [...savedTeamsProp, ...addedTeams.filter((t) => !have.has(t.id))].filter((t) => !removedIds.includes(t.id));
+  }, [savedTeamsProp, addedTeams, removedIds]);
 
   const savedTeams = useMemo(
     () =>
@@ -1308,6 +1398,28 @@ export default function MyTeamClient({
         setError(res.error);
       } else {
         setBuyIns((prev) => ({ ...prev, [teamId]: res.buyIn }));
+      }
+    });
+  }
+
+  const [deletingId, setDeletingId] = useState(null);
+  function handleDelete(id) {
+    setDeletingId(id);
+    const league = savedTeams.find((t) => t.id === id)?.platform_league_id;
+    startTransition(async () => {
+      const res = await deleteTeam(id);
+      setDeletingId(null);
+      if (res?.error) {
+        setError(res.error);
+        return;
+      }
+      setRemovedIds((prev) => [...prev, id]);
+      if (league) {
+        setSavedKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(league);
+          return next;
+        });
       }
     });
   }
@@ -1686,7 +1798,7 @@ export default function MyTeamClient({
     ["board", "Game Board"],
     ["leagues", "Leagues"],
     ["week", "This Week"],
-    ...(many ? [["exposure", "Exposure"]] : []), // an Analytics tab was removed the same day (founder)
+    ["exposure", "Exposure"], // with one league it holds just the league list and roster (exposure needs 2+); an Analytics tab was removed (founder)
     ["dashboard", "My Dashboard"],
   ];
   const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : isGameDay(gameStates) ? "board" : "leagues";
@@ -1716,7 +1828,26 @@ export default function MyTeamClient({
         {byId.news && <StaticPanel panel={byId.news} />}
       </div>
     ) : tabNow === "exposure" ? (
-      <StaticPanel panel={{ ...byId.portfolio, title: "Exposure", node: portfolioNode("exposure") }} />
+      <>
+        {many && <StaticPanel panel={{ ...byId.portfolio, title: "Exposure", node: portfolioNode("exposure") }} />}
+        <StaticPanel
+          panel={{
+            id: "manage",
+            title: "Your Leagues",
+            node: (
+              <LeagueManager
+                savedTeams={savedTeams}
+                buyIns={buyIns}
+                savingId={buyInSavingId}
+                deletingId={deletingId}
+                onBuyIn={handleSetBuyIn}
+                onRemove={handleDelete}
+              />
+            ),
+          }}
+        />
+        <StaticPanel panel={{ id: "roster", title: "Roster", node: <RosterPicker savedTeams={savedTeams} gameStates={gameStates} /> }} />
+      </>
     ) : (
       <>
         <StaticPanel panel={{ ...byId.teams, actions: <>{byId.teams.actions}{addBtn}</> }} />
