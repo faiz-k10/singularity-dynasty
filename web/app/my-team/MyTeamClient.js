@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { joinHref } from "@/lib/joinLink";
 import { UpgradeMoment, BuyInPrompt, startExplorerCheckout } from "./UpgradeMoment";
 import { startBackgroundTimer } from "@/lib/backgroundTimer";
-import { lookupSleeperTeams, saveTeam, deleteTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews, getMyGameLogs } from "./actions";
+import { lookupSleeperTeams, saveTeam, deleteTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews } from "./actions";
 import TeamBadge from "../tools/TeamBadge";
 import BrandMark from "../BrandMark";
 import LeagueDashboard, { summarizeLeagues } from "./LeagueDashboard";
@@ -15,7 +15,7 @@ import PanelBoard, { StaticPanel } from "./PanelBoard";
 import MyWeekFeed from "./MyWeekFeed";
 import PositionBadge from "../tools/PositionBadge";
 import { sortRows, sortArrow } from "@/lib/sortLink";
-import { buildPortfolio, aggregateGames, PORTFOLIO_COLUMN_TYPES } from "@/lib/portfolio";
+import { buildPortfolio, PORTFOLIO_COLUMN_TYPES } from "@/lib/portfolio";
 import { liveRosterNews, lineupChanged } from "@/lib/rosterAlerts";
 import { livePointsFor } from "@/lib/gameStatus";
 import SlotBadge from "./SlotBadge";
@@ -90,10 +90,6 @@ function sortByPosition(players) {
     if (bi === -1) return -1;
     return ai - bi || a.name.localeCompare(b.name);
   });
-}
-
-function formatPct(v) {
-  return v === null || v === undefined ? "—" : `${v.toFixed(1)}%`;
 }
 
 function formatPts(v) {
@@ -284,473 +280,6 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
   );
 }
 
-// Metrics the Analytics scatter + table plot. Two kinds (split into
-// optgroups in the axis pickers):
-//  - game-log ("gl" prefix, gameLog: true): PPG / total / game count,
-//    plus ffopportunity expected points (xFP/G, xFP total) and points
-//    over expected (FP−xFP/G) -- all recomputed over only the games
-//    matching the filter bar (player_game_log via aggregateGames).
-//  - static per-player: projections (snapshot), sim floor/median/ceiling
-//    + WOPR/EPA (player_simulations), platform start/roster %, exposure.
-const n1 = (v) => v.toFixed(1);
-const n0 = (v) => Math.round(v).toString();
-const pct0 = (v) => `${Math.round(v)}%`;
-const ANALYSIS_METRICS = [
-  { key: "glPPG", label: "PPG", fmt: n1, gameLog: true },
-  { key: "glTotal", label: "Total Pts", fmt: n0, gameLog: true },
-  { key: "glExpPPG", label: "xFP / G", fmt: n1, gameLog: true },
-  { key: "glExpTotal", label: "xFP Total", fmt: n0, gameLog: true },
-  { key: "glPOE", label: "FP − xFP / G", fmt: signed1, gameLog: true },
-  { key: "glGames", label: "Games", fmt: n0, gameLog: true },
-  { key: "myProjPts", label: "Singularity Proj", fmt: n1 },
-  { key: "simMedian", label: "Sim Median", fmt: n0 },
-  { key: "simCeiling", label: "Sim Ceiling", fmt: n0 },
-  { key: "simFloor", label: "Sim Floor", fmt: n0 },
-  { key: "wopr", label: "WOPR", fmt: (v) => v.toFixed(2) },
-  { key: "epa", label: "EPA", fmt: signed1 },
-  { key: "exposurePct", label: "Exposure %", fmt: pct0 },
-];
-
-const ANALYSIS_POS_COLOR = {
-  QB: "--pos-qb",
-  RB: "--pos-rb",
-  WR: "--pos-wr",
-  TE: "--pos-te",
-};
-
-
-
-function experienceLabel(n) {
-  if (n == null) return null;
-  return n === 0 ? "Rookie" : `${ordinal(n + 1)} season`;
-}
-
-function ageFromBirthDate(birth) {
-  if (!birth) return null;
-  const d = new Date(birth);
-  if (Number.isNaN(d.getTime())) return null;
-  const now = new Date();
-  let a = now.getFullYear() - d.getFullYear();
-  if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) a -= 1;
-  return a;
-}
-
-// The right-hand card in Analytics: for whichever point / row the user
-// clicked -- demographics from Sleeper's player dict (page.js ->
-// playerBios) plus that player's values on the two metrics currently on
-// the chart axes.
-function PlayerProfileCard({ row, bio, xMetric, yMetric }) {
-  if (!row) {
-    return (
-      <div className="my-analysis-profile my-analysis-profile-empty">
-        Click a point or a table row to see the player.
-      </div>
-    );
-  }
-  const b = bio || {};
-  const age = typeof b.age === "number" ? b.age : ageFromBirthDate(b.birth_date);
-  const ht = formatHeight(b.height);
-  const bioFields = [
-    ["Jersey", b.number != null ? `#${b.number}` : null],
-    ["Height", ht],
-    ["Weight", b.weight ? `${b.weight} lbs` : null],
-    ["Age", age != null ? String(age) : null],
-    ["Experience", experienceLabel(b.years_exp)],
-  ].filter(([, v]) => v != null);
-
-  const axisFields = [xMetric, yMetric].map((m) => [
-    m.label,
-    row[m.key] == null ? "—" : m.fmt(row[m.key]),
-  ]);
-
-  return (
-    <div className="my-analysis-profile">
-      <div className="my-analysis-profile-head">
-        {/* Headshot link from our own player directory (lib/sleeper.js); hidden on 404 (not every player has one). */}
-        {b.headshot && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={row.player_id}
-            className="my-analysis-profile-photo"
-            src={b.headshot}
-            alt=""
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-          />
-        )}
-        <div className="my-analysis-profile-headtext">
-          <span className="my-analysis-profile-name">{row.name}</span>
-          <div className="my-analysis-profile-badges">
-            <PositionBadge position={row.position} />
-            <TeamBadge team={row.team} />
-          </div>
-        </div>
-      </div>
-      {bioFields.length > 0 && (
-        <dl className="my-analysis-profile-grid">
-          {bioFields.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <dl className="my-analysis-profile-grid my-analysis-profile-axes">
-        {axisFields.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-const SEASON_OPTS = [String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2)];
-const ANALYSIS_POSITIONS = ["QB", "RB", "WR", "TE"];
-const DEFAULT_FILTERS = {
-  season: "all",
-  weekFrom: 1,
-  weekTo: 18,
-  venue: "all",
-  result: "all",
-  position: "all",
-};
-
-// Human-readable summary of the game window (season/weeks/venue/result --
-// NOT position, which filters players not games).
-function filterSummary(f) {
-  const parts = [];
-  parts.push(f.season === "all" ? "both seasons" : f.season);
-  if (f.weekFrom > 1 || f.weekTo < 18) parts.push(`weeks ${f.weekFrom}–${f.weekTo}`);
-  else parts.push("all weeks");
-  if (f.venue !== "all") parts.push(f.venue);
-  if (f.result !== "all") parts.push(f.result === "wins" ? "in wins" : "in losses");
-  return parts.join(" · ");
-}
-
-// The Analytics tab: a filter bar defines a game window (season, week
-// range, home/away, wins/losses) plus an optional position filter; the
-// "(filtered)" metrics (PPG / total / game count) recompute over that
-// window while the static metrics (projections, sims, exposure) don't.
-// Pick any two for the X/Y axes; click a point or row for the player card.
-function MyAnalysisPanel({ rows, playerBios = {} }) {
-  const [selectedId, setSelectedId] = useState(null);
-  const [xKey, setXKey] = useState("glPPG");
-  const [yKey, setYKey] = useState("myProjPts");
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const xM = ANALYSIS_METRICS.find((m) => m.key === xKey) || ANALYSIS_METRICS[0];
-  const yM = ANALYSIS_METRICS.find((m) => m.key === yKey) || ANALYSIS_METRICS[1];
-  const usesGameLog = xM.gameLog || yM.gameLog;
-
-  const setF = (patch) => setFilters((prev) => ({ ...prev, ...patch }));
-
-  // recompute the filtered metrics per player, then narrow to the chosen
-  // position (position filters players, not games).
-  const derived = rows
-    .map((r) => ({ ...r, ...aggregateGames(r._games, filters) }))
-    .filter((r) => filters.position === "all" || r.position === filters.position);
-  const withWindow = derived.filter((r) => r.glGames > 0);
-  const avgWindowGames = withWindow.length
-    ? withWindow.reduce((s, r) => s + r.glGames, 0) / withWindow.length
-    : 0;
-  const poolLabel =
-    filters.position === "all" ? "players" : `${filters.position}s`;
-
-  const pts = derived.filter((r) => r[xKey] != null && r[yKey] != null);
-  const W = 640;
-  const H = 420;
-  const padL = 60;
-  const padR = 18;
-  const padT = 18;
-  const padB = 46;
-  const xVals = pts.map((p) => p[xKey]);
-  const yVals = pts.map((p) => p[yKey]);
-  const xMin = Math.min(0, ...xVals);
-  const xMax = Math.max(1, ...xVals);
-  const yMin = Math.min(0, ...yVals);
-  const yMax = Math.max(1, ...yVals);
-  const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
-  const xMean = mean(xVals);
-  const yMean = mean(yVals);
-  const sx = (v) => padL + ((v - xMin) / (xMax - xMin || 1)) * (W - padL - padR);
-  const sy = (v) => H - padB - ((v - yMin) / (yMax - yMin || 1)) * (H - padT - padB);
-
-  const tableRows = [...derived].sort(
-    (a, b) => (b[yKey] ?? -Infinity) - (a[yKey] ?? -Infinity) || a.name.localeCompare(b.name)
-  );
-  const selectedRow = derived.find((r) => r.player_id === selectedId) || null;
-
-  return (
-    <div className="my-analysis-panel">
-      <p className="my-analysis-note">
-        Set a game window with the filters, then plot any two metrics. The
-        <em> filtered-games</em> metrics (PPG, totals, expected points and
-        points over expected) recompute over just the games that match the window — season, week range, home/away,
-        wins/losses. Projections, sims and exposure are season-long.
-      </p>
-
-      <div className="my-analysis-filters">
-        <label>
-          Season
-          <select className="compare-select" value={filters.season}
-            onChange={(e) => setF({ season: e.target.value })}>
-            <option value="all">Both</option>
-            {SEASON_OPTS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <label>
-          Position
-          <select className="compare-select" value={filters.position}
-            onChange={(e) => setF({ position: e.target.value })}>
-            <option value="all">All</option>
-            {ANALYSIS_POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-        </label>
-        <label>
-          Venue
-          <select className="compare-select" value={filters.venue}
-            onChange={(e) => setF({ venue: e.target.value })}>
-            <option value="all">All</option>
-            <option value="home">Home</option>
-            <option value="away">Away</option>
-          </select>
-        </label>
-        <label>
-          Result
-          <select className="compare-select" value={filters.result}
-            onChange={(e) => setF({ result: e.target.value })}>
-            <option value="all">All</option>
-            <option value="wins">Wins</option>
-            <option value="losses">Losses</option>
-          </select>
-        </label>
-        <label>
-          Weeks
-          <span className="my-analysis-week-range">
-            <input type="number" min="1" max="18" className="my-analysis-week-input"
-              value={filters.weekFrom}
-              onChange={(e) => setF({ weekFrom: Math.max(1, Math.min(18, +e.target.value || 1)) })} />
-            <span>–</span>
-            <input type="number" min="1" max="18" className="my-analysis-week-input"
-              value={filters.weekTo}
-              onChange={(e) => setF({ weekTo: Math.max(1, Math.min(18, +e.target.value || 18)) })} />
-          </span>
-        </label>
-      </div>
-      {usesGameLog && (
-        <p className="my-analysis-window-line">
-          Filtered games: {filterSummary(filters)} —{" "}
-          {withWindow.length} of {derived.length} {poolLabel} have games here
-          {withWindow.length ? `, avg ${avgWindowGames.toFixed(1)} each` : ""}.
-        </p>
-      )}
-
-      <div className="my-analysis-axes">
-        <label>
-          X axis
-          <select
-            className="compare-select"
-            value={xKey}
-            onChange={(e) => setXKey(e.target.value)}
-          >
-            <optgroup label="Filtered games">
-              {ANALYSIS_METRICS.filter((m) => m.gameLog).map((m) => (
-                <option key={m.key} value={m.key}>{m.label}</option>
-              ))}
-            </optgroup>
-            <optgroup label="Season-long">
-              {ANALYSIS_METRICS.filter((m) => !m.gameLog).map((m) => (
-                <option key={m.key} value={m.key}>{m.label}</option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        <label>
-          Y axis
-          <select
-            className="compare-select"
-            value={yKey}
-            onChange={(e) => setYKey(e.target.value)}
-          >
-            <optgroup label="Filtered games">
-              {ANALYSIS_METRICS.filter((m) => m.gameLog).map((m) => (
-                <option key={m.key} value={m.key}>{m.label}</option>
-              ))}
-            </optgroup>
-            <optgroup label="Season-long">
-              {ANALYSIS_METRICS.filter((m) => !m.gameLog).map((m) => (
-                <option key={m.key} value={m.key}>{m.label}</option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-      </div>
-
-      <div className="my-analysis-main">
-      <div className="my-analysis-chart-wrap">
-        <svg
-          className="my-analysis-chart"
-          viewBox={`0 0 ${W} ${H + 28}`}
-          role="img"
-          aria-label={`${yM.label} versus ${xM.label}`}
-        >
-          <defs>
-            <radialGradient id="macLogoGrad" cx="35%" cy="35%" r="75%">
-              <stop className="mac-logo-s0" offset="0%" />
-              <stop className="mac-logo-s1" offset="45%" />
-              <stop className="mac-logo-s2" offset="80%" />
-            </radialGradient>
-          </defs>
-          <line className="mac-axis" x1={padL} y1={padT} x2={padL} y2={H - padB} />
-          <line className="mac-axis" x1={padL} y1={H - padB} x2={W - padR} y2={H - padB} />
-          {pts.length > 1 && xMean != null && (
-            <>
-              <line
-                className="mac-mean"
-                x1={sx(xMean)}
-                y1={padT}
-                x2={sx(xMean)}
-                y2={H - padB}
-              />
-              <text className="mac-mean-label" x={sx(xMean) + 4} y={padT + 9} textAnchor="start">
-                mean {xM.fmt(xMean)}
-              </text>
-            </>
-          )}
-          {pts.length > 1 && yMean != null && (
-            <>
-              <line
-                className="mac-mean"
-                x1={padL}
-                y1={sy(yMean)}
-                x2={W - padR}
-                y2={sy(yMean)}
-              />
-              <text className="mac-mean-label" x={W - padR - 4} y={sy(yMean) - 4} textAnchor="end">
-                mean {yM.fmt(yMean)}
-              </text>
-            </>
-          )}
-          <text className="mac-axis-label" x={(padL + W - padR) / 2} y={H - 10} textAnchor="middle">
-            {xM.label}
-          </text>
-          <text
-            className="mac-axis-label"
-            x={16}
-            y={(padT + H - padB) / 2}
-            textAnchor="middle"
-            transform={`rotate(-90 16 ${(padT + H - padB) / 2})`}
-          >
-            {yM.label}
-          </text>
-          <text className="mac-tick" x={padL} y={H - padB + 16} textAnchor="start">
-            {xM.fmt(xMin)}
-          </text>
-          <text className="mac-tick" x={W - padR} y={H - padB + 16} textAnchor="end">
-            {xM.fmt(xMax)}
-          </text>
-          <text className="mac-tick" x={padL - 8} y={H - padB} textAnchor="end">
-            {yM.fmt(yMin)}
-          </text>
-          <text className="mac-tick" x={padL - 8} y={padT + 8} textAnchor="end">
-            {yM.fmt(yMax)}
-          </text>
-          {pts.length === 0 && (
-            <text
-              className="mac-empty"
-              x={(padL + W - padR) / 2}
-              y={(padT + H - padB) / 2}
-              textAnchor="middle"
-            >
-              No {xM.label} / {yM.label} data for your guys yet
-            </text>
-          )}
-          {pts.map((p) => {
-            const cx = sx(p[xKey]);
-            const cy = sy(p[yKey]);
-            const nearRight = cx > W - padR - 90;
-            return (
-              <g
-                key={p.player_id}
-                className={`mac-point${p.player_id === selectedId ? " selected" : ""}`}
-                onClick={() => setSelectedId(p.player_id)}
-              >
-                <circle
-                  className="mac-dot"
-                  cx={cx}
-                  cy={cy}
-                  r="5"
-                  style={{ fill: `var(${ANALYSIS_POS_COLOR[p.position] || "--neon-blue"})` }}
-                />
-                <text
-                  className="mac-label"
-                  x={cx + (nearRight ? -9 : 9)}
-                  y={cy + 3.5}
-                  textAnchor={nearRight ? "end" : "start"}
-                >
-                  {p.name}
-                </text>
-              </g>
-            );
-          })}
-          <g className="mac-watermark" transform={`translate(${W - padR - 194} ${H + 15})`}>
-            <circle cx="7" cy="-4" r="7" fill="url(#macLogoGrad)" />
-            <text className="mac-watermark-text" x="22" y="1">
-              DYNASTY SINGULARITY
-            </text>
-          </g>
-        </svg>
-      </div>
-
-        <PlayerProfileCard
-          row={selectedRow}
-          bio={playerBios[selectedId]}
-          xMetric={xM}
-          yMetric={yM}
-        />
-      </div>
-
-      <div className="rankings-table-wrap">
-        <table className="rankings-table">
-          <thead>
-            <tr>
-              <th>Player</th>
-              <th>Pos</th>
-              <th>Team</th>
-              {ANALYSIS_METRICS.map((m) => (
-                <th key={m.key}>{m.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {tableRows.map((p) => (
-              <tr
-                key={p.player_id}
-                data-pos={p.position || undefined}
-                className={`my-analysis-row${p.player_id === selectedId ? " selected" : ""}`}
-                onClick={() => setSelectedId(p.player_id)}
-              >
-                <td className="player-cell align-left">{p.name}</td>
-                <td><PositionBadge position={p.position} /></td>
-                <td><TeamBadge team={p.team} /></td>
-                {ANALYSIS_METRICS.map((m) => (
-                  <td key={m.key} className="mono">
-                    {p[m.key] == null ? "—" : m.fmt(p[m.key])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 // The Exposure table can be shown flat or split into collapsible groups.
 // "count" = number of saved teams that roster the player (the raw
 // exposure count behind the % column).
@@ -877,20 +406,14 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
   );
 }
 
-// `view` ("exposure" | "analysis") pins one view and hides the switch (the page's Exposure / Analytics tabs); without it the panel
-// keeps its own Exposure | Analytics switch (the full-screen Panels layout).
-function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios, onNeedLogs, logsLoading, view = null }) {
-  const [ownTab, setTab] = useState("exposure");
-  const tab = view || ownTab;
-  // The Analytics tab is the only user of the game log, so it is fetched the first time that tab opens (not with the page).
-  useEffect(() => {
-    if (tab === "analysis") onNeedLogs?.();
-  }, [tab, onNeedLogs]);
+// Exposure across every saved league: who you roster, where and how often (the Exposure tab and My Dashboard's Exposure panel). The
+// Analytics scatter that used to sit beside it was removed (founder, Dec 1 2026).
+function Portfolio({ savedTeams, buyIns, playerSims, playerBios }) {
   const [groupBy, setGroupBy] = useState("none");
   const [openGroups, setOpenGroups] = useState({}); // { [groupKey]: bool } override of the default-open rule
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
-  const built = buildPortfolio(savedTeams, buyIns, playerSims, playerGameLogs);
+  const built = buildPortfolio(savedTeams, buyIns, playerSims);
   const { totalBuyIn, teamsWithBuyIn, teamCount } = built;
   // photo and age from the player directory (playerBios), leagues he starts in first
   const rows = built.rows.map((r) => {
@@ -928,24 +451,6 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
   return (
     <div className="my-team-portfolio">
       <div className="portfolio-toggles">
-        {!view && <div className="board-toggle my-team-view-toggle">
-          <button
-            type="button"
-            className={tab === "exposure" ? "active" : ""}
-            onClick={() => setTab("exposure")}
-          >
-            Exposure
-          </button>
-          <button
-            type="button"
-            className={tab === "analysis" ? "active" : ""}
-            onClick={() => setTab("analysis")}
-          >
-            Analytics
-          </button>
-        </div>}
-
-        {tab === "exposure" && (
           <div className="board-toggle">
             {EXPOSURE_GROUP_TABS.map((g) => (
               <button
@@ -961,14 +466,8 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
               </button>
             ))}
           </div>
-        )}
       </div>
 
-      {tab === "analysis" && logsLoading && <p className="board-panel-sub mono">Loading game logs…</p>}
-      {tab === "analysis" ? (
-        <MyAnalysisPanel rows={rows} playerBios={playerBios} />
-      ) : (
-        <>
           {groups ? (
             // key distinct from the flat branch's div: without it React
             // reuses the same <div> node and just swaps className, which
@@ -1028,8 +527,6 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
               />
             </div>
           )}
-        </>
-      )}
     </div>
   );
 }
@@ -1182,19 +679,6 @@ export default function MyTeamClient({
   // (record, matchup, roster, projections) and a light score poll every
   // 30s while the tab is visible.
   const [fresh, setFresh] = useState({}); // { [savedTeamId]: {team_name, settings, players} }
-  // The Analytics tab's game log: fetched the first time that tab opens ("idle" -> "loading" -> "ready"), not with the page.
-  const [gameLogs, setGameLogs] = useState({});
-  const [gameLogsState, setGameLogsState] = useState("idle");
-  const gameLogsRequested = useRef(false);
-  const loadGameLogs = useCallback(() => {
-    if (gameLogsRequested.current) return;
-    gameLogsRequested.current = true;
-    setGameLogsState("loading");
-    getMyGameLogs()
-      .then((r) => setGameLogs(r?.logs || {}))
-      .catch(() => {})
-      .finally(() => setGameLogsState("ready"));
-  }, []);
   const [liveScores, setLiveScores] = useState({}); // { [savedTeamId]: live fields }
   const [updatedAt, setUpdatedAt] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -1788,18 +1272,7 @@ export default function MyTeamClient({
     );
   }
 
-  const portfolioNode = (view) => (
-    <Portfolio
-      savedTeams={savedTeams}
-      buyIns={buyIns}
-      playerSims={playerSims}
-      playerGameLogs={gameLogs}
-      playerBios={playerBios}
-      onNeedLogs={loadGameLogs}
-      logsLoading={gameLogsState === "loading"}
-      view={view}
-    />
-  );
+  const portfolioNode = <Portfolio savedTeams={savedTeams} buyIns={buyIns} playerSims={playerSims} playerBios={playerBios} />;
   const panels = [
     overview && { id: "overview", title: "Overview", node: overview, defaultOpen: false },
     {
@@ -1818,10 +1291,10 @@ export default function MyTeamClient({
     },
     savedTeams.length >= 2 && {
       id: "portfolio",
-      title: "My Guys",
+      title: "Exposure",
       defaultOpen: false,
       actions: portfolioActions,
-      node: portfolioNode(null),
+      node: portfolioNode,
     },
     { id: "lookup", title: "Find Teams", node: lookupNode, defaultOpen: false },
   ].filter(Boolean);
@@ -1884,7 +1357,7 @@ export default function MyTeamClient({
       </div>
     ) : tabNow === "exposure" ? (
       <>
-        {many && <StaticPanel panel={{ ...byId.portfolio, title: "Exposure", node: portfolioNode("exposure") }} />}
+        {many && <StaticPanel panel={byId.portfolio} />}
         <StaticPanel
           panel={{
             id: "manage",

@@ -206,7 +206,6 @@ async function loadPlayerSims() {
   return out;
 }
 
-// (The per-player game log for the Analytics tab is no longer loaded here: it loads on demand, see lib/myGameLogs.js.)
 
 
 // Days left on a free account's Explorer trial (lib/trial.js), or null when it isn't on one.

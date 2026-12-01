@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildPortfolio, aggregateGames, normalizePlayerName } from "../lib/portfolio.js";
+import { buildPortfolio, normalizePlayerName } from "../lib/portfolio.js";
 
 const P = (id, name, pos, team, st) => ({ player_id: id, name, position: pos, team, isStarter: st });
 const team = (id, players, buy_in = null) => ({ id, players, buy_in });
@@ -73,59 +73,6 @@ test("buildPortfolio: snapshot projection fields + sim merge", () => {
   const noSim = buildPortfolio([team("A", [projP("9", "Nobody Special", "WR", {})])], {}, sims).rows[0];
   assert.equal(noSim.simCeiling, null);
   assert.equal(noSim.myProjPts, null);
-  assert.equal(noSim._games.length, 0);
-});
-
-const g = (season, week, is_home, won, fp, xfp = null) => ({
-  season, week, is_home, won, fantasy_points_ppr: fp, exp_points_ppr: xfp,
-});
-const logs = {
-  "josh allen": [
-    g(2024, 1, true, true, 30, 22), g(2024, 2, false, true, 20, 18), g(2024, 3, true, false, 10, 15),
-    g(2025, 1, true, false, 40, 25), g(2025, 5, false, true, 12), g(2025, 9, true, true, 24, 20),
-  ],
-};
-
-test("aggregateGames: window filters (season / venue / result / weeks)", () => {
-  const withLog = buildPortfolio(withProj, {}, sims, logs).rows[0];
-  assert.equal(withLog._games.length, 6, "game log attached");
-
-  const all = aggregateGames(withLog._games, { season: "all", weekFrom: 1, weekTo: 18, venue: "all", result: "all" });
-  assert.equal(all.glPPG, 22.7);
-  assert.equal(aggregateGames(withLog._games, { venue: "home" }).glGames, 4);
-  assert.equal(aggregateGames(withLog._games, { venue: "home", result: "wins" }).glGames, 2);
-  assert.equal(aggregateGames(withLog._games, { venue: "home", result: "wins" }).glPPG, 27);
-  assert.equal(aggregateGames(withLog._games, { season: "2025", weekFrom: 1, weekTo: 6 }).glGames, 2);
-  assert.equal(aggregateGames(withLog._games, { season: "2025", weekFrom: 1, weekTo: 6 }).glTotal, 52);
-  assert.equal(aggregateGames(withLog._games, { season: "2025", weekFrom: 14, weekTo: 18 }).glPPG, null, "empty window");
-});
-
-test("aggregateGames: expected-points metrics (only over games with an xFP value)", () => {
-  const withLog = buildPortfolio(withProj, {}, sims, logs).rows[0];
-
-  const all = aggregateGames(withLog._games, { season: "all", weekFrom: 1, weekTo: 18, venue: "all", result: "all" });
-  assert.equal(all.glExpGames, 5, "5 of 6 games have xFP");
-  assert.equal(all.glExpTotal, 100);
-  assert.equal(all.glExpPPG, 20);
-  assert.equal(all.glPOE, 4.8, "(124 actual - 100 expected) / 5");
-
-  const home = aggregateGames(withLog._games, { venue: "home" });
-  assert.equal(home.glExpPPG, 20.5);
-  assert.equal(home.glPOE, 5.5);
-
-  const partial = aggregateGames(withLog._games, { season: "2025", weekFrom: 1, weekTo: 6 });
-  assert.deepEqual([partial.glGames, partial.glExpGames], [2, 1]);
-  assert.equal(partial.glExpPPG, 25, "just wk1's xFP");
-
-  assert.equal(
-    aggregateGames(withLog._games, { season: "2025", weekFrom: 14, weekTo: 18 }).glExpPPG,
-    null
-  );
-  assert.equal(
-    aggregateGames([g(2024, 7, true, true, 15)], { season: "all" }).glPOE,
-    null,
-    "no xFP games in window -> glPOE null"
-  );
 });
 
 test("findProjection falls back to one nickname match, never a guess", async () => {

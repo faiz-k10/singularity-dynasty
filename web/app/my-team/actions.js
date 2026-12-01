@@ -10,7 +10,6 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { resolveTier, savedTeamLimit } from "@/lib/tier";
 import { guardTrial } from "@/lib/trial";
 import { getAuthUser } from "@/lib/authUser";
-import { loadGameLogsFor, namesOnTeams } from "@/lib/myGameLogs";
 import { computeAndSaveInsight } from "@/lib/insights";
 import { getAchievements } from "../tools/achievements";
 import {
@@ -718,16 +717,6 @@ export async function getWaiverWire(teamId) {
   const full = tier === "explorer" || tier === "singularity";
   const { players, hidden } = buildWaiverList({ rows: week.rows, rostered, idx: waiverIdx.idx, maxRank: full ? Infinity : 50 });
   return { players, hidden, full, week: week.week };
-}
-
-// The Analytics tab's game log, loaded when that tab opens instead of with every My Team page view (lib/myGameLogs.js). The
-// players come from the signed-in user's own saved teams, never from the browser.
-export async function getMyGameLogs() {
-  const supabase = await createClient();
-  const user = await getAuthUser(supabase);
-  if (!user) return { logs: {} };
-  const { data: teams } = await supabase.from("saved_teams").select("players").eq("user_id", user.id);
-  return { logs: await loadGameLogsFor(namesOnTeams(teams)) };
 }
 
 // Injury + news for everyone on the signed-in user's saved rosters, from
