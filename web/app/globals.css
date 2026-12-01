@@ -3936,6 +3936,11 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .league-dash-sep{margin:0 7px; color:var(--star-dim);}
 .league-dash-alerts{display:flex; flex-direction:column; gap:6px; align-items:flex-start;}
 .league-dash-alert{display:inline-flex; align-items:center; gap:8px; font-size:13.5px; white-space:nowrap;}
+/* headings read from the left, the values sit centred under them (founder, Dec 1 2026); the league name stays on the left */
+.rankings-table.league-dash-table th{text-align:left;}
+.rankings-table.league-dash-table td{text-align:center;}
+.rankings-table.league-dash-table td:first-child{text-align:left;}
+.league-dash-table .league-dash-alerts{align-items:center;}
 .league-dash-more{font-family:var(--font-mono), monospace; font-size:11.5px; color:var(--star-dim); padding-left:16px;}
 /* one row height for every league (the dial is the tallest piece), names and numbers centred on it */
 .league-dash-row > td{height:84px;}
