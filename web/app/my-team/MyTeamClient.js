@@ -25,7 +25,7 @@ import MatchupPanel, { leagueTabs } from "./MatchupPanel";
 import PanelTabs from "../PanelTabs";
 import SundayBoard from "./SundayBoard";
 import { isGameDay } from "@/lib/liveFeed";
-import { formatHeight, ordinal, signed1 } from "@/lib/format";
+import { fmt1, formatHeight, ordinal, signed1 } from "@/lib/format";
 import DesktopAlertsToggle, { useDesktopAlerts, useDesktopAlertsSetting } from "./DesktopAlerts";
 
 const POSITION_ORDER = ["QB", "RB", "WR", "TE", "K", "DEF"];
@@ -829,8 +829,11 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
           <Th label="Player" sortKeyName="name" className="align-left" {...thProps} />
           <Th label="Pos" sortKeyName="position" {...thProps} />
           <Th label="Team" sortKeyName="team" {...thProps} />
+          <Th label="Age" sortKeyName="age" {...thProps} />
+          <Th label="Leagues" sortKeyName="teams" className="align-left" {...thProps} />
           <Th label="Exposure" sortKeyName="exposurePct" {...thProps} />
           <Th label="Starts" sortKeyName="starterCount" {...thProps} />
+          <Th label="Proj" sortKeyName="myProjPts" {...thProps} />
           {anyBuyIn && <Th label="Invested" sortKeyName="invested" {...thProps} />}
           {anyBuyIn && <Th label="Bankroll %" sortKeyName="weightPct" {...thProps} />}
         </tr>
@@ -838,9 +841,27 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
       <tbody>
         {rows.map((p) => (
           <tr key={p.player_id} data-pos={p.position || undefined}>
-            <td className="player-cell align-left">{p.name}</td>
+            <td className="player-cell align-left">
+              <span className="exp-player">
+                {p.headshot ? <img className="exp-photo" src={p.headshot} alt="" loading="lazy" /> : <span className="exp-photo" aria-hidden="true" />}
+                {p.name}
+              </span>
+            </td>
             <td><PositionBadge position={p.position} /></td>
             <td><TeamBadge team={p.team} /></td>
+            <td className="mono">{p.age == null ? "—" : p.age}</td>
+            <td className="align-left">
+              {/* every saved league he is on, starters first; three show, the rest scroll (founder, Dec 1 2026) */}
+              <ul className="exp-leagues">
+                {p.leagues.map((l) => (
+                  <li key={l.id} className={l.starter ? "is-starter" : ""}>
+                    <span className="exp-league-dot" aria-hidden="true" />
+                    {l.name}
+                    <span className="sr-only">{l.starter ? " (starting)" : " (bench)"}</span>
+                  </li>
+                ))}
+              </ul>
+            </td>
             <td className="mono">
               <span className="portfolio-exposure">
                 <span className="portfolio-exposure-bar" style={{ "--ticks": teamCount }}>
@@ -852,6 +873,7 @@ function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
               </span>
             </td>
             <td className="mono">{p.starterCount}</td>
+            <td className="mono">{fmt1(p.myProjPts)}</td>
             {anyBuyIn && (
               <td className="mono">
                 {p.hasInvested ? `$${p.invested.toLocaleString()}` : "—"}
@@ -882,12 +904,18 @@ function Portfolio({ savedTeams, buyIns, playerSims, playerGameLogs, playerBios,
   const [openGroups, setOpenGroups] = useState({}); // { [groupKey]: bool } override of the default-open rule
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
-  const { rows, totalBuyIn, teamsWithBuyIn, teamCount } = buildPortfolio(
-    savedTeams,
-    buyIns,
-    playerSims,
-    playerGameLogs
-  );
+  const built = buildPortfolio(savedTeams, buyIns, playerSims, playerGameLogs);
+  const { totalBuyIn, teamsWithBuyIn, teamCount } = built;
+  // photo and age from the player directory (playerBios), leagues he starts in first
+  const rows = built.rows.map((r) => {
+    const bio = playerBios?.[r.player_id];
+    return {
+      ...r,
+      headshot: bio?.headshot || null,
+      age: typeof bio?.age === "number" ? bio.age : null,
+      leagues: [...r.leagues].sort((a, b) => b.starter - a.starter || a.name.localeCompare(b.name)),
+    };
+  });
   const anyBuyIn = teamsWithBuyIn > 0;
 
   const defaultSorted = [...rows].sort(

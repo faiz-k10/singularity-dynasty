@@ -107,12 +107,14 @@ export function buildPortfolio(savedTeams, buyIns = {}, sims = {}, gameLogs = {}
           starterCount: 0,
           invested: 0,
           hasInvested: false,
+          leagues: [], // every saved league he is on: { id, name, starter } (the Exposure table's Leagues column)
         };
         for (const f of SNAPSHOT_PLAYER_FIELDS) e[f] = null;
         byPlayer.set(p.player_id, e);
       }
       e.teams += 1;
       if (p.isStarter) e.starterCount += 1;
+      e.leagues.push({ id: t.id, name: t.league_name || t.team_name || "League", starter: Boolean(p.isStarter) });
       if (bi != null) {
         e.invested += bi;
         e.hasInvested = true;
@@ -204,6 +206,7 @@ export const PORTFOLIO_COLUMN_TYPES = {
   team: "string",
   teams: "number",
   starterCount: "number",
+  age: "number",
   exposurePct: "number",
   invested: "number",
   weightPct: "number",
