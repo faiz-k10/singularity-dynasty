@@ -1266,25 +1266,24 @@ export default function MyTeamClient({
     };
   }, [hasSaved, autoRefresh]);
 
-  // Theater mode: the customizable panel board only lives in a full-screen
-  // overlay (same idea as the Rankings / Player Sims theater button); the
-  // normal page is the traditional scrolling layout with static panels.
+  // Full screen: whichever tab is open, enlarged to the whole window (same idea as the Rankings / Player Sims theater button).
   const [theater, setTheater] = useState(false);
-  // The normal page is three tabs (founder, Dec 1 2026: "too long and not structured"): Leagues / This Week / Exposure.
-  // The last one opened is remembered in this browser; "Add a league" opens the Sleeper lookup on the Leagues tab.
-  const [pageTab, setPageTabState] = useState("leagues");
+  // My Team is ONE page of tabs (founder, Dec 1 2026): Game Board / Leagues / This Week / Exposure / My Dashboard (the customizable
+  // panel board). With no pick it opens on the Game Board on game days and on Leagues the rest of the week; a pick holds for the
+  // rest of that day (localStorage). Full screen enlarges whichever tab is open. "Add a league" opens the lookup on Leagues.
+  const [pageTab, setPageTabState] = useState(null);
   const [adding, setAdding] = useState(false);
   const setPageTab = (t) => {
     setPageTabState(t);
     try {
-      localStorage.setItem("myteam.pageTab", t);
+      localStorage.setItem("myteam.pageTab", JSON.stringify({ tab: t, day: new Date().toDateString() }));
     } catch {}
   };
   useEffect(() => {
     const t = setTimeout(() => {
       try {
-        const saved = localStorage.getItem("myteam.pageTab");
-        if (saved) setPageTabState(saved);
+        const saved = JSON.parse(localStorage.getItem("myteam.pageTab") || "null");
+        if (saved?.day === new Date().toDateString() && saved.tab) setPageTabState(saved.tab);
       } catch {}
     }, 0);
     return () => clearTimeout(t);
@@ -1292,14 +1291,9 @@ export default function MyTeamClient({
   useEffect(() => {
     keepLiveRef.current = theater;
   }, [theater]);
-  // Full-screen layout: the Sunday board (SundayBoard.js) by default on game days, the panel board otherwise; a pick
-  // made with the switch holds for the rest of that day (localStorage, a convenience).
-  const [theaterPick, setTheaterPick] = useState(null);
   useEffect(() => {
     const t = setTimeout(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem("myteam.theaterLayout") || "null");
-        if (saved?.day === new Date().toDateString()) setTheaterPick(saved.layout);
         // Full screen stays open across reloads (a second monitor left on the Sunday board).
         if (localStorage.getItem("myteam.theaterOpen") === "1") setTheater(true);
       } catch {}
@@ -1314,12 +1308,6 @@ export default function MyTeamClient({
       localStorage.setItem("myteam.theaterOpen", theater ? "1" : "0");
     } catch {}
   }, [theater]);
-  function pickTheaterLayout(layout) {
-    setTheaterPick(layout);
-    try {
-      localStorage.setItem("myteam.theaterLayout", JSON.stringify({ layout, day: new Date().toDateString() }));
-    } catch {}
-  }
   useEffect(() => {
     if (!theater) return;
     const prevOverflow = document.body.style.overflow;
@@ -1771,7 +1759,7 @@ export default function MyTeamClient({
       type="button"
       className="rankings-theater-btn"
       onClick={() => setTheater((v) => !v)}
-      aria-label={theater ? "Exit full screen" : "Open full screen (Game Board and panels)"}
+      aria-label={theater ? "Exit full screen" : "Open this tab full screen"}
     >
       {theater ? (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1785,22 +1773,39 @@ export default function MyTeamClient({
     </button>
   );
 
-  // Normal page: the title bar and the GM / Portfolio Pulse strip, then one tab at a time (no long scroll of stacked panels).
+  // The title bar and the GM / Portfolio Pulse strip, then one tab at a time. The Game Board and My Dashboard fill a fixed-height
+  // stage (they were built for a full screen); the other tabs flow with the page.
   const byId = Object.fromEntries(panels.map((p) => [p.id, p]));
-  const many = savedTeams.length >= 2; // exposure and analytics need players spread over 2+ leagues
+  const many = savedTeams.length >= 2; // exposure needs players spread over 2+ leagues
   const pageTabs = [
+    ["board", "Game Board"],
     ["leagues", "Leagues"],
     ["week", "This Week"],
     ...(many ? [["exposure", "Exposure"]] : []), // an Analytics tab was removed the same day (founder)
+    ["dashboard", "My Dashboard"],
   ];
-  const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : "leagues";
+  const tabNow = pageTabs.some(([k]) => k === pageTab) ? pageTab : isGameDay(gameStates) ? "board" : "leagues";
+  const staged = tabNow === "board" || tabNow === "dashboard";
   const addBtn = (
     <button type="button" className={`my-team-remove my-team-add${adding ? " is-on" : ""}`} aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
       {adding ? "Close" : "Add a league"}
     </button>
   );
+  const tabSwitch = <PanelTabs tabs={pageTabs} value={tabNow} onChange={setPageTab} label="My Team view" />;
   const tabBody =
-    tabNow === "week" ? (
+    tabNow === "board" ? (
+      <SundayBoard
+        savedTeams={savedTeams}
+        gameStates={gameStates}
+        injuriesByTeam={liveNews?.byTeam}
+        updatedAt={updatedAt}
+        weekFeed={feed}
+        toolbar={<>{alertsToggle}{theater && theaterBtn}</>}
+      />
+    ) : tabNow === "dashboard" ? (
+      // the panels the member arranges into their own dashboard: drag to reorder, collapse, focus one, side by side or stacked
+      <PanelBoard panels={panels} headerExtra={theater ? theaterBtn : null} />
+    ) : tabNow === "week" ? (
       <div className="my-team-week-grid">
         <StaticPanel panel={byId.week} />
         {byId.news && <StaticPanel panel={byId.news} />}
@@ -1814,58 +1819,22 @@ export default function MyTeamClient({
       </>
     );
 
-  const theaterLayout = theaterPick || (isGameDay(gameStates) ? "board" : "panels");
-  const layoutSwitch = (
-    <div className="board-orient" role="group" aria-label="Full-screen layout">
-      <button type="button" aria-pressed={theaterLayout === "board"} onClick={() => pickTheaterLayout("board")}>
-        Game Board
-      </button>
-      <button type="button" aria-pressed={theaterLayout === "panels"} onClick={() => pickTheaterLayout("panels")}>
-        Panels
-      </button>
-    </div>
-  );
-
   return (
     <div className="my-team-wrap">
       {theater ? (
-        <div className="my-team-theater">
-          {theaterLayout === "board" ? (
-            <SundayBoard
-              savedTeams={savedTeams}
-              gameStates={gameStates}
-              injuriesByTeam={liveNews?.byTeam}
-              updatedAt={updatedAt}
-              weekFeed={feed}
-              toolbar={<>{layoutSwitch}{alertsToggle}{theaterBtn}</>}
-            />
-          ) : (
-            <PanelBoard panels={panels} headerExtra={<>{layoutSwitch}{theaterBtn}</>} />
-          )}
+        <div className="my-team-theater my-team-stage-wrap">
+          <div className="my-team-theater-bar">
+            {tabSwitch}
+            {!staged && theaterBtn}
+          </div>
+          <div className={staged ? "my-team-stage" : "my-team-theater-scroll my-team-main-stack"}>{tabBody}</div>
         </div>
       ) : (
         <>
-          {headingRow(
-            <div className="my-team-titlebar-actions">
-              {/* straight into the full-screen Game Board from anywhere on the page (founder, Dec 1 2026) */}
-              <button
-                type="button"
-                className="my-team-board-btn"
-                onClick={() => {
-                  pickTheaterLayout("board");
-                  setTheater(true);
-                }}
-              >
-                Game Board
-              </button>
-              {theaterBtn}
-            </div>
-          )}
+          {headingRow(theaterBtn)}
           {overview}
-          <div className="my-team-page-tabs">
-            <PanelTabs tabs={pageTabs} value={tabNow} onChange={setPageTab} label="My Team view" />
-          </div>
-          <div className="my-team-main my-team-main-stack">{tabBody}</div>
+          <div className="my-team-page-tabs">{tabSwitch}</div>
+          <div className={staged ? "my-team-stage" : "my-team-main my-team-main-stack"}>{tabBody}</div>
         </>
       )}
     </div>

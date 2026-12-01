@@ -3845,12 +3845,20 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
    full-viewport overlay (above the fixed header, z-index 200 like the
    Rankings theater); the normal page keeps static, page-scrolling panels. */
 .my-team-theater{position:fixed; inset:0; z-index:200; background:var(--void-panel); padding:12px 16px 16px; display:flex; flex-direction:column; overflow:hidden;}
-.my-team-theater .board{flex:1; min-height:0;}
-.my-team-theater .board-grid{flex:1; height:auto; min-height:0;}
+/* The Game Board and My Dashboard tabs fill a fixed-height stage (they were built for a full screen): in the page it is the window's
+   height under the header (Dec 1 2026), in full screen whatever is left under the tab bar. The other tabs flow with the page, and in
+   full screen they scroll inside it. */
+.my-team-stage{display:flex; flex-direction:column; height:calc(100vh - 120px); min-height:620px;}
+.my-team-theater > .my-team-stage{flex:1; height:auto; min-height:0;}
+.my-team-theater-bar{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex:none;}
+.my-team-theater-scroll{flex:1; min-height:0; overflow:auto;}
+.my-team-stage .board{flex:1; min-height:0;}
+.my-team-stage .board-grid{flex:1; height:auto; min-height:0;}
 @media (max-width:999px){
   .my-team-theater{overflow:auto;}
-  .my-team-theater .board{flex:none;}
-  .my-team-theater .board-grid{flex:none;}
+  .my-team-stage{height:auto; min-height:0;}
+  .my-team-stage .board{flex:none;}
+  .my-team-stage .board-grid{flex:none;}
 }
 /* Static (non-theater) panels: same chrome as board panels, but they flow
    with the page instead of filling a fixed-height grid. */
@@ -3879,9 +3887,6 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* My Team title row: heading left, theater button right, no stray rows. */
 .my-team-titlebar{display:flex; align-items:flex-end; justify-content:space-between; gap:16px;}
 .my-team-titlebar .eyebrow{margin-bottom:10px;}
-.my-team-titlebar-actions{display:flex; align-items:center; gap:8px;}
-.my-team-board-btn{height:36px; box-sizing:border-box; padding:0 14px; border:1px solid var(--rule); border-radius:var(--r-sm); background:transparent; color:var(--star); font-family:var(--font-mono); font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; cursor:pointer; transition:border-color .15s ease, background .15s ease;}
-.my-team-board-btn:hover{border-color:var(--rule-strong); background:rgba(var(--star-dot-rgb),0.06);}
 .my-team-page-wrap .my-team-titlebar h1{margin:0;}
 
 /* Saved Teams table: left-aligned names, mono numerics, status dots. */
@@ -4750,7 +4755,7 @@ html{font-stretch:82%;}
    A top strip (title, counts, layout switch), then league cards filling the left and "My players live" pinned on the
    right; each side scrolls on its own so a second monitor shows everything without the page moving. A card opens the
    league's matchup in a drawer over the board. Cards are tier-2 Golden Gate cards; the feed is a tier-1 panel. */
-.my-team-theater .sb{flex:1; min-height:0;}
+.my-team-stage .sb{flex:1; min-height:0;}
 .sb{display:flex; flex-direction:column; gap:12px;}
 .sb-top{display:grid; grid-template-columns:minmax(0,1fr) minmax(560px,680px); gap:10px 18px; align-items:center; padding:2px 4px 0 6px;} /* same columns as .sb-body */
 .sb-top.has-drawer{grid-template-columns:minmax(0,1fr) 440px;}
@@ -4943,7 +4948,7 @@ html{font-stretch:82%;}
   .sb-body, .sb-body.has-drawer, .sb-top, .sb-top.has-drawer{grid-template-columns:minmax(0,1fr);}
   .sb-top-side{justify-content:flex-start;}
   .sb-grid, .sb-feed-scroll, .sb-plays-scroll, .sb-drawer{overflow:visible;}
-  .my-team-theater .sb{flex:none;}
+  .my-team-stage .sb{flex:none;}
 }
 
 /* ===== My Team standings + playoff odds (my-team/Standings.js, under the matchup panel) and the dashboard's
