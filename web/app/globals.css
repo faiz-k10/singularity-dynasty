@@ -3852,7 +3852,7 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* Injury & News runs the full height of the column beside it and scrolls inside (founder, Dec 1 2026): its own height is taken out of
    the row's sizing (height:0) and it fills the stretched cell (min-height:100%), never shorter than 420px. */
 .my-team-week-grid{align-items:stretch;}
-.no-team-mark{display:block; width:24px; height:24px; flex:none;}
+.no-team-mark{display:block; width:40px; height:40px; flex:none;}
 /* Exposure tab: Your Leagues (buy-in + Remove per league) and the Roster picker (Dec 1 2026) */
 .league-manage-table{width:100%;}
 .league-manage-table td{vertical-align:middle; padding-top:12px; padding-bottom:12px;}
@@ -3873,7 +3873,8 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* Exposure table: the player's photo beside his name, and the leagues he is on -- three lines tall, the rest scroll; a filled dot = starting */
 .exp-player{display:inline-flex; align-items:center; gap:10px;}
 /* the team logo fills its cell's height (the Leagues list makes rows ~60px; founder, Dec 1 2026) */
-.exp-team .team-logo img{width:40px; height:40px;}
+.exp-team .team-logo img, .portfolio-group-name .team-logo img{width:40px; height:40px;} /* table cells and the Team grouping's headers share one logo size */
+.portfolio-group-name .team-badge.team-logo{padding:0;}
 .exp-team .team-badge.team-logo{display:inline-flex; padding:0;}
 .exp-photo{width:54px; height:54px; flex:none; border-radius:var(--r-sm); object-fit:cover; background:var(--void-panel-2);}
 .exp-leagues{list-style:none; margin:0; padding:0 4px 0 0; max-height:calc(3 * 20px); overflow-y:auto; min-width:170px;}
