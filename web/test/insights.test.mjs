@@ -135,11 +135,10 @@ test("computePortfolioSummary: empty/missing rows -> zeros, not a crash", async 
     assert.deepEqual(r.topExposure, []);
     assert.equal(r.profile, null);
     // every extra tab reports nothing rated instead of crashing
-    assert.equal(r.tabs.length, 4);
+    assert.deepEqual(r.tabs.map((t) => t.key), ["age", "position", "dynasty", "season", "weekly"]);
     for (const t of r.tabs) {
       assert.equal(t.rated, 0);
-      if (t.key === "badges") assert.deepEqual(t.buckets, []);
-      else assert.equal(t.buckets, null);
+      assert.equal(t.buckets, null);
     }
   }
 });
@@ -174,29 +173,36 @@ test("tabs: position mix counts distinct QB/RB/WR/TE players and ignores other p
   assert.equal(pctOf(t, "wr"), 0);
 });
 
-test("tabs: badge count is one per player, skips unlisted keys (e.g. confidence) and unearned badges", async () => {
+test("tabs: weekly badges count each player once per badge, skip Established / Building, and lock what the account can't see", async () => {
   const rows = [
-    { name: "A", teams: 6, badges: ["onFire", "confidence", "hero"] },
-    { name: "B", teams: 1, badges: ["onFire"] },
+    { name: "A", teams: 6, weekly: ["onFire", "established", "hero"] },
+    { name: "B", teams: 1, weekly: ["onFire"] },
+    { name: "C", teams: 1, weekly: [] },
+    { name: "D", teams: 2, weekly: "locked" },
   ];
-  const t = tabOf(await computePortfolioSummary(rows), "badges");
+  const t = tabOf(await computePortfolioSummary(rows), "weekly");
   assert.equal(t.rated, 3); // onFire x2 (two players) + hero x1
-  assert.deepEqual(t.buckets.map((b) => [b.key, b.slots]), [["hero", 1], ["onFire", 2]]);
+  assert.equal(t.players, 2);
+  assert.equal(t.locked, 1);
+  assert.deepEqual(t.buckets.map((b) => [b.key, b.slots]), [["badge:onFire", 2], ["badge:hero", 1], ["locked", 1]]);
   assert.equal(t.buckets.reduce((s, b) => s + b.pct, 0), 100);
 });
 
-test("tabs: production tiers use position-specific cutoffs and skip OUT (0) projections", async () => {
+test("tabs: dynasty groups and season levels in board order, unlisted players left out, LOCKED last", async () => {
   const rows = [
-    { name: "QB1", teams: 4, position: "QB", myProjPts: 21 }, // elite for a QB
-    { name: "WR1", teams: 1, position: "WR", myProjPts: 12 }, // strong for a WR
-    { name: "WR2", teams: 1, position: "WR", myProjPts: 5 }, // depth
-    { name: "Out", teams: 7, position: "RB", myProjPts: 0 }, // OUT -> unrated
+    { name: "A", dynasty: "Replacement", season: "neutral" },
+    { name: "B", dynasty: "Future Legend", season: "leagueWinners" },
+    { name: "C", dynasty: "locked", season: "locked" },
+    { name: "D", dynasty: null, season: null },
   ];
-  const t = tabOf(await computePortfolioSummary(rows), "production");
-  assert.equal(t.rated, 3);
-  assert.equal(t.buckets.find((b) => b.key === "elite").slots, 1);
-  assert.equal(t.buckets.find((b) => b.key === "strong").slots, 1);
-  assert.equal(t.buckets.find((b) => b.key === "depth").slots, 1);
+  const r = await computePortfolioSummary(rows);
+  const d = tabOf(r, "dynasty");
+  assert.deepEqual(d.buckets.map((b) => b.key), ["dyn:Future Legend", "dyn:Replacement", "locked"]);
+  assert.equal(d.rated, 2);
+  assert.equal(d.locked, 1);
+  assert.equal(d.total, 4);
+  const s = tabOf(r, "season");
+  assert.deepEqual(s.buckets.map((b) => b.key), ["season:leagueWinners", "season:neutral", "locked"]);
 });
 
 test("registerInsight: rejects an invalid scope so a typo fails loudly, not silently", () => {

@@ -1,3 +1,7 @@
+import { GROUP_NAMES } from "../dynastyBoard.js";
+import { LEVEL_FAMILY, SEASON_LABELS } from "../seasonLabels.js";
+import { BADGE_FILTERS } from "../../app/tools/badgeFilters.js";
+
 // Distilled, cacheable facts about a user's cross-league portfolio --
 // NOT a replacement for lib/portfolio.js's buildPortfolio()/
 // aggregateGames(), which stay exactly as they are: pure, synchronous,
@@ -19,8 +23,7 @@
 // scale, not a backtested threshold (same "product judgment, not
 // validated" honesty the model's own README uses for similar calls).
 //
-// `tabs` adds four more slot-weighted views (age, position, production,
-// badges) -- see buildTabs. Age comes from Sleeper's player dictionary
+// `tabs`: Age, Position, Dynasty, Season, Weekly -- see buildTabs. Age comes from Sleeper's player dictionary
 // (attached to rows by the caller), not from model/player_meta.R.
 
 const PROFILE_BUCKETS = [
@@ -53,114 +56,87 @@ function toPercents(counts) {
   return pcts;
 }
 
-// Extra Portfolio Pulse tabs. Every tab counts each DISTINCT player once (a
-// snapshot of who is in your portfolio, not how heavily you own them) and
-// reports how many players it could actually classify (`rated` of `total`) -- players missing the
-// needed field are left out rather than guessed. Cutoffs are product
-// judgment, not backtested.
-//   age        -> row.age (Sleeper player dictionary)
-//   position   -> row.position
-//   badges     -> row.badges: achievement keys the player carries (Established /
-//                 Building are the confidence badges and are excluded by the
-//                 caller); counted once per player, shown as counts not shares
-//   production -> row.myProjPts (our model's weekly projection) vs
-//                 position-specific cutoffs; a 0 projection means OUT and is
-//                 unrated rather than "depth"
+// Portfolio Pulse tabs (founder, Dec 1 2026: Age, Position, then one tab per board -- Dynasty, Season, Weekly). Every tab counts each
+// DISTINCT player once (who is in your portfolio, not how heavily you own them) and reports how many it could classify (`rated` of
+// `total`); a player a board doesn't list is left out rather than guessed. The three board tabs only classify players THIS ACCOUNT can see
+// on that board: the rest are one LOCKED bucket, so the bar never says more than the tool would (the caller marks each row, see
+// app/my-team/page.js):
+//   age      -> row.age (Sleeper player dictionary)
+//   position -> row.position
+//   dynasty  -> row.dynasty: his group on the Dynasty Board (Superflex / Contender), or "locked"
+//   season   -> row.season: his Season Simulations level label (League Winner ... Tank Commander), or "locked"
+//   weekly   -> row.weekly: the Weekly Projection Rankings badges he carries (BADGE_FILTERS ids, Established / Building left out),
+//               or "locked"; one player can add to several badges, so this tab is shown as counts
+
 const AGE_BANDS = [
   { key: "rising", label: "Rising (\u226423)", test: (a) => a <= 23 },
   { key: "prime", label: "Prime (24\u201327)", test: (a) => a >= 24 && a <= 27 },
   { key: "veteran", label: "Veteran (28\u201330)", test: (a) => a >= 28 && a <= 30 },
   { key: "aging", label: "Aging (31+)", test: (a) => a >= 31 },
 ];
-// Achievement badges the Badges tab counts, in display order (Super Hero,
-// Buy Low / Sell High, Risky Icarus / Steady Eddy, then On Fire, On Thin Ice, Con Artist, Honorable; keys match app/tools/
-// achievements.js getAchievements; the confidence badge -- Established /
-// Building -- is deliberately not counted).
-const BADGES = [
-  { key: "hero", label: "Super Hero" },
-  { key: "buyLow", label: "Buy Low" },
-  { key: "sellHigh", label: "Sell High" },
-  { key: "volatile", label: "Risky Icarus" },
-  { key: "locked", label: "Steady Eddy" },
-  { key: "onFire", label: "On Fire" },
-  { key: "onIce", label: "On Thin Ice" },
-  { key: "conArtist", label: "Con Artist" },
-  { key: "honorable", label: "Honorable" },
-];
 const POSITIONS = ["QB", "RB", "WR", "TE"];
-const PRODUCTION_TIERS = [
-  { key: "elite", label: "Elite" },
-  { key: "strong", label: "Strong" },
-  { key: "mid", label: "Mid" },
-  { key: "depth", label: "Depth" },
-];
-// [elite, strong, mid] weekly-projection floors per position; below mid = depth.
-const PRODUCTION_CUTS = { QB: [20, 15, 10], RB: [16, 11, 7], WR: [16, 11, 7], TE: [12, 8, 5] };
+const LOCKED = { key: "locked", label: "LOCKED" };
+const DYNASTY_GROUPS = [...GROUP_NAMES.above, GROUP_NAMES.replacement, ...GROUP_NAMES.below].map((name) => ({ key: `dyn:${name}`, label: name }));
+const SEASON_LEVELS = LEVEL_FAMILY.map((k) => ({ key: `season:${k}`, label: SEASON_LABELS[k].name }));
+export const WEEKLY_BADGES = BADGE_FILTERS.filter((b) => b.id !== "established" && b.id !== "building");
+const WEEKLY = WEEKLY_BADGES.map((b) => ({ key: `badge:${b.id}`, label: b.label }));
 
-function tab(key, label, title, buckets, counts, rated, total) {
-  const pcts = toPercents(counts);
+// A tab whose buckets are the ones that occur (in their display order), with LOCKED last.
+// Age / Position keep every bucket (a 0% band still reads); the board tabs list only what occurs.
+function tab(key, label, title, buckets, counts, total, extra = {}, keepAll = false) {
+  const all = buckets.map((b, i) => ({ ...b, slots: counts[i] }));
+  const shown = keepAll && all.some((b) => b.slots > 0) ? all : all.filter((b) => b.slots > 0);
+  const pcts = toPercents(shown.map((b) => b.slots));
+  const rated = shown.filter((b) => b.key !== "locked").reduce((s, b) => s + b.slots, 0);
+  const locked = shown.find((b) => b.key === "locked")?.slots || 0;
   return {
-    key,
-    label,
-    title,
-    rated,
-    total,
-    buckets: rated > 0 ? buckets.map((b, i) => ({ key: b.key, label: b.label, pct: pcts[i], slots: counts[i] })) : null,
-  };
-}
-
-// Badge count: raw counts per badge (a player on 3 teams adds 3), only badges
-// that appear; bar widths are each badge's share of all badges earned.
-function badgeTab(counts) {
-  const earned = BADGES.map((b, i) => ({ ...b, slots: counts[i] })).filter((b) => b.slots > 0);
-  const totalBadges = earned.reduce((s, b) => s + b.slots, 0);
-  const pcts = toPercents(earned.map((b) => b.slots));
-  return {
-    key: "badges",
-    label: "Badges",
-    title: "Badge count",
-    unit: "badges",
-    rated: totalBadges,
-    total: null,
-    buckets: earned.map((b, i) => ({ key: b.key, label: b.label, pct: pcts[i], slots: b.slots })),
+    key, label, title, total, rated, locked, ...extra,
+    buckets: shown.length ? shown.map((b, i) => ({ key: b.key, label: b.label, pct: pcts[i], slots: b.slots })) : null,
   };
 }
 
 function buildTabs(list) {
   const total = list.length;
-
-  const ageCounts = AGE_BANDS.map(() => 0);
-  const posCounts = POSITIONS.map(() => 0);
-  const prodCounts = PRODUCTION_TIERS.map(() => 0);
-  const badgeCounts = BADGES.map(() => 0);
+  const age = AGE_BANDS.map(() => 0);
+  const pos = POSITIONS.map(() => 0);
+  const dyn = [...DYNASTY_GROUPS, LOCKED].map(() => 0);
+  const season = [...SEASON_LEVELS, LOCKED].map(() => 0);
+  const weekly = [...WEEKLY, LOCKED].map(() => 0);
+  let weeklyPlayers = 0;
 
   for (const r of list) {
-    const n = 1; // each player counts once, however many of your teams roster him
     if (typeof r.age === "number" && r.age > 0) {
       const i = AGE_BANDS.findIndex((b) => b.test(r.age));
-      if (i >= 0) ageCounts[i] += n;
+      if (i >= 0) age[i] += 1;
     }
     const pi = POSITIONS.indexOf(r.position);
-    if (pi >= 0) posCounts[pi] += n;
+    if (pi >= 0) pos[pi] += 1;
 
-    for (const k of r.badges || []) {
-      const bi = BADGES.findIndex((b) => b.key === k);
-      if (bi >= 0) badgeCounts[bi] += n;
+    if (r.dynasty === "locked") dyn[DYNASTY_GROUPS.length] += 1;
+    else if (r.dynasty) {
+      const i = DYNASTY_GROUPS.findIndex((g) => g.label === r.dynasty);
+      if (i >= 0) dyn[i] += 1;
     }
-
-    const cuts = PRODUCTION_CUTS[r.position];
-    if (cuts && typeof r.myProjPts === "number" && r.myProjPts > 0) {
-      const tier = r.myProjPts >= cuts[0] ? 0 : r.myProjPts >= cuts[1] ? 1 : r.myProjPts >= cuts[2] ? 2 : 3;
-      prodCounts[tier] += n;
+    if (r.season === "locked") season[SEASON_LEVELS.length] += 1;
+    else if (r.season) {
+      const i = LEVEL_FAMILY.indexOf(r.season);
+      if (i >= 0) season[i] += 1;
+    }
+    if (r.weekly === "locked") weekly[WEEKLY.length] += 1;
+    else if (Array.isArray(r.weekly)) {
+      if (r.weekly.length) weeklyPlayers += 1;
+      for (const id of r.weekly) {
+        const i = WEEKLY_BADGES.findIndex((b) => b.id === id);
+        if (i >= 0) weekly[i] += 1;
+      }
     }
   }
-  const sum = (a) => a.reduce((s, v) => s + v, 0);
-
   return [
-    tab("age", "Age", "Age profile", AGE_BANDS, ageCounts, sum(ageCounts), total),
-    tab("position", "Position", "Position mix", POSITIONS.map((p) => ({ key: p.toLowerCase(), label: p })), posCounts, sum(posCounts), total),
-    tab("production", "Production", "Production tier", PRODUCTION_TIERS, prodCounts, sum(prodCounts), total),
-    badgeTab(badgeCounts),
+    tab("age", "Age", "Age profile", AGE_BANDS, age, total, {}, true),
+    tab("position", "Position", "Position mix", POSITIONS.map((p) => ({ key: p.toLowerCase(), label: p })), pos, total, {}, true),
+    tab("dynasty", "Dynasty", "Dynasty Board group (Superflex, Contender)", [...DYNASTY_GROUPS, LOCKED], dyn, total),
+    tab("season", "Season", "Season Simulations outlook", [...SEASON_LEVELS, LOCKED], season, total),
+    tab("weekly", "Weekly", "Weekly Projection Rankings badges", [...WEEKLY, LOCKED], weekly, total, { unit: "badges", players: weeklyPlayers }),
   ];
 }
 

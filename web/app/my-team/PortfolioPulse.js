@@ -2,22 +2,29 @@
 
 import { useState } from "react";
 
-// Segment colors by bucket key -- all existing theme tokens, so they flip
-// correctly in light mode.
+// Segment colors by bucket key -- theme tokens, so they flip in light mode. Board tabs: good = blue, bad = red, middle = steel, stepped
+// down from the best bucket; a badge uses its own badge colour; LOCKED is a grey hatch.
+const up = (n) => `color-mix(in srgb, var(--up) ${n}%, var(--void-panel-2))`;
+const down = (n) => `color-mix(in srgb, var(--down) ${n}%, var(--void-panel-2))`;
 const COLOR = {
   rising: "var(--neon-blue)", prime: "var(--up)", veteran: "var(--horizon-gold)", aging: "var(--down)",
   qb: "var(--pos-qb)", rb: "var(--pos-rb)", wr: "var(--pos-wr)", te: "var(--pos-te)",
-  elite: "var(--horizon-gold)", strong: "var(--up)", mid: "var(--neon-blue)", depth: "var(--star-dim)",
-  // Badge keys use the SAME colors as the badge dots/medallions elsewhere on the
-  // site (globals.css .player-achv-dot.*), so a color means one badge everywhere.
-  onFire: "var(--fire)", onIce: "var(--frost)", volatile: "var(--icarus)", locked: "var(--eddy)",
-  buyLow: "var(--sprout)", sellHigh: "var(--peak)", hero: "var(--horizon)", honorable: "var(--scholar)", conArtist: "var(--menace)",
+  "dyn:Future Legend": up(100), "dyn:Generational": up(88), "dyn:Hall of Famer": up(76), "dyn:The Franchise": up(64),
+  "dyn:Cornerstone": up(52), "dyn:Core": up(40), "dyn:Replacement": "var(--star-dim)",
+  "dyn:Depth": down(45), "dyn:Fringe": down(62), "dyn:Taxi Squad": down(80), "dyn:Waiver Wire": down(100),
+  "season:leagueWinners": up(100), "season:breakout": up(60), "season:neutral": "var(--star-dim)", "season:collapse": down(60), "season:tankCommander": down(100),
+  "badge:rookie": "var(--rookie)", "badge:onFire": "var(--fire)", "badge:onIce": "var(--frost)", "badge:volatile": "var(--icarus)",
+  "badge:locked": "var(--eddy)", "badge:solidFloor": "var(--boulder)", "badge:highCeiling": "var(--cloud)", "badge:buyLow": "var(--sprout)",
+  "badge:sellHigh": "var(--peak)", "badge:smash": "var(--smash)", "badge:tough": "var(--tough)", "badge:hero": "var(--horizon)",
+  "badge:eliteRole": "var(--elite-role)", "badge:elitePlayer": "var(--elite-player)", "badge:plusValue": "var(--plus-value)",
+  "badge:minusValue": "var(--minus-value)", "badge:honorable": "var(--scholar)", "badge:conArtist": "var(--menace)",
+  locked: "repeating-linear-gradient(45deg, rgba(var(--star-dot-rgb), .45) 0 2px, transparent 2px 5px)",
 };
 
 // Tabbed Portfolio Pulse: one stacked bar per lens, each distinct player counted once. Tabs come
 // from the portfolio_summary insight (lib/insights/portfolioSummary.js).
 export default function PortfolioPulse({ summary }) {
-  const tabs = (summary.tabs || []).filter((t) => t.buckets);
+  const tabs = (summary.tabs || []).filter((t) => t.buckets); // a board none of your players are on is left out
   const [active, setActive] = useState(tabs[0]?.key);
   const tab = tabs.find((t) => t.key === active) || tabs[0];
   if (!tab) return null;
@@ -29,10 +36,9 @@ export default function PortfolioPulse({ summary }) {
         <span className="portfolio-pulse-sub">
           {tab.title}
           {tab.unit === "badges"
-            ? ` · ${tab.rated} earned across your players`
-            : tab.total
-              ? ` · ${tab.rated} of ${tab.total} players`
-              : ` · ${summary.totalPlayers} players`}
+            ? ` · ${tab.rated} ${tab.rated === 1 ? "badge" : "badges"} across ${tab.players} players`
+            : ` · ${tab.rated} of ${tab.total} players`}
+          {tab.locked > 0 && ` · ${tab.locked} locked`}
         </span>
         <div className="board-toggle po-pulse-tabs" role="tablist">
           {tabs.map((t) => (
@@ -49,10 +55,6 @@ export default function PortfolioPulse({ summary }) {
           ))}
         </div>
       </div>
-      {tab.buckets.length === 0 ? (
-        <p className="portfolio-pulse-sub">No badges on your roster right now.</p>
-      ) : (
-      <>
       <div className="portfolio-pulse-bar">
         {tab.buckets.map((b) => (
           <div
@@ -66,12 +68,10 @@ export default function PortfolioPulse({ summary }) {
         {tab.buckets.map((b) => (
           <span key={b.key} className="portfolio-pulse-legend-item">
             <span className="portfolio-pulse-swatch" style={{ background: COLOR[b.key] }} />
-            {b.label} <strong>{tab.unit === "badges" ? b.slots : `${b.pct}%`}</strong>
+            {b.label} <strong>{tab.unit === "badges" || b.key === "locked" ? b.slots : `${b.pct}%`}</strong>
           </span>
         ))}
       </div>
-      </>
-      )}
     </div>
   );
 }

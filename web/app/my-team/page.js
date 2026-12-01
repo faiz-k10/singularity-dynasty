@@ -13,6 +13,8 @@ import { loadInsight, loadTeamInsightForAll, getInsight } from "@/lib/insights";
 import PortfolioOverview from "./PortfolioOverview";
 import MyTeamClient from "./MyTeamClient";
 import { loadFeedInputs, buildTeamsFeed } from "@/lib/myFeedData";
+import { loadPulseBoards } from "@/lib/pulseBoards";
+import { WEEKLY_BADGES } from "@/lib/insights/portfolioSummary";
 
 export const metadata = {
   title: "My Team — Dynasty Singularity",
@@ -101,21 +103,19 @@ export default async function MyTeamPage({ searchParams }) {
   if (user && many) {
     const { rows } = buildPortfolio(savedTeams, {}, playerSims, {});
 
-    // Achievement badge keys per player (player-level, so the same in every
-    // league); Established / Building (key "confidence") are excluded.
-    const badgesByPlayer = {};
+    // Each player's saved achievements (player-level, so the same in every league), for the Weekly tab.
+    const achvByPlayer = {};
     for (const t of savedTeams) {
-      for (const p of t.players || []) {
-        if (p.player_id && !badgesByPlayer[p.player_id]) {
-          badgesByPlayer[p.player_id] = (p.achievements || []).map((a) => a.key).filter((k) => k !== "confidence");
-        }
-      }
+      for (const p of t.players || []) if (p.player_id && !achvByPlayer[p.player_id]) achvByPlayer[p.player_id] = p.achievements || [];
     }
-    // Extra per-player fields the Pulse tabs need: age (Sleeper's player dictionary).
+    // The board tabs only describe players this account can see on that board (lib/pulseBoards.js); the rest read LOCKED.
+    const boards = await loadPulseBoards(tier);
     const pulseRows = rows.map((r) => ({
       ...r,
-      badges: badgesByPlayer[r.player_id] || [],
       age: typeof dict[r.player_id]?.age === "number" ? dict[r.player_id].age : null,
+      dynasty: boards.dynasty(r.name),
+      season: boards.season(r.name),
+      weekly: boards.weekly(r.name, achvByPlayer[r.player_id], WEEKLY_BADGES),
     }));
 
     // Computed from the page's own data and shown; NOT written to the database on every page view any more (nothing reads
