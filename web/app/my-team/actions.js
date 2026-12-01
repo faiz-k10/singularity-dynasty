@@ -970,7 +970,8 @@ export async function setBuyIn(teamId, buyIn) {
     return { error: error.message };
   }
 
-  revalidatePath("/my-team");
+  // No revalidatePath here: the page already shows the new amount (MyTeamClient keeps buyIns), and re-rendering /my-team re-read every
+  // saved league, the player directory and the scoreboard -- typing a buy-in felt like a full page reload (founder, Dec 1 2026).
   return { success: true, buyIn: n };
 }
 
