@@ -1065,8 +1065,8 @@ function BuyInField({ teamId, value, disabled, onSave }) {
 // The welcome for an account with no saved leagues: where you are in three steps (find your leagues, save them, then the
 // Game Board takes over). The step the visitor is on is marked for screen readers too (aria-current).
 const ONBOARDING = [
-  ["Find Your Leagues", "Enter your Sleeper username below. We only read your public leagues; nothing is changed in Sleeper."],
-  ["Save Your Teams", "Save the leagues you want us to watch. Your plan sets how many."],
+  ["Find Your Leagues", "Enter your Sleeper username below."],
+  ["Save Your Teams", "Save the leagues you want us to watch."],
   ["Track Your Week", "Your matchups, win chances, lineup alerts and what changed for your players, all on one board."],
 ];
 function Onboarding({ step, signedIn, welcome }) {
