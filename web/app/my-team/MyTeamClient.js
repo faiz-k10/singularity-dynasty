@@ -106,6 +106,7 @@ const ROSTER_COLUMN_TYPES = {
   name: "string",
   position: "string",
   team: "string",
+  age: "number",
   myProjPts: "number",
   livePts: "number",
 };
@@ -139,7 +140,10 @@ function Th({ label, sortKeyName, sortKey, sortDir, onSort, className }) {
 // view it wasn't set on.
 // playerPoints (Sleeper's points so far this week, by player id, this league's scoring) + gameStates (lib/gameStatus.js)
 // drive the Points column: "—" until the player's game kicks off, then live (pulsing dot) and final.
-function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = null }) {
+// A league's roster, laid out like the Exposure table (founder, Dec 1 2026): every column reads from the left, the player's photo beside
+// his name, the team logo at the table's size, his age. `playerBios` (the player directory, by Sleeper id) supplies photo and age;
+// `actions` sit at the right of the Starting Lineup / Full Roster switch (the league row's buy-in and Remove).
+function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = null, playerBios = null, actions = null }) {
   const showLive = Boolean(playerPoints && gameStates && Object.keys(gameStates).length);
   const players = useMemo(
     () =>
@@ -152,11 +156,16 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
     [rawPlayers, playerPoints, gameStates, showLive]
   );
   const hasStarters = players.some((p) => p.isStarter);
+  // age as a field so the Age column sorts
+  const withAge = useMemo(
+    () => (playerBios ? players.map((p) => ({ ...p, age: typeof playerBios[p.player_id]?.age === "number" ? playerBios[p.player_id].age : null })) : players),
+    [players, playerBios]
+  );
   const [view, setView] = useState(hasStarters ? "starters" : "full");
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
 
-  const base = view === "starters" ? players.filter((p) => p.isStarter) : players;
+  const base = view === "starters" ? withAge.filter((p) => p.isStarter) : withAge;
 
   let rows;
   if (sortKey) {
@@ -184,8 +193,10 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
 
   const thProps = { sortKey, sortDir, onSort: handleSort };
 
+  const bioOf = (p) => playerBios?.[p.player_id] || null;
   return (
-    <div>
+    <div className="roster-block">
+      <div className="roster-head">
       {hasStarters && (
         <div className="board-toggle my-team-view-toggle">
           <button
@@ -204,14 +215,17 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
           </button>
         </div>
       )}
+      {actions && <div className="roster-actions">{actions}</div>}
+      </div>
       <div className="rankings-table-wrap roster-table-wrap">
-        <table className="rankings-table roster-table">
+        <table className="rankings-table roster-table exp-table">
           <thead>
             <tr>
               {view === "starters" && <Th label="Slot" sortKeyName="slot" {...thProps} />}
               <Th label="Player" sortKeyName="name" className="align-left" {...thProps} />
               <Th label="Pos" sortKeyName="position" {...thProps} />
               <Th label="Team" sortKeyName="team" {...thProps} />
+              <Th label="Age" sortKeyName="age" {...thProps} />
               {showLive && <Th label="Points" sortKeyName="livePts" {...thProps} />}
               <Th label="Singularity Proj" sortKeyName="myProjPts" {...thProps} />
             </tr>
@@ -229,10 +243,14 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
                 >
                   {view === "starters" && <td><SlotBadge slot={p.slot} /></td>}
                   <td className="player-cell align-left">
-                    {p.name} <AchievementDots achievements={p.achievements || []} />
+                    <span className="exp-player">
+                      {bioOf(p)?.headshot ? <img className="exp-photo" src={bioOf(p).headshot} alt="" loading="lazy" /> : <span className="exp-photo" aria-hidden="true" />}
+                      {p.name} <AchievementDots achievements={p.achievements || []} />
+                    </span>
                   </td>
                   <td><PositionBadge position={p.position} /></td>
-                  <td><TeamBadge team={p.team} /></td>
+                  <td className="exp-team"><TeamBadge team={p.team} /></td>
+                  <td className="mono">{typeof bioOf(p)?.age === "number" ? bioOf(p).age : "—"}</td>
                   {showLive && (
                     <td
                       className={`mono live-pts-cell${p.liveState === "in" ? " is-live" : ""}${
@@ -1077,7 +1095,7 @@ function LeagueManager({ savedTeams, buyIns, savingId, deletingId, onBuyIn, onRe
 }
 
 // One league's full roster, picked from a list (no dropdown rows): the roster table the league rows used to open.
-function RosterPicker({ savedTeams, gameStates }) {
+function RosterPicker({ savedTeams, gameStates, playerBios }) {
   const [id, setId] = useState(savedTeams[0]?.id ?? null);
   const team = savedTeams.find((t) => t.id === id) || savedTeams[0];
   if (!team) return null;
@@ -1088,7 +1106,7 @@ function RosterPicker({ savedTeams, gameStates }) {
           <option key={t.id} value={t.id}>{t.league_name || t.team_name}</option>
         ))}
       </select>
-      <RosterTable players={team.players || []} playerPoints={team.settings?.playerPoints} gameStates={gameStates} />
+      <RosterTable players={team.players || []} playerPoints={team.settings?.playerPoints} gameStates={gameStates} playerBios={playerBios} />
     </div>
   );
 }
@@ -1582,7 +1600,27 @@ export default function MyTeamClient({
             savedTeams={savedTeams}
             renderExpanded={(t) => (
               <div className="league-dash-detail">
-                <RosterTable players={t.players || []} playerPoints={t.settings?.playerPoints} gameStates={gameStates} />
+                <RosterTable
+                  players={t.players || []}
+                  playerPoints={t.settings?.playerPoints}
+                  gameStates={gameStates}
+                  playerBios={playerBios}
+                  actions={
+                    <>
+                      <BuyInField teamId={t.id} value={buyIns[t.id] ?? t.buy_in ?? null} disabled={buyInSavingId === t.id} onSave={handleSetBuyIn} />
+                      <button
+                        type="button"
+                        className="my-team-remove"
+                        disabled={deletingId === t.id}
+                        onClick={() => {
+                          if (window.confirm(`Remove ${t.league_name || t.team_name} from your saved leagues?`)) handleDelete(t.id);
+                        }}
+                      >
+                        {deletingId === t.id ? "Removing…" : "Remove"}
+                      </button>
+                    </>
+                  }
+                />
               </div>
             )}
             injuriesByTeam={liveNews?.byTeam}
@@ -1851,7 +1889,7 @@ export default function MyTeamClient({
             ),
           }}
         />
-        <StaticPanel panel={{ id: "roster", title: "Roster", node: <RosterPicker savedTeams={savedTeams} gameStates={gameStates} /> }} />
+        <StaticPanel panel={{ id: "roster", title: "Roster", node: <RosterPicker savedTeams={savedTeams} gameStates={gameStates} playerBios={playerBios} /> }} />
       </>
     ) : (
       <>

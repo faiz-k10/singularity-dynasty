@@ -3288,9 +3288,8 @@ tr.stat-row-selected td{background:var(--void-panel);}
 }
 /* My Team roster table hugs its content: no column stretches to fill the card, so there are no wide empty gaps
    between columns (the wrap shrinks with it, centred under the Starting Lineup / Full Roster toggle). */
-.rankings-table-wrap.roster-table-wrap{width:fit-content; max-width:calc(100% - 32px); margin-left:auto; margin-right:auto; container-type:normal;} /* a size container ignores its contents when sizing, so with fit-content it collapsed to 0px and the roster vanished (Dec 1 2026) */
-.rankings-table.roster-table{width:auto; min-width:0;}
-.board-panel-body .rankings-table-wrap.roster-table-wrap{margin-left:auto; margin-right:auto;} /* stays centred inside a panel, where tables lose their margins */
+.rankings-table-wrap.roster-table-wrap{width:100%; container-type:normal;} /* a size container ignores its contents when sizing, so with fit-content it collapsed to 0px and the roster vanished (Dec 1 2026) */
+.rankings-table.roster-table{width:100%; min-width:0;}
 .rankings-table.roster-table th, .rankings-table.roster-table td{padding-left:14px; padding-right:14px;}
 .rankings-table.roster-table td.player-cell{padding-right:28px;}
 /* My Team lineup's live Points column: gold once a player has matched his projection; the pulsing dot only while his
@@ -3869,6 +3868,11 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .league-dash-chev.open{transform:rotate(90deg); color:var(--horizon-gold);}
 .league-dash-row:hover .league-dash-chev{color:var(--star);}
 .roster-picker{display:flex; flex-direction:column; gap:12px; align-items:flex-start;}
+/* the roster's head row: Starting Lineup / Full Roster on the left, the league's buy-in and Remove on the right (Dec 1 2026) */
+.roster-block{display:flex; flex-direction:column; gap:12px;}
+.roster-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+.roster-head .my-team-view-toggle{margin:0;}
+.roster-actions{display:flex; align-items:center; gap:10px; margin-left:auto;}
 .roster-picker > .rankings-table-wrap, .roster-picker > table{width:100%;}
 /* Exposure table: the player's photo beside his name, and the leagues he is on -- three lines tall, the rest scroll; a filled dot = starting */
 /* every column reads from the left, headings and cells alike (founder, Dec 1 2026) */
