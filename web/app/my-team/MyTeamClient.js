@@ -258,7 +258,13 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
                   {showLive && (
                     <td
                       className={`mono live-pts-cell${p.liveState === "in" ? " is-live" : ""}${
-                        p.livePts != null && p.myProjPts != null && p.livePts >= p.myProjPts ? " beat" : ""
+                        // the matchup curves' rule (founder, Dec 1 2026; it used to turn blue past the median): blue at or over his
+                        // ceiling, red at or under his floor once his game is over, plain anywhere in his range
+                        p.livePts != null && p.myCeiling != null && p.livePts >= p.myCeiling
+                          ? " beat"
+                          : p.livePts != null && p.myFloor != null && p.liveState === "post" && p.livePts <= p.myFloor
+                            ? " cold"
+                            : ""
                       }`}
                     >
                       {p.liveState === "in" && <span className="matchup-score-live-dot" aria-hidden="true" />}
