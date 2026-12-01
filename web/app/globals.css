@@ -3945,7 +3945,8 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
    Direct children only, so the roster table that opens inside a row keeps its own alignment. */
 .rankings-table.league-dash-table > thead > tr > th, .rankings-table.league-dash-table > tbody > tr > td{text-align:center;}
 .rankings-table.league-dash-table > tbody > tr.league-dash-row > td:first-child{text-align:left;} /* the League heading is centred too; the names stay left */
-.league-dash-table .league-dash-alerts{align-items:center;}
+/* the alerts read from the left so the dots line up (founder, Dec 1 2026); the heading stays centred */
+.rankings-table.league-dash-table > tbody > tr > td.league-dash-alerts-cell{text-align:left;}
 .league-dash-more{font-family:var(--font-mono), monospace; font-size:11.5px; color:var(--star-dim); padding-left:16px;}
 /* one row height for every league (the dial is the tallest piece), names and numbers centred on it */
 .league-dash-row > td{height:84px;}

@@ -281,7 +281,7 @@ export default function LeagueDashboard({ savedTeams, renderExpanded, injuriesBy
                     <span className="league-dash-muted">—</span>
                   )}
                 </td>
-                <td className="align-left">
+                <td className="align-left league-dash-alerts-cell">
                   {r.outStarters.length > 0 ? (
                     <div className="league-dash-alerts">
                       {/* two at most, so every row keeps one height; the rest are counted (all of them are in the league's Lineup Alerts tab) */}
