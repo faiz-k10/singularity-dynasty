@@ -3871,6 +3871,9 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .roster-picker{display:flex; flex-direction:column; gap:12px; align-items:flex-start;}
 .roster-picker > .rankings-table-wrap, .roster-picker > table{width:100%;}
 /* Exposure table: the player's photo beside his name, and the leagues he is on -- three lines tall, the rest scroll; a filled dot = starting */
+/* every column reads from the left, headings and cells alike (founder, Dec 1 2026) */
+.rankings-table.exp-table th, .rankings-table.exp-table td{text-align:left;}
+.rankings-table.exp-table .th-sort-btn{justify-content:flex-start; text-align:left;}
 .exp-player{display:inline-flex; align-items:center; gap:10px;}
 /* the team logo fills its cell's height (the Leagues list makes rows ~60px; founder, Dec 1 2026) */
 .exp-team .team-logo img, .portfolio-group-name .team-logo img{width:40px; height:40px;} /* table cells and the Team grouping's headers share one logo size */

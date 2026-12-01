@@ -781,7 +781,7 @@ function groupExposureRows(rows, groupBy, teamCount) {
 // grouped <details> render the exact same columns/sort headers.
 function ExposureTable({ rows, teamCount, anyBuyIn, thProps }) {
   return (
-    <table className="rankings-table">
+    <table className="rankings-table exp-table">
       <thead>
         <tr>
           <Th label="Player" sortKeyName="name" className="align-left" {...thProps} />
