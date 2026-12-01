@@ -1084,7 +1084,7 @@ function LeagueManager({ savedTeams, buyIns, savingId, deletingId, onBuyIn, onRe
                   if (window.confirm(`Remove ${t.league_name || t.team_name} from your saved leagues?`)) onRemove(t.id);
                 }}
               >
-                {deletingId === t.id ? "Removing…" : "Remove"}
+                {deletingId === t.id ? "Removing…" : "Remove League"}
               </button>
             </td>
           </tr>
@@ -1616,7 +1616,7 @@ export default function MyTeamClient({
                           if (window.confirm(`Remove ${t.league_name || t.team_name} from your saved leagues?`)) handleDelete(t.id);
                         }}
                       >
-                        {deletingId === t.id ? "Removing…" : "Remove"}
+                        {deletingId === t.id ? "Removing…" : "Remove League"}
                       </button>
                     </>
                   }
