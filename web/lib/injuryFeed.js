@@ -49,7 +49,8 @@ async function readFeed() {
           status: i.status || "Active",
           severity: SEVERITY[i.status] ?? 0,
           detail: i.details?.type || null,
-          comment: i.shortComment || null, // longComment deliberately dropped (size)
+          // longComment deliberately dropped (size). ESPN sometimes sends a bare lowercase word ("out", Brock Bowers Dec 2026): first letter capitalised
+          comment: i.shortComment ? i.shortComment.trim().replace(/^./, (c) => c.toUpperCase()) || null : null,
           date: i.date || null,
         });
       }
