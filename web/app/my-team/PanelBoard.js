@@ -151,11 +151,11 @@ export default function PanelBoard({ panels, headerExtra }) {
         <span className="board-dock-spacer" />
         {headerExtra}
         <div className="board-orient" role="group" aria-label="Panel arrangement">
-          <button type="button" aria-pressed={orientation === "side"} onClick={() => setOrientation("side")}>
-            <span className="board-orient-icon board-orient-side" aria-hidden="true" /> Side by side
+          <button type="button" aria-pressed={orientation === "side"} aria-label="Side by side" onClick={() => setOrientation("side")}>
+            <span className="board-orient-icon board-orient-side" aria-hidden="true" />
           </button>
-          <button type="button" aria-pressed={orientation === "stack"} onClick={() => setOrientation("stack")}>
-            <span className="board-orient-icon board-orient-stack" aria-hidden="true" /> Stacked
+          <button type="button" aria-pressed={orientation === "stack"} aria-label="Stacked" onClick={() => setOrientation("stack")}>
+            <span className="board-orient-icon board-orient-stack" aria-hidden="true" />
           </button>
         </div>
         <button type="button" className="board-reset" onClick={reset}>Reset layout</button>
