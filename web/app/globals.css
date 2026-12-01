@@ -3875,7 +3875,9 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 /* the roster table centres its headings and values (founder, Dec 1 2026), unlike the left-aligned Exposure table */
 .rankings-table.roster-table.exp-table th, .rankings-table.roster-table.exp-table td{text-align:center;}
 .rankings-table.roster-table.exp-table .th-sort-btn{justify-content:center;}
-.roster-table .exp-player{justify-content:center;}
+/* except the Player column, which reads from the left so the photos line up (founder, Dec 1 2026) */
+.rankings-table.roster-table.exp-table td.player-cell, .rankings-table.roster-table.exp-table th.align-left{text-align:left;}
+.rankings-table.roster-table.exp-table th.align-left .th-sort-btn{justify-content:flex-start;}
 .roster-table .roster-floor{color:var(--down);} .roster-table .roster-ceiling{color:var(--up);} /* floor red, ceiling blue, like every range on the site */
 .roster-table .exp-team .team-logo img{width:30px; height:30px;}
 /* the roster's head row: Starting Lineup / Full Roster on the left, the league's buy-in and Remove on the right (Dec 1 2026) */
