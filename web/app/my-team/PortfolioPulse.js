@@ -60,6 +60,8 @@ export default function PortfolioPulse({ summary }) {
           <div
             key={b.key}
             className="portfolio-pulse-seg"
+            // hover shows the real count (founder, Dec 1 2026); app/Tooltip.js draws it in the site style
+            title={`${b.label}: ${b.slots} ${b.slots === 1 ? "player" : "players"}`}
             style={{ width: `${b.pct}%`, background: COLOR[b.key] }}
           />
         ))}
