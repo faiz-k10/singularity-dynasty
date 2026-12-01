@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const STORE_KEY = "myteam.board.v1";
+// One layout the member saved on purpose (Save layout); Reset layout returns to it (to the default when none is saved). Kept in this browser.
+const SAVED_KEY = "myteam.board.saved";
 
 // How many columns the expanded panels share. Side-by-side (default): 1 panel
 // fills the board, 2-4 split it into two columns, 5-6 into three. Stacked
@@ -127,10 +129,23 @@ export default function PanelBoard({ panels, headerExtra }) {
     onDrop: (e) => { e.preventDefault(); drop(id); },
   });
 
+  const [savedNote, setSavedNote] = useState(false);
+  function save() {
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ order, open, orientation }));
+      setSavedNote(true);
+      setTimeout(() => setSavedNote(false), 1600);
+    } catch {}
+  }
   function reset() {
-    setOrder(ids);
-    setOrientation("side");
-    setOpen(Object.fromEntries(panels.map((p) => [p.id, p.defaultOpen !== false])));
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(SAVED_KEY) || "null");
+    } catch {}
+    setFocusId(null);
+    setOrder(saved?.order || ids);
+    setOrientation(saved?.orientation === "stack" ? "stack" : "side");
+    setOpen({ ...Object.fromEntries(panels.map((p) => [p.id, p.defaultOpen !== false])), ...(saved?.open || {}) });
   }
 
   return (
@@ -149,7 +164,9 @@ export default function PanelBoard({ panels, headerExtra }) {
           </button>
         ))}
         <span className="board-dock-spacer" />
-        {headerExtra}
+        {/* save / reset, then the arrangement switch, then full screen (founder, Dec 1 2026: reversed) */}
+        <button type="button" className="board-reset" onClick={save}>{savedNote ? "Layout saved" : "Save layout"}</button>
+        <button type="button" className="board-reset" onClick={reset}>Reset layout</button>
         <div className="board-orient" role="group" aria-label="Panel arrangement">
           <button type="button" aria-pressed={orientation === "side"} aria-label="Side by side" onClick={() => setOrientation("side")}>
             <span className="board-orient-icon board-orient-side" aria-hidden="true" />
@@ -158,7 +175,7 @@ export default function PanelBoard({ panels, headerExtra }) {
             <span className="board-orient-icon board-orient-stack" aria-hidden="true" />
           </button>
         </div>
-        <button type="button" className="board-reset" onClick={reset}>Reset layout</button>
+        {headerExtra}
       </div>
 
       {expanded.length > 0 && (
