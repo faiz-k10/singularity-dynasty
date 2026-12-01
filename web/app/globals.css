@@ -3873,6 +3873,9 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible{
 .no-team-mark{display:block; width:24px; height:24px; flex:none;}
 /* Exposure table: the player's photo beside his name, and the leagues he is on -- three lines tall, the rest scroll; a filled dot = starting */
 .exp-player{display:inline-flex; align-items:center; gap:10px;}
+/* the team logo fills its cell's height (the Leagues list makes rows ~60px; founder, Dec 1 2026) */
+.exp-team .team-logo img{width:54px; height:54px;}
+.exp-team .team-badge.team-logo{display:inline-flex; padding:0;}
 .exp-photo{width:32px; height:32px; flex:none; border-radius:var(--r-sm); object-fit:cover; background:var(--void-panel-2);}
 .exp-leagues{list-style:none; margin:0; padding:0 4px 0 0; max-height:calc(3 * 20px); overflow-y:auto; min-width:170px;}
 .exp-leagues li{display:flex; align-items:center; gap:7px; height:20px; font-size:13px; white-space:nowrap; color:var(--star-dim);}
