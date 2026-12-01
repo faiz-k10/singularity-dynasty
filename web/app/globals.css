@@ -877,7 +877,7 @@ footer .fcoord{font-size:10.5px; color:var(--star-dim); letter-spacing:0.08em;}
   background:color-mix(in srgb, var(--horizon-gold) 20%, transparent); color:var(--horizon-gold);
 }
 .theater-badge-filter-panel{
-  position:absolute; top:calc(100% + 8px); left:0; z-index:5; width:400px; max-width:min(86vw, 400px);
+  position:absolute; top:calc(100% + 8px); left:0; z-index:5; width:420px; max-width:min(86vw, 420px); /* 420 keeps Plus / Minus Value and Elite Role / Player on one line each (founder, Dec 1 2026) */
   display:flex; flex-direction:column; gap:12px; padding:14px 14px 12px;
   background:var(--void-panel); border:1px solid var(--line); border-radius:var(--radius);
   box-shadow:0 12px 32px rgba(var(--shadow-rgb),0.45);
