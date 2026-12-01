@@ -160,6 +160,14 @@ function formatRecord(settings) {
 const LOOKUP_LIMIT = 20;
 const LOOKUP_WINDOW_MS = 10 * 60 * 1000;
 const lookupHits = new Map();
+
+// The week My Team shows (matchups, scores, each player's points): Sleeper's own display_week, which only rolls to the next week on
+// Wednesday, or the week our projections are published for if that is later -- they publish Tuesday, and for that day the page showed
+// week 12's scores beside week 13's projections (founder, Dec 1 2026). One week everywhere.
+function scoringWeek(state, projWeek) {
+  const sleeperWeek = state.display_week || state.week || 1;
+  return Math.max(sleeperWeek, Number.isFinite(projWeek) ? projWeek : 0);
+}
 export async function lookupSleeperTeams(username) {
   if (!allowHit(lookupHits, clientIp(await headers()), Date.now(), LOOKUP_LIMIT, LOOKUP_WINDOW_MS)) {
     return { error: "Too many lookups from your connection. Try again in a few minutes." };
@@ -190,14 +198,6 @@ async function lookupTeams(username, opts = {}) {
 
   const players = await getSleeperPlayers().catch(() => ({}));
 
-  // Which week's head-to-head matchup to surface -- in-season, Sleeper's
-  // own display_week (the week its app is showing, which rolls to the
-  // next matchup once the current week's games finish), falling back to
-  // the raw week; else week 1 (the upcoming opener), same preseason
-  // fallback (week 1, the upcoming opener).
-  const matchupWeek =
-    state.season_type === "regular" ? state.display_week || state.week || 1 : 1;
-
   // Our own model's week 1 projection, alongside Sleeper's -- same
   // redraft_rankings table /tools/redraft-rankings reads from (public
   // read, no tier gate on the projection column itself), matched by
@@ -208,6 +208,8 @@ async function lookupTeams(username, opts = {}) {
     getWeekProjections(pub, Number(season)),
     fetchGameStates(),
   ]);
+  // Which week's head-to-head matchup to surface: in season the later of Sleeper's week and our projections' (scoringWeek), else week 1.
+  const matchupWeek = state.season_type === "regular" ? scoringWeek(state, weekProj.week) : 1;
 
   // Same achievement badges Weekly Projection Rankings shows (On Fire/On
   // Thin Ice/Risky Icarus/Steady Eddy/Buy Low/Sell High/Super Hero/
@@ -582,7 +584,7 @@ export async function pollLiveScores() {
   const state = await stateP;
   const tState = Date.now() - t0;
   const inSeason = state.season_type === "regular";
-  const week = inSeason ? state.display_week || state.week || 1 : null;
+  const week = inSeason ? scoringWeek(state, (await projP).week) : null;
 
   // Names for the lineups: everyone already in a saved head-to-head, else the dictionary (loaded at most once).
   const known = {};
