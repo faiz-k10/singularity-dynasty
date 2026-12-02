@@ -229,55 +229,60 @@
     },
   };
 
-  /* the logo: فراسة set in Reem Kufi, sampled into a dot grid; the letters' own dots in ochre */
+  /* the logo: the Arabic word firasa (Reem Kufi) sampled into thin vertical bars on a baseline,
+     so it reads as a small bar chart; its letter dots become the chart's data points. The
+     lowercase wordmark shares the baseline and the ink. */
   async function logo(host) {
-    try { await document.fonts.load('700 200px "Reem Kufi"'); } catch (_) { return; }
+    const sans = '700 100px "Schibsted Grotesk"';
+    try { await Promise.all([document.fonts.load('700 200px "Reem Kufi"'), document.fonts.load(sans)]); } catch (_) { return; }
     if (!document.fonts.check('700 200px "Reem Kufi"')) return;
-    const fs = 240, g = 8, cv = document.createElement("canvas"), W = 960, H = 600;
-    cv.width = W; cv.height = H;
+    const fs = 240, W = 960, H = 600, base = 380, step = 15, bw = 9;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d", { willReadFrequently: true });
-    ctx.font = `700 ${fs}px "Reem Kufi"`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.direction = "rtl";
-    const base = 380;
+    ctx.font = `700 ${fs}px "Reem Kufi"`; ctx.textAlign = "center"; ctx.direction = "rtl";
     ctx.fillText("فراسة", W / 2, base);
-    const data = ctx.getImageData(0, 0, W, H).data, cols = W / g, rows = H / g, cov = new Float32Array(cols * rows);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      let a = 0; for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) a += data[(((j * g + v * 2 + 1) * W) + i * g + u * 2 + 1) * 4 + 3];
-      cov[j * cols + i] = a / (16 * 255);
-    }
-    const on = i => cov[i] > .14;
-    /* find the letters' dots on the full-resolution glyphs (pixel components), then mark the grid cells they cover */
-    const P = W * H, lab = new Int32Array(P).fill(-1), comps = [];
+    const a = ctx.getImageData(0, 0, W, H).data, ink = p => a[p * 4 + 3] >= 128, P = W * H;
+    /* pixel components, to tell the letter dots from the letters */
+    const lab = new Int32Array(P).fill(-1), comps = [];
     for (let p = 0; p < P; p++) {
-      if (data[p * 4 + 3] < 128 || lab[p] >= 0) continue;
-      const id = comps.length; let n = 0, bx0 = 1e9, bx1 = -1, by0 = 1e9, by1 = -1; const st = [p]; lab[p] = id;
-      while (st.length) { const q = st.pop(), qx = q % W, qy = (q / W) | 0; n++;
-        if (qx < bx0) bx0 = qx; if (qx > bx1) bx1 = qx; if (qy < by0) by0 = qy; if (qy > by1) by1 = qy;
-        for (const nb of [q - 1, q + 1, q - W, q + W]) if (nb >= 0 && nb < P && Math.abs((nb % W) - qx) <= 1 && lab[nb] < 0 && data[nb * 4 + 3] >= 128) { lab[nb] = id; st.push(nb); } }
-      comps.push({ n, w: bx1 - bx0 + 1, h: by1 - by0 + 1 });
+      if (!ink(p) || lab[p] >= 0) continue;
+      const id = comps.length, o = { n: 0, x0: 1e9, x1: -1, y0: 1e9, y1: -1, sx: 0, sy: 0 }, st = [p]; lab[p] = id;
+      while (st.length) { const q = st.pop(), qx = q % W, qy = (q / W) | 0; o.n++; o.sx += qx; o.sy += qy;
+        o.x0 = Math.min(o.x0, qx); o.x1 = Math.max(o.x1, qx); o.y0 = Math.min(o.y0, qy); o.y1 = Math.max(o.y1, qy);
+        for (const nb of [q - 1, q + 1, q - W, q + W]) if (nb >= 0 && nb < P && Math.abs((nb % W) - qx) <= 1 && lab[nb] < 0 && ink(nb)) { lab[nb] = id; st.push(nb); } }
+      comps.push(o);
     }
     const big = Math.max(...comps.map(o => o.n));
-    const dotComp = comps.map(o => o.n < big * .08 && Math.max(o.w, o.h) / Math.min(o.w, o.h) < 2.2);
-    const cellIsDot = k => { const i = k % cols, j = (k / cols) | 0; let d = 0, a = 0;
-      for (let v = 0; v < g; v++) for (let u = 0; u < g; u++) { const l = lab[(j * g + v) * W + i * g + u]; if (l >= 0) { a++; if (dotComp[l]) d++; } }
-      return a > 0 && d / a > .5; };
-    let x0 = cols, x1 = 0, y0 = rows, y1 = 0;
-    for (let k = 0; k < cov.length; k++) if (on(k)) { const i = k % cols, j = (k / cols) | 0; x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
-    const pad = 1, bj = Math.round(base / g);
-    const vx = (x0 - pad) * g, vy = (y0 - pad) * g, vw = (x1 - x0 + 1 + pad * 2) * g, vh = (Math.max(y1, bj) - y0 + 1 + pad * 2) * g + 14;
-    const s = E("svg", { viewBox: `${vx} ${vy} ${vw} ${vh}`, role: "img", "aria-label": "فراسة" });
-    const ticksY = bj * g + 6;
-    E("line", { x1: vx, x2: vx + vw, y1: ticksY, y2: ticksY, stroke: V("rule"), "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, s);
-    for (let i = x0 - pad; i <= x1 + pad; i++) if (i % 4 === 0) E("line", { x1: i * g, x2: i * g, y1: ticksY, y2: ticksY + (i % 16 === 0 ? 9 : 5), stroke: V("rule"), "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, s);
-    for (let k = 0; k < cov.length; k++) {
-      if (!on(k)) continue;
-      const i = k % cols, j = (k / cols) | 0, dot = cellIsDot(k);
-      const c = E("circle", { cx: i * g + g / 2, cy: j * g + g / 2, r: (g * .5 * Math.sqrt(Math.min(1, cov[k] * 1.1)) * .92).toFixed(2), fill: dot ? V("ochre") : V("ink") }, s);
-      if (!reduce) { c.style.opacity = 0; c.style.transition = `opacity .45s ease ${Math.round((x1 - i) * 10 + r01(k) * 120)}ms`; }
+    comps.forEach(o => { const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1; o.dot = o.n < big * .08 && Math.max(w, h) / Math.min(w, h) < 2.2; });
+    const letters = comps.filter(o => !o.dot);
+    const X0 = Math.min(...letters.map(o => o.x0)), X1 = Math.max(...letters.map(o => o.x1)), top = Math.min(...letters.map(o => o.y0)), bottom = Math.max(...comps.map(o => o.y1));
+    /* bars: one per column, from the baseline up to the word's outline (and down for the tails),
+       so the word survives only as the silhouette of a bar chart */
+    const bars = [], letterInk = p => ink(p) && !comps[lab[p]].dot, jr = rng(12);
+    for (let x = X0 + step / 2; x <= X1; x += step) {
+      let hi = -1, lo = -1;
+      for (let y = top; y <= bottom; y++) if ([-4, -2, 0, 2, 4].some(dx => letterInk(y * W + Math.round(x + dx)))) { if (hi < 0) hi = y; lo = y; }
+      const j = (jr() - .5) * 10;
+      if (hi < 0 || hi >= base - 2) bars.push([x, base - 8 - jr() * 14, base]);          /* a gap between letters: a low bar */
+      else bars.push([x, Math.min(base - 8, hi + j), base]);
+      if (lo > base + 6) bars.push([x, base, lo + j * .5]);
     }
+    /* wordmark: its ascender height matches the alif */
+    const alif = base - top, wf = alif / .74, gap = wf * .42;
+    ctx.font = `700 ${wf}px "Schibsted Grotesk"`;
+    const word = "phirasa", ls = -.035 * wf, ww = ctx.measureText(word).width + ls * (word.length - 1);
+    const vx = X0 - 2, vy = top - 4, vw = (X1 - X0) + 4 + gap + ww, vh = Math.max(bottom, base + wf * .24) - vy + 6;
+    const s = E("svg", { viewBox: `${vx} ${vy} ${vw} ${vh}`, role: "img", "aria-label": "Phirasa" });
+    E("line", { x1: X0 - 2, x2: X1 + 2, y1: base + .5, y2: base + .5, stroke: V("ink-3"), "stroke-width": 1.6 }, s);
+    const parts = [];
+    bars.forEach(([x, y0, y1]) => parts.push(E("rect", { x: (x - bw / 2).toFixed(1), y: y0, width: bw, height: y1 - y0, fill: V("ink") }, s)));
+    comps.filter(o => o.dot).forEach(o => parts.push(E("circle", { cx: (o.sx / o.n).toFixed(1), cy: (o.sy / o.n).toFixed(1), r: (Math.sqrt(o.n / Math.PI) * .62).toFixed(1), fill: V("ochre") }, s)));
+    const t = E("text", { x: X1 + gap, y: base, "font-family": '"Schibsted Grotesk", sans-serif', "font-weight": 700, "font-size": wf.toFixed(1), "letter-spacing": ls.toFixed(2), fill: V("ink") }, s);
+    t.textContent = word;
+    if (!reduce) parts.forEach(p => { const px = +(p.getAttribute("x") || p.getAttribute("cx")); p.style.opacity = 0; p.style.transition = `opacity .35s ease ${Math.round((X1 - px) * .9)}ms`; });
     host.replaceChildren(s);
-    if (!reduce) { void s.getBoundingClientRect(); setTimeout(() => s.querySelectorAll("circle").forEach(c => c.style.opacity = 1), 30); }
+    if (!reduce) { void s.getBoundingClientRect(); setTimeout(() => parts.forEach(p => p.style.opacity = 1), 30); }
   }
-  const r01 = k => ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1;
 
   /* mount, redraw on width change, reveal once on screen */
   const seen = new WeakSet();
