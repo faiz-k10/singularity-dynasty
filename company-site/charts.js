@@ -229,59 +229,41 @@
     },
   };
 
-  /* the logo: the Arabic word firasa (Reem Kufi) sampled into thin vertical bars on a baseline,
-     so it reads as a small bar chart; its letter dots become the chart's data points. The
-     lowercase wordmark shares the baseline and the ink. */
-  async function logo(host) {
-    const sans = '700 100px "Schibsted Grotesk"';
-    try { await Promise.all([document.fonts.load('700 200px "Reem Kufi"'), document.fonts.load(sans)]); } catch (_) { return; }
-    if (!document.fonts.check('700 200px "Reem Kufi"')) return;
-    const fs = 240, W = 960, H = 600, base = 380, step = 15, bw = 9;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const ctx = cv.getContext("2d", { willReadFrequently: true });
-    ctx.font = `700 ${fs}px "Reem Kufi"`; ctx.textAlign = "center"; ctx.direction = "rtl";
-    ctx.fillText("فراسة", W / 2, base);
-    const a = ctx.getImageData(0, 0, W, H).data, ink = p => a[p * 4 + 3] >= 128, P = W * H;
-    /* pixel components, to tell the letter dots from the letters */
-    const lab = new Int32Array(P).fill(-1), comps = [];
-    for (let p = 0; p < P; p++) {
-      if (!ink(p) || lab[p] >= 0) continue;
-      const id = comps.length, o = { n: 0, x0: 1e9, x1: -1, y0: 1e9, y1: -1, sx: 0, sy: 0 }, st = [p]; lab[p] = id;
-      while (st.length) { const q = st.pop(), qx = q % W, qy = (q / W) | 0; o.n++; o.sx += qx; o.sy += qy;
-        o.x0 = Math.min(o.x0, qx); o.x1 = Math.max(o.x1, qx); o.y0 = Math.min(o.y0, qy); o.y1 = Math.max(o.y1, qy);
-        for (const nb of [q - 1, q + 1, q - W, q + W]) if (nb >= 0 && nb < P && Math.abs((nb % W) - qx) <= 1 && lab[nb] < 0 && ink(nb)) { lab[nb] = id; st.push(nb); } }
-      comps.push(o);
-    }
-    const big = Math.max(...comps.map(o => o.n));
-    comps.forEach(o => { const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1; o.dot = o.n < big * .08 && Math.max(w, h) / Math.min(w, h) < 2.2; });
-    const letters = comps.filter(o => !o.dot);
-    const X0 = Math.min(...letters.map(o => o.x0)), X1 = Math.max(...letters.map(o => o.x1)), top = Math.min(...letters.map(o => o.y0)), bottom = Math.max(...comps.map(o => o.y1));
-    /* bars: one per column, from the baseline up to the word's outline (and down for the tails),
-       so the word survives only as the silhouette of a bar chart */
-    const bars = [], letterInk = p => ink(p) && !comps[lab[p]].dot, jr = rng(12);
-    for (let x = X0 + step / 2; x <= X1; x += step) {
-      let hi = -1, lo = -1;
-      for (let y = top; y <= bottom; y++) if ([-4, -2, 0, 2, 4].some(dx => letterInk(y * W + Math.round(x + dx)))) { if (hi < 0) hi = y; lo = y; }
-      const j = (jr() - .5) * 10;
-      if (hi < 0 || hi >= base - 2) bars.push([x, base - 8 - jr() * 14, base]);          /* a gap between letters: a low bar */
-      else bars.push([x, Math.min(base - 8, hi + j), base]);
-      if (lo > base + 6) bars.push([x, base, lo + j * .5]);
-    }
-    /* wordmark: its ascender height matches the alif */
-    const alif = base - top, wf = alif / .74, gap = wf * .42;
-    ctx.font = `700 ${wf}px "Schibsted Grotesk"`;
-    const word = "phirasa", ls = -.035 * wf, ww = ctx.measureText(word).width + ls * (word.length - 1);
-    const vx = X0 - 2, vy = top - 4, vw = (X1 - X0) + 4 + gap + ww, vh = Math.max(bottom, base + wf * .24) - vy + 6;
-    const s = E("svg", { viewBox: `${vx} ${vy} ${vw} ${vh}`, role: "img", "aria-label": "Phirasa" });
-    E("line", { x1: X0 - 2, x2: X1 + 2, y1: base + .5, y2: base + .5, stroke: V("ink-3"), "stroke-width": 1.6 }, s);
-    const parts = [];
-    bars.forEach(([x, y0, y1]) => parts.push(E("rect", { x: (x - bw / 2).toFixed(1), y: y0, width: bw, height: y1 - y0, fill: V("ink") }, s)));
-    comps.filter(o => o.dot).forEach(o => parts.push(E("circle", { cx: (o.sx / o.n).toFixed(1), cy: (o.sy / o.n).toFixed(1), r: (Math.sqrt(o.n / Math.PI) * .62).toFixed(1), fill: V("ochre") }, s)));
-    const t = E("text", { x: X1 + gap, y: base, "font-family": '"Schibsted Grotesk", sans-serif', "font-weight": 700, "font-size": wf.toFixed(1), "letter-spacing": ls.toFixed(2), fill: V("ink") }, s);
+  /* the logo: firasa in square Kufic, the grid script where every stroke and every gap is one cell,
+     folded into a 9 x 9 tile: fa-ra and the alif on the upper line, sin-ta marbuta as the base.
+     The three ochre cells sit where the letters' dots belong. Most people see a matrix; readers of
+     Arabic can find the word. */
+  const KUFIC = [
+    "..#....o.",
+    "..#......",
+    "o.#...###",
+    "..#...#.#",
+    "o.#.#####",
+    ".........",
+    "###.#.#.#",
+    "#.#.#.#.#",
+    "#########",
+  ];
+  function logo(host) {
+    const cell = 10, inset = 1.1, rows = KUFIC.length, cols = KUFIC[0].length, base = rows * cell;
+    const wf = base / .74, gap = cell * 2.6, word = "phirasa";
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `700 ${wf}px "Schibsted Grotesk", sans-serif`;
+    const ls = -.035 * wf, ww = ctx.measureText(word).width + ls * (word.length - 1);
+    const W = cols * cell + gap + ww, H = rows * cell;
+    const s = E("svg", { viewBox: `0 0 ${W.toFixed(1)} ${H}`, role: "img", "aria-label": "Phirasa" });
+    const cells = [];
+    KUFIC.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (ch === ".") { E("rect", { x: i * cell + cell / 2 - .7, y: j * cell + cell / 2 - .7, width: 1.4, height: 1.4, fill: V("rule") }, s); return; }
+      cells.push(E("rect", { x: i * cell + inset / 2, y: j * cell + inset / 2, width: cell - inset, height: cell - inset, fill: ch === "o" ? V("ochre") : V("ink") }, s));
+    }));
+    const t = E("text", { x: (cols * cell + gap).toFixed(1), y: base, "font-family": '"Schibsted Grotesk", sans-serif', "font-weight": 700, "font-size": wf.toFixed(1), "letter-spacing": ls.toFixed(2), fill: V("ink") }, s);
     t.textContent = word;
-    if (!reduce) parts.forEach(p => { const px = +(p.getAttribute("x") || p.getAttribute("cx")); p.style.opacity = 0; p.style.transition = `opacity .35s ease ${Math.round((X1 - px) * .9)}ms`; });
     host.replaceChildren(s);
-    if (!reduce) { void s.getBoundingClientRect(); setTimeout(() => parts.forEach(p => p.style.opacity = 1), 30); }
+    if (!reduce) {
+      cells.forEach(r => { const x = +r.getAttribute("x"); r.style.opacity = 0; r.style.transition = `opacity .3s ease ${Math.round((cols * cell - x) * 4)}ms`; });
+      void s.getBoundingClientRect(); setTimeout(() => cells.forEach(r => r.style.opacity = 1), 30);
+    }
   }
 
   /* mount, redraw on width change, reveal once on screen */
@@ -297,7 +279,7 @@
   const ro = new ResizeObserver(es => es.forEach(e => render(e.target)));
   const all = () => document.querySelectorAll(".chart[data-chart]").forEach(el => { render(el); ro.observe(el); if (!reduce) io.observe(el); });
   document.fonts.ready.then(all);
-  document.querySelectorAll("[data-logo]").forEach(logo);
+  document.fonts.load('700 100px "Schibsted Grotesk"').catch(() => {}).finally(() => document.querySelectorAll("[data-logo]").forEach(logo));
 
   /* one tooltip for every mark */
   const tip = document.querySelector(".tip");
