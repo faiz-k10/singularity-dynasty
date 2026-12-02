@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phirasa — Applied data science, built for people</title>
-  <meta name="description" content="Phirasa LLC is an independent applied data science studio in New York. We build data products and models that show their range, explain their numbers and are tested before they ship.">
+  <title>Phirasa — Human-centered data science</title>
+  <meta name="description" content="Phirasa LLC is a New York studio for human-centered data science: AI that supports human judgment, algorithms held accountable for their effect on people, and statistics grounded in real human stories.">
   <meta name="theme-color" content="#2E3236">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Phirasa">
-  <meta property="og:title" content="Phirasa — Applied data science, built for people">
-  <meta property="og:description" content="An independent applied data science studio in New York.">
+  <meta property="og:title" content="Phirasa — Human-centered data science">
+  <meta property="og:description" content="Data science that starts with people. A New York studio.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,9 +27,9 @@
       </a>
       <button class="menu-btn" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu"><span></span><span></span></button>
       <nav id="nav-links" class="nav-links" aria-label="Main">
-        <a href="#work">What we do</a>
-        <a href="#products">Products</a>
-        <a href="#approach">Approach</a>
+        <a href="#principles">Principles</a>
+        <a href="#fields">Fields</a>
+        <a href="#method">Method</a>
         <a href="#about">About</a>
         <a class="nav-cta" href="#contact">Get in touch</a>
       </nav>
@@ -40,143 +40,156 @@
     <section class="hero" id="top">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow"><span class="dot"></span>Applied data science · New York</p>
-          <h1>Data that tells you how sure it is.</h1>
-          <p class="lede">Phirasa is an independent studio that builds data products and predictive models. We show the whole range of what could happen, explain where every number comes from, and test our work against real outcomes before anyone relies on it.</p>
+          <p class="eyebrow"><span class="dot"></span>Human-centered data science · New York</p>
+          <h1>Data science that starts with people.</h1>
+          <p class="lede">Phirasa builds models and products that keep people in the loop. We pair statistics with the human stories behind them, and we hold our algorithms accountable for what they do to the people they touch.</p>
           <div class="actions">
-            <a class="btn btn-solid" href="#products">See our products</a>
+            <a class="btn btn-solid" href="#principles">What we believe</a>
             <a class="btn btn-line" href="#contact">Start a conversation</a>
           </div>
         </div>
-        <figure class="hero-fig" aria-label="A probability curve: a range of outcomes with the most likely one marked">
-          <svg viewBox="0 0 420 300" role="img" aria-hidden="true">
-            <defs>
-              <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="var(--accent)" stop-opacity=".38"/>
-                <stop offset="1" stop-color="var(--accent)" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <g class="grid">
-              <path d="M20 250H400M20 190H400M20 130H400M20 70H400"/>
+        <figure class="hero-fig loop-fig" aria-label="A loop between a person and a model: the model brings evidence, the person brings judgment">
+          <svg viewBox="0 0 420 300" aria-hidden="true">
+            <path id="loop" class="loop" d="M110 150 C110 70 310 70 310 150 C310 230 110 230 110 150 Z"/>
+            <circle class="pulse-dot" r="5"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#loop"/></animateMotion></circle>
+            <circle class="pulse-dot b" r="4"><animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite"><mpath href="#loop"/></animateMotion></circle>
+            <g class="node person">
+              <circle cx="110" cy="150" r="44"/>
+              <circle class="ink" cx="110" cy="136" r="10"/>
+              <path class="ink" d="M90 172c3-14 37-14 40 0"/>
             </g>
-            <path class="curve-fill" d="M20 250 C90 248 120 236 150 196 C180 150 196 66 226 62 C258 58 280 150 312 204 C338 240 372 248 400 250 Z" fill="url(#fill)"/>
-            <path class="curve" d="M20 250 C90 248 120 236 150 196 C180 150 196 66 226 62 C258 58 280 150 312 204 C338 240 372 248 400 250"/>
-            <path class="band" d="M128 250V222M332 250V222"/>
-            <path class="median" d="M226 250V62"/>
-            <circle class="peak" cx="226" cy="62" r="5"/>
-            <g class="dots">
-              <circle cx="150" cy="268" r="3"/><circle cx="182" cy="268" r="3"/><circle cx="204" cy="268" r="3"/>
-              <circle cx="219" cy="268" r="3"/><circle cx="233" cy="268" r="3"/><circle cx="246" cy="268" r="3"/>
-              <circle cx="268" cy="268" r="3"/><circle cx="300" cy="268" r="3"/>
+            <g class="node model">
+              <circle cx="310" cy="150" r="44"/>
+              <path class="ink" d="M288 166V146M300 166V134M312 166V140M324 166V128M336 166V150" stroke-linecap="round"/>
             </g>
-            <text x="128" y="290" text-anchor="middle">low</text>
-            <text x="226" y="290" text-anchor="middle">likely</text>
-            <text x="332" y="290" text-anchor="middle">high</text>
+            <text x="210" y="62" text-anchor="middle">evidence</text>
+            <text x="210" y="250" text-anchor="middle">judgment</text>
+            <text x="110" y="222" text-anchor="middle" class="lbl">person</text>
+            <text x="310" y="222" text-anchor="middle" class="lbl">model</text>
           </svg>
-          <figcaption>One number hides the risk. A range shows it.</figcaption>
+          <figcaption>The model informs. The person decides.</figcaption>
         </figure>
       </div>
     </section>
 
-    <section class="section" id="work">
+    <section class="section" id="principles">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker">01 · What we do</p>
-          <h2>From raw data to something you can act on.</h2>
+          <p class="kicker">01 · Principles</p>
+          <h2>Three ideas we build on.</h2>
         </div>
-        <div class="cards four">
+        <div class="cards three">
           <article class="card">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>
-            <h3>Predictive modeling</h3>
-            <p>Forecasts built from the signal that actually carries over, chosen by testing on data the model has never seen.</p>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M3 19c1-4 9-4 10 0"/><path d="M15 6h6M15 10h6M17 14h4"/></svg>
+            <h3>Human in the loop</h3>
+            <p>We don't build to replace people. AI should sharpen human intuition, creativity and empathy, and the final call stays with a person who understands the context.</p>
           </article>
           <article class="card">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c4 0 5-12 9-12s5 12 9 12M12 7v12"/></svg>
-            <h3>Simulation &amp; uncertainty</h3>
-            <p>Thousands of simulated outcomes turned into a floor, a middle and a ceiling, so a decision can weigh the downside as well as the upside.</p>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 6h6zM19 7l-3 6h6z"/></svg>
+            <h3>Accountable algorithms</h3>
+            <p>How a system affects people's minds and lives is a measure of whether it works, not a footnote. We test for bias, explain our reasoning in plain words and track the effect after launch.</p>
           </article>
           <article class="card">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M7 13l3-3 2 2 4-4"/></svg>
-            <h3>Data products</h3>
-            <p>Fast, clear tools that people open every week, from the pipeline that feeds them to the interface they use.</p>
-          </article>
-          <article class="card">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>
-            <h3>Applied AI</h3>
-            <p>Machine learning where it beats a simpler method, and the simpler method where it doesn't. We judge results, not trends.</p>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V12M8 18V8M12 18v-5"/><path d="M15 9h6M15 13h6M15 17h4"/></svg>
+            <h3>Thick data meets big data</h3>
+            <p>Numbers tell you what happens. Interviews, observation and lived experience tell you why. We bring the two together, so that what we build is something people actually trust.</p>
           </article>
         </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="fields">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="kicker">02 · Fields</p>
+          <h2>Where we're focused.</h2>
+          <p class="lede">Five areas where data science is really a question about people.</p>
+        </div>
+        <ul class="fields">
+          <li>
+            <span class="num">01</span>
+            <h3>Behavioral data science</h3>
+            <p>Machine learning combined with behavioral economics and psychology, to understand how people make decisions and to help them make better ones.</p>
+            <p class="where">Fintech · Health tech · Consumer apps</p>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <h3>People analytics</h3>
+            <p>Workplace dynamics, retention, burnout and organizational psychology, studied with care for the employees behind the data.</p>
+            <p class="where">Enterprise software · Internal strategy teams</p>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <h3>Human-centered AI &amp; UX research</h3>
+            <p>AI designed around how people actually think, feel and work, tested with real users in their real workflows.</p>
+            <p class="where">AI products · Consumer hardware · Enterprise design</p>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <h3>AI governance, safety &amp; ethics</h3>
+            <p>Auditing algorithms for human bias, protecting psychological safety and checking that a system's outputs match the values of the people it serves.</p>
+            <p class="where">Advisory · Regulatory tech · AI startups</p>
+          </li>
+          <li>
+            <span class="num">05</span>
+            <h3>Affective computing</h3>
+            <p>Systems that recognize and respond to emotion and mood, built with consent, restraint and the wellbeing of the person first.</p>
+            <p class="where">Mental health · Gaming · Customer care · Driver safety</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="method">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="kicker">03 · Method</p>
+          <h2>How a project moves.</h2>
+        </div>
+        <ol class="steps">
+          <li><span class="num">01</span><h3>Listen</h3><p>Start with the people involved: interviews, observation and the questions they actually have.</p></li>
+          <li><span class="num">02</span><h3>Measure</h3><p>Turn what we heard into hypotheses we can test, and test them against real data.</p></li>
+          <li><span class="num">03</span><h3>Build together</h3><p>Design the model and the interface with the people who will use them, with a clear place for their judgment.</p></li>
+          <li><span class="num">04</span><h3>Audit</h3><p>Check for bias and harm before launch, and keep checking after it. Report what we find, good or bad.</p></li>
+        </ol>
       </div>
     </section>
 
     <section class="section alt" id="products">
       <div class="wrap">
         <div class="sec-head">
-          <p class="kicker">02 · Products</p>
-          <h2>What we've built.</h2>
+          <p class="kicker">04 · Products</p>
+          <h2>Our first product.</h2>
         </div>
         <article class="product">
           <div class="product-body">
             <p class="tag"><span class="live"></span>Live</p>
             <h3>Dynasty Singularity</h3>
-            <p>Fantasy football analytics for people who play in many leagues. It gives weekly projection ranges for every player, simulations of the whole season, dynasty player values and a live game-day board across all of a manager's leagues.</p>
-            <ul class="facts">
-              <li>Weekly projections</li>
-              <li>Season simulations</li>
-              <li>Dynasty rankings</li>
-              <li>Live league tracking</li>
-            </ul>
+            <p>A decision-support tool for fantasy football. It gives managers the evidence and leaves the decisions to them.</p>
           </div>
-          <a class="btn btn-solid product-link" href="https://dynastysingularity.com" target="_blank" rel="noopener">Visit dynastysingularity.com <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-line product-link" href="https://dynastysingularity.com" target="_blank" rel="noopener">Visit the site <span aria-hidden="true">↗</span></a>
         </article>
       </div>
     </section>
 
-    <section class="section" id="approach">
-      <div class="wrap">
-        <div class="sec-head">
-          <p class="kicker">03 · Approach</p>
-          <h2>How we work.</h2>
-        </div>
-        <ol class="principles">
-          <li>
-            <span class="num">01</span>
-            <div><h3>Ranges, not guesses</h3><p>A single number sounds confident and hides the risk. We publish the spread of likely outcomes and say how often the real result should land outside it.</p></div>
-          </li>
-          <li>
-            <span class="num">02</span>
-            <div><h3>Tested before it ships</h3><p>Every model is checked against real past outcomes on data it wasn't fitted to. If a feature doesn't improve the forecast, it doesn't go in.</p></div>
-          </li>
-          <li>
-            <span class="num">03</span>
-            <div><h3>Plain language</h3><p>If we can't explain a number to the person using it, the work isn't finished. Definitions, methods and limits are written down where people can read them.</p></div>
-          </li>
-          <li>
-            <span class="num">04</span>
-            <div><h3>Built by people, for people</h3><p>We are small on purpose. The person who builds the model also answers the email, and we treat feedback as data.</p></div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section alt" id="about">
+    <section class="section" id="about">
       <div class="wrap about">
         <div class="sec-head">
-          <p class="kicker">04 · About</p>
+          <p class="kicker">05 · About</p>
           <h2>An independent studio in New York.</h2>
         </div>
         <div class="about-text">
-          <p>Phirasa was started by a data analyst who was tired of decisions made on gut feel when the data could say more, including how unsure it is.</p>
-          <p>We build our own products and we care about the craft: clean pipelines, honest models and interfaces that respect people's time. Phirasa LLC is a New York limited liability company.</p>
+          <p>Phirasa began with a simple belief: the most useful data science doesn't take people out of the picture. It helps them see more clearly.</p>
+          <p>We are small and founder-led. The person who builds the model also answers the email. Phirasa LLC is a New York limited liability company.</p>
         </div>
       </div>
     </section>
 
-    <section class="section contact" id="contact">
+    <section class="section contact alt" id="contact">
       <div class="wrap contact-inner">
-        <p class="kicker">05 · Contact</p>
+        <p class="kicker">06 · Contact</p>
         <h2>Let's talk.</h2>
-        <p class="lede">Questions, partnerships or press: write to us and a person will reply.</p>
+        <p class="lede">Research, partnerships or a problem that's really about people: write to us and a person will reply.</p>
         <a class="email" href="mailto:hello@phirasa.com">hello@phirasa.com</a>
       </div>
     </section>
@@ -190,7 +203,7 @@
       </a>
       <p>© <span id="year">2026</span> Phirasa LLC. A New York limited liability company.</p>
       <nav class="foot-links" aria-label="Footer">
-        <a href="https://dynastysingularity.com" target="_blank" rel="noopener">Dynasty Singularity</a>
+        <a href="#principles">Principles</a>
         <a href="mailto:hello@phirasa.com">Contact</a>
       </nav>
     </div>
@@ -205,7 +218,7 @@
     });
     nav.addEventListener('click', e => { if (e.target.tagName === 'A') { btn.setAttribute('aria-expanded', 'false'); nav.classList.remove('open'); } });
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
-    document.querySelectorAll('.sec-head, .card, .product, .principles li, .about-text, .contact-inner').forEach(el => { el.classList.add('rise'); io.observe(el); });
+    document.querySelectorAll('.sec-head, .card, .fields li, .steps li, .product, .about-text, .contact-inner').forEach(el => { el.classList.add('rise'); io.observe(el); });
     const header = document.querySelector('.nav');
     addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 8), { passive: true });
   </script>
