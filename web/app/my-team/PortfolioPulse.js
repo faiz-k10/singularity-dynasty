@@ -9,7 +9,7 @@ const down = (n) => `color-mix(in srgb, var(--down) ${n}%, var(--void-panel-2))`
 const COLOR = {
   rising: "var(--neon-blue)", prime: "var(--up)", veteran: "var(--horizon-gold)", aging: "var(--down)",
   qb: "var(--pos-qb)", rb: "var(--pos-rb)", wr: "var(--pos-wr)", te: "var(--pos-te)",
-  "dyn:Future Legend": up(100), "dyn:Generational": up(88), "dyn:Hall of Famer": up(76), "dyn:The Franchise": up(64),
+  "dyn:Future Legend": up(100), "dyn:Hall of Famer": up(88), "dyn:Generational": up(76), "dyn:The Franchise": up(64),
   "dyn:Cornerstone": up(52), "dyn:Core": up(40), "dyn:Replacement": "var(--star-dim)",
   "dyn:Depth": down(45), "dyn:Fringe": down(62), "dyn:Taxi Squad": down(80), "dyn:Waiver Wire": down(100),
   "season:leagueWinners": up(100), "season:breakout": up(60), "season:neutral": "var(--star-dim)", "season:collapse": down(60), "season:tankCommander": down(100),

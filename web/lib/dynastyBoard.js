@@ -42,7 +42,7 @@ export const FORMATS = {
 // group names (founder, Nov 16 2026), set by production over replacement (`prod`, 1.0 = a replacement starter's points a game):
 // the groups above replacement level take ABOVE from the top, every player near replacement is ONE group, REPLACEMENT, and
 // the groups below it take BELOW. A section with more groups than names reuses its last name.
-export const GROUP_NAMES = { above: ["Future Legend", "Generational", "Hall of Famer", "The Franchise", "Cornerstone", "Core"], replacement: "Replacement", below: ["Depth", "Fringe", "Taxi Squad", "Waiver Wire"] };
+export const GROUP_NAMES = { above: ["Future Legend", "Hall of Famer", "Generational", "The Franchise", "Cornerstone", "Core"], replacement: "Replacement", below: ["Depth", "Fringe", "Taxi Squad", "Waiver Wire"] };
 const REPL_WINDOW = 9, REPL_LINE = 2.0, BELOW_LINE = 0.0; // local production = the median prod of the REPL_WINDOW players around him (1 point = 15/9 PPG): the replacement group is the band within ~1.7 points a game of replacement either side -- under 2 starts it, under 0 at the bottom is below it
 // how much of the shipped pool a view shows: the top 300 overall, the top 120 of one position (founder, Nov 16 2026)
 export const SHOW = { all: 300, position: 120 };
@@ -262,7 +262,7 @@ function groupPairs(L, okG) {
   // (what still doesn't fit reuses the last name, Core)
   while (above.length > GROUP_NAMES.above.length) {
     let k = -1, weakest = Infinity;
-    for (let j = 2; j + 1 < above.length; j++) { // the top two (Future Legend, Generational) are never merged
+    for (let j = 2; j + 1 < above.length; j++) { // the top two (Future Legend, Hall of Famer) are never merged
       if (above[j + 1][1] - above[j][0] + 1 >= GROUP_MAX) continue;
       const sup = superiority(L, above[j], above[j + 1]);
       if (sup < weakest) { weakest = sup; k = j; }
