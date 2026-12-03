@@ -229,43 +229,6 @@
     },
   };
 
-  /* the logo: firasa in square Kufic, the grid script where every stroke and every gap is one cell,
-     folded into a 9 x 9 tile: fa-ra and the alif on the upper line, sin-ta marbuta as the base.
-     The three ochre cells sit where the letters' dots belong. Most people see a matrix; readers of
-     Arabic can find the word. */
-  const KUFIC = [
-    "..#....o.",
-    "..#......",
-    "o.#...###",
-    "..#...#.#",
-    "o.#.#####",
-    ".........",
-    "###.#.#.#",
-    "#.#.#.#.#",
-    "#########",
-  ];
-  function logo(host) {
-    const cell = 10, inset = 1.1, rows = KUFIC.length, cols = KUFIC[0].length, base = rows * cell;
-    const wf = base / .74, gap = cell * 2.6, word = "phirasa";
-    const ctx = document.createElement("canvas").getContext("2d");
-    ctx.font = `700 ${wf}px "Schibsted Grotesk", sans-serif`;
-    const ls = -.035 * wf, ww = ctx.measureText(word).width + ls * (word.length - 1);
-    const W = cols * cell + gap + ww, H = rows * cell;
-    const s = E("svg", { viewBox: `0 0 ${W.toFixed(1)} ${H}`, role: "img", "aria-label": "Phirasa" });
-    const cells = [];
-    KUFIC.forEach((row, j) => [...row].forEach((ch, i) => {
-      if (ch === ".") { E("rect", { x: i * cell + cell / 2 - .7, y: j * cell + cell / 2 - .7, width: 1.4, height: 1.4, fill: V("rule") }, s); return; }
-      cells.push(E("rect", { x: i * cell + inset / 2, y: j * cell + inset / 2, width: cell - inset, height: cell - inset, fill: ch === "o" ? V("ochre") : V("ink") }, s));
-    }));
-    const t = E("text", { x: (cols * cell + gap).toFixed(1), y: base, "font-family": '"Schibsted Grotesk", sans-serif', "font-weight": 700, "font-size": wf.toFixed(1), "letter-spacing": ls.toFixed(2), fill: V("ink") }, s);
-    t.textContent = word;
-    host.replaceChildren(s);
-    if (!reduce) {
-      cells.forEach(r => { const x = +r.getAttribute("x"); r.style.opacity = 0; r.style.transition = `opacity .3s ease ${Math.round((cols * cell - x) * 4)}ms`; });
-      void s.getBoundingClientRect(); setTimeout(() => cells.forEach(r => r.style.opacity = 1), 30);
-    }
-  }
-
   /* mount, redraw on width change, reveal once on screen */
   const seen = new WeakSet();
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.add(e.target); e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .2 });
@@ -279,7 +242,6 @@
   const ro = new ResizeObserver(es => es.forEach(e => render(e.target)));
   const all = () => document.querySelectorAll(".chart[data-chart]").forEach(el => { render(el); ro.observe(el); if (!reduce) io.observe(el); });
   document.fonts.ready.then(all);
-  document.fonts.load('700 100px "Schibsted Grotesk"').catch(() => {}).finally(() => document.querySelectorAll("[data-logo]").forEach(logo));
 
   /* one tooltip for every mark */
   const tip = document.querySelector(".tip");
