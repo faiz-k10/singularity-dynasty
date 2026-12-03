@@ -703,3 +703,6 @@ Each card in My Team's Player Updates panel (`MyWeekFeed.js`) shows the player's
 
 ## Night Sky: "Your Night Sky", always dark, layered sky (Dec 1 2026, founder)
 The page heading reads "Your Night Sky". The main sky panel and the skin previews always use the DARK theme's colours (`.sky-panel-fill, .sky-skin-art` redefine the dark tokens and `--sky-*` values in `globals.css`; the core's shine shows there in light mode too). For smoothness the sky is three stacked svgs on one viewBox (`Sky` in `SkyClient.js`: still sky / moving finds / core), each its own compositing layer (`.sky-layers`), so a moving find or the spinning core no longer redraws the turbulence-filtered clouds. NOT yet measured or checked in the browser (usage limit hit).
+
+## Weekly Projection Rankings column order (Dec 2 2026, founder: "switch the matchup and projection columns")
+The table reads Rank, Player, Pos, **Matchup, Projection**, Floor, Curve, Ceiling, then the stat line (`RankingsTable.js`: the `<th>` list and `RowCells`). No CSS depends on these column positions (only columns 1-3 are sticky).

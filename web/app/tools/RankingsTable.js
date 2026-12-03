@@ -116,11 +116,6 @@ const RowCells = memo(function RowCells({
         )}
       </td>
     )}
-    {showRange && (
-      <td className="mono median-cell">
-        {bye || row.projection == null ? "—" : Number(row.projection).toFixed(1)}
-      </td>
-    )}
     {showTeam && showOpponent ? (
       (() => {
         const tint = bye ? null : matchupTint(row.matchup_mult);
@@ -153,6 +148,12 @@ const RowCells = memo(function RowCells({
           <TeamBadge team={row.team} />
         </td>
       )
+    )}
+    {/* Projection after Matchup (founder, Dec 2 2026) */}
+    {showRange && (
+      <td className="mono median-cell">
+        {bye || row.projection == null ? "—" : Number(row.projection).toFixed(1)}
+      </td>
     )}
     {showRange && (
       <td className="mono heat-cell-floor" style={{ "--heat": bye ? 0 : row.floorHeat || 0 }}>
@@ -364,12 +365,12 @@ export default function RankingsTable({
             <SortableTh label="Rank" sortKey="rank" {...sortProps} />
             <SortableTh label="Player" sortKey="player_name" {...sortProps} />
             {showPosition && <SortableTh label="Pos" sortKey="position" {...sortProps} />}
-            {showRange && <SortableTh label="Projection" sortKey="projection" {...sortProps} />}
             {showTeam && showOpponent ? (
               <th>Matchup</th>
             ) : (
               showTeam && <SortableTh label="Team" sortKey="team" {...sortProps} />
             )}
+            {showRange && <SortableTh label="Projection" sortKey="projection" {...sortProps} />}
             {showRange && <SortableTh label="Floor" sortKey="floor" {...sortProps} />}
             {showCurve && (
               <th>
