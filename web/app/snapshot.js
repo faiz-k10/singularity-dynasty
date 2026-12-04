@@ -247,19 +247,35 @@ function inkRect(node) {
   const right = Math.max(...ok.map((r) => r.right)), bottom = Math.max(...ok.map((r) => r.bottom));
   return { left: left - 4, top: top - 4, width: right - left + 8, height: bottom - top + 8 };
 }
-// The body blocks as a GRID (founder, Dec 3 2026: "the graphs and sections are still unbalanced" -- masonry columns ended at different
-// heights): k equal columns, blocks in reading order row by row, each row as tall as its tallest block, so every row's headings sit on one
-// line. `reserve` = the header's height above it. Picks the column count that shows it largest.
-function gridFor(blocks, gap, boxW, boxH, reserve = 0) {
-  const W0 = Math.max(...blocks.map((b) => b.w));
+// The body blocks as k BALANCED columns (founder, Dec 3 2026: "the graphs and sections are still unbalanced ... why is there more on the left
+// than on the right"; a greedy masonry and then a row grid both left ragged bottoms or empty cells): every way of sharing the blocks out over
+// k columns (an even count each, page order kept inside a column) is tried and the one whose tallest column is shortest wins; the card then
+// spreads each column's gaps so all columns end on the same line. `reserve` = the header's height above. Picks k for the largest picture.
+function balancedFor(blocks, gap, boxW, boxH, reserve = 0) {
+  const n = blocks.length, W0 = Math.max(...blocks.map((b) => b.w));
   let best = null;
-  for (let k = 1; k <= Math.min(4, blocks.length); k++) {
-    const rows = [];
-    for (let i = 0; i < blocks.length; i += k) rows.push(blocks.slice(i, i + k));
-    const heights = rows.map((r) => Math.max(...r.map((b) => b.h)));
-    const tall = heights.reduce((x, y) => x + y, 0) + (rows.length - 1) * gap + reserve;
-    const s = Math.min(boxW / (k * W0 + (k - 1) * gap), boxH / tall);
-    if (!best || s > best.s) best = { s, k, rows, heights, W0 };
+  // only even splits (six sections: 1, 2 or 3 columns): a one-section column can't stretch to the common line, so 4 columns left two short
+  const even = [2, 3, 4].some((k) => k <= n && n % k === 0);
+  for (let k = 1; k <= Math.min(4, n); k++) {
+    if (even && n % k) continue;
+    const lo = Math.floor(n / k), hi = Math.ceil(n / k);
+    let bestCols = null, bestTall = Infinity;
+    const pick = Array(n).fill(0);
+    const walk = (i) => {
+      if (i === n) {
+        const cols = Array.from({ length: k }, () => []);
+        pick.forEach((c, j) => cols[c].push(blocks[j]));
+        if (cols.some((c) => c.length < lo || c.length > hi)) return;
+        const tall = Math.max(...cols.map((c) => c.reduce((a, b) => a + b.h, 0) + (c.length - 1) * gap));
+        if (tall < bestTall) { bestTall = tall; bestCols = cols; }
+        return;
+      }
+      const used = Math.max(-1, ...pick.slice(0, i));
+      for (let c = 0; c <= Math.min(k - 1, used + 1); c++) { pick[i] = c; walk(i + 1); } // columns in order of their first block
+    };
+    walk(0);
+    const s = Math.min(boxW / (k * W0 + (k - 1) * gap), boxH / (bestTall + reserve));
+    if (!best || s > best.s) best = { s, k, cols: bestCols, tall: bestTall, W0 };
   }
   return best;
 }
@@ -304,23 +320,30 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
     const HEAD_ZOOM = 1.6;
     const headPic = head.length ? head.reduce((a, b) => a + b.h, 0) + headGap * (head.length - 1) : 0; // header height in picture pixels
     const gap = 2 * gapIn; // cells sit a gap either side of the rules between them
-    const lay = gridFor(px, gap, boxW, boxH, headPic * HEAD_ZOOM + gap);
+    const lay = balancedFor(px, gap, boxW, boxH, headPic * HEAD_ZOOM + gap);
     const s = lay.s, hs = Math.min(s * HEAD_ZOOM, ...head.map((b) => boxW / b.w));
     const colW = lay.W0 * s, used = lay.k * colW + (lay.k - 1) * gap * s;
-    const bodyH = (lay.heights.reduce((a, b) => a + b, 0) + (lay.rows.length - 1) * gap) * s;
+    const bodyH = lay.tall * s;
     const headH = head.length ? headPic * hs + gap * s : 0;
     let y = top + (boxH - headH - bodyH) / 2; // the whole layout centred on the card
     const x0 = (SHARE_W - used) / 2, rule = cssVar("--line", "#27251F");
     // the identity pieces, each centred across the card
     for (const b of head) { ctx.drawImage(img, b.x, b.y, b.w, b.h, (SHARE_W - b.w * hs) / 2, y, b.w * hs, b.h * hs); y += (b.h + headGap) * hs; }
     if (head.length) y += gap * s - headGap * hs;
-    // rules: across the top of every row, and between the columns down the whole grid
+    // rules: one across the top of the body, one between each pair of columns, one between the sections inside a column
     ctx.fillStyle = rule;
+    ctx.fillRect(x0, Math.round(y - gap * 0.5 * s) - 1, used, 2);
     for (let c = 1; c < lay.k; c++) ctx.fillRect(Math.round(x0 + c * colW + (c - 0.5) * gap * s) - 1, y - gap * 0.5 * s, 2, bodyH + gap * 0.5 * s);
-    lay.rows.forEach((row, ri) => {
-      ctx.fillStyle = rule; ctx.fillRect(x0, Math.round(y - gap * 0.5 * s) - 1, used, 2);
-      row.forEach((b, ci) => ctx.drawImage(img, b.x, b.y, b.w, b.h, x0 + ci * (colW + gap * s), y, b.w * s, b.h * s));
-      y += (lay.heights[ri] + gap) * s;
+    lay.cols.forEach((col, ci) => {
+      const cx = x0 + ci * (colW + gap * s);
+      const own = col.reduce((a, b) => a + b.h, 0);
+      const g = col.length > 1 ? (lay.tall - own) / (col.length - 1) : 0; // this column's gap, so its last section ends on the common line
+      let cy = y;
+      col.forEach((b, i) => {
+        if (i) { ctx.fillStyle = rule; ctx.fillRect(cx, Math.round(cy - g * 0.5 * s) - 1, colW, 2); }
+        ctx.drawImage(img, b.x, b.y, b.w, b.h, cx, cy, b.w * s, b.h * s);
+        cy += (b.h + g) * s;
+      });
     });
     return encode(canvas, type);
   }
