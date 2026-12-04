@@ -308,18 +308,22 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
     const sc = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const px = blocks.map(sc), head = (blocks.head || []).map(sc);
     const gapIn = 28 * k, headGap = 4 * k;
-    // the header (name, then the identity line) is sized on its own, up to about a sixth of the card's height; the body fills the rest
+    // the header (name, then the identity line) starts right under the brand strip and is sized on its own: at least a sixth of the card's
+    // height, then it grows into whatever height the body (usually limited by the card's width) leaves over, up to about 30% (founder,
+    // Dec 3 2026: "make the name and demographics and picture ... bigger but remove the empty space above the name")
     const headPic = head.length ? head.reduce((a, b) => a + b.h, 0) + headGap * (head.length - 1) : 0; // header height in picture pixels
     const gap = gapIn, G = 72; // the gap between sections in a column (picture px) and between columns (card px)
-    const hs = Math.min(boxW / Math.max(...head.map((b) => b.w)), (boxH * 0.17) / (headPic || 1));
-    const headH = head.length ? headPic * hs + G * 0.45 : 0;
-    const lay = storyColumns(px, gap, G, boxW, boxH - headH);
+    const headBox = boxH + 24, fitW = boxW / Math.max(1, ...head.map((b) => b.w)), after = head.length ? G * 0.45 : 0;
+    let hs = Math.min(fitW, (headBox * 0.17) / (headPic || 1));
+    const lay = storyColumns(px, gap, G, boxW, headBox - headPic * hs - after);
+    if (head.length) hs = Math.min(fitW, (headBox * 0.3) / headPic, (headBox - lay.H - after) / headPic);
+    const headH = head.length ? headPic * hs + after : 0;
     const used = lay.ws.reduce((a, b) => a + b, 0) + (lay.cols.length - 1) * G;
-    let y = top + (boxH - headH - lay.H) / 2; // the whole layout centred on the card
+    let y = top - 24 + (headBox - headH - lay.H) / 2; // whatever height is still left is shared above and below
     const x0 = (SHARE_W - used) / 2, rule = cssVar("--line", "#27251F");
     // the identity pieces, each centred across the card
     for (const b of head) { ctx.drawImage(img, b.x, b.y, b.w, b.h, (SHARE_W - b.w * hs) / 2, y, b.w * hs, b.h * hs); y += (b.h + headGap) * hs; }
-    if (head.length) y += G * 0.45 - headGap * hs;
+    if (head.length) y += after - headGap * hs;
     // rules: one across the top of the body, one between each pair of columns, one between the sections inside a column
     ctx.fillStyle = rule;
     ctx.fillRect(x0, Math.round(y - G * 0.22) - 1, used, 2);
