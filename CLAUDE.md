@@ -706,3 +706,6 @@ The page heading reads "Your Night Sky". The main sky panel and the skin preview
 
 ## Weekly Projection Rankings column order (Dec 2 2026, founder: "switch the matchup and projection columns")
 The table reads Rank, Player, Pos, **Matchup, Projection**, Floor, Curve, Ceiling, then the stat line (`RankingsTable.js`: the `<th>` list and `RowCells`). No CSS depends on these column positions (only columns 1-3 are sticky).
+
+## Dynasty share card layout (Dec 3 2026, founder: "the graphs are all over the place ... name, position, team, demographics centred along the top")
+The Dynasty profile's share picture (`DashboardShareButton` with `blocks=".dp-story > li"` and the new `head=".dp > .dp-name, .dp-head"`) is laid out by `toShareCard` (`app/snapshot.js`): the header pieces are cropped to their INK (`inkRect`, so a full-width heading doesn't drag in empty space) and each is centred across the card at 1.6x the body's scale (`HEAD_ZOOM`), a hairline under them, then the story sections in masonry columns (`columnsFor`: each section goes to the shortest column) that all start on one line, top-aligned, sharing one scale. Before, the columns were filled in order and each was centred vertically on its own. Other dashboards' shares (no `head`) use the same column code.

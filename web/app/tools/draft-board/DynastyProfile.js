@@ -271,7 +271,8 @@ export default function DynastyProfile({ player: p, rows, L, board, format, mode
               {/* Share sits beside the team logo, under the name (founder, Nov 17 2026) */}
               <DashboardShareButton
                 target=".dp"
-                blocks=".dp > .dp-name, .dp > .dp-head, .dp-story > li"
+                blocks=".dp-story > li"
+                head=".dp > .dp-name, .dp-head"
                 title={`${p.name}: dynasty ${p.score.toFixed(1)}`}
                 heading={`Dynasty Board · ${f.label} · ${m.label}`}
                 caption={`${p.name} in dynasty: ${p.score.toFixed(1)} (${f.label}, ${m.label}).`}

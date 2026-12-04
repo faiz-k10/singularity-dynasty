@@ -216,22 +216,47 @@ export function unionRect(el, selector) {
   out.cropW = el.offsetWidth; // the picture's width in page pixels, to scale the crop
   return out;
 }
-export function blockRects(el, selector) {
+export function blockRects(el, selector, { head } = {}) {
   const box = el.getBoundingClientRect();
-  const out = [...el.querySelectorAll(selector)].filter((b) => b.offsetHeight > 0).map((b) => { const r = b.getBoundingClientRect(); return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height }; });
+  const rel = (r) => ({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height });
+  const out = [...el.querySelectorAll(selector)].filter((b) => b.offsetHeight > 0).map((b) => rel(b.getBoundingClientRect()));
   out.cropW = el.offsetWidth; // the picture's width in page pixels: the scale for every cut (NOT the blocks' own extent, which leaves out the padding)
+  // `head`: the identity pieces (name, badges, demographics), cropped to their INK so they can be centred across the top of the card
+  if (head) out.head = [...el.querySelectorAll(head)].map((n) => inkRect(n)).filter(Boolean).map(rel);
   return out;
 }
-function columnsFor(blocks, gap, boxW, boxH) {
-  const W0 = Math.max(...blocks.map((b) => b.w)), total = blocks.reduce((a, b) => a + b.h, 0) + gap * (blocks.length - 1);
+// The tight box of what is actually drawn inside `node` (text, images, svgs), leaving out the Share button: a block-level box spans the
+// whole pane, which would stop the header from being centred.
+function inkRect(node) {
+  const rs = [];
+  const walk = (n) => {
+    if (n.nodeType === 3) { if (n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); rs.push(r.getBoundingClientRect()); } return; }
+    if (n.nodeType !== 1 || n.matches(".share-card-btn, [data-noshot]") || !n.getClientRects().length) return;
+    if (n.matches("img, svg, .dp-photo")) { rs.push(n.getBoundingClientRect()); return; }
+    for (const c of n.childNodes) walk(c);
+  };
+  walk(node);
+  const ok = rs.filter((r) => r.width > 0 && r.height > 0);
+  if (!ok.length) return null;
+  const left = Math.min(...ok.map((r) => r.left)), top = Math.min(...ok.map((r) => r.top));
+  const right = Math.max(...ok.map((r) => r.right)), bottom = Math.max(...ok.map((r) => r.bottom));
+  return { left: left - 4, top: top - 4, width: right - left + 8, height: bottom - top + 8 };
+}
+// The body blocks in k equal columns, each block going to the shortest column so far (reading order otherwise), all columns starting on
+// the same line (founder, Dec 3 2026: the share picture "feels like the graphs are all over the place" -- columns used to be filled in
+// sequence and each centred on its own height). `reserve` = the header's height above them. Picks the column count that shows it largest.
+function columnsFor(blocks, gap, boxW, boxH, reserve = 0) {
+  const W0 = Math.max(...blocks.map((b) => b.w));
   let best = null;
-  for (let k = 1; k <= Math.min(6, blocks.length); k++) {
-    const cols = [[]], target = total / k;
-    let h = 0;
-    for (const b of blocks) { if (h > 0 && h + b.h / 2 > target && cols.length < k) { cols.push([]); h = 0; } cols[cols.length - 1].push(b); h += b.h + gap; }
-    const tall = Math.max(...cols.map((c) => c.reduce((a, b) => a + b.h, 0) + gap * (c.length - 1)));
-    const s = Math.min(boxW / (cols.length * W0 + (cols.length - 1) * gap), boxH / tall);
-    if (!best || s > best.s) best = { s, cols, W0 };
+  for (let k = 1; k <= Math.min(4, blocks.length); k++) {
+    const cols = Array.from({ length: k }, () => ({ items: [], h: 0 }));
+    for (const b of blocks) {
+      const c = cols.reduce((a, x) => (x.h < a.h - 1 ? x : a));
+      c.items.push(b); c.h += (c.items.length > 1 ? gap : 0) + b.h;
+    }
+    const tall = Math.max(...cols.map((c) => c.h)) + reserve;
+    const s = Math.min(boxW / (k * W0 + (k - 1) * gap), boxH / tall);
+    if (!best || s > best.s) best = { s, cols: cols.map((c) => c.items), heights: cols.map((c) => c.h), W0 };
   }
   return best;
 }
@@ -269,14 +294,29 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
   const pad = 48, boxW = SHARE_W - 2 * pad, boxH = SHARE_H - top - pad;
   if (blocks?.length > 1) {
     const k = img.width / blocks.cropW; // picture pixels per page pixel
-    const px = blocks.map((b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k }));
-    const gap = 24 * k, lay = columnsFor(px, gap, boxW, boxH);
-    const colW = lay.W0 * lay.s, used = lay.cols.length * colW + (lay.cols.length - 1) * gap * lay.s;
+    const sc = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
+    const px = blocks.map(sc), head = (blocks.head || []).map(sc);
+    const gap = 28 * k, headGap = 10 * k;
+    // the header is drawn HEAD_ZOOM times larger than the body (the name and the identity line lead the picture), the body fills the rest
+    const HEAD_ZOOM = 1.6;
+    const headPic = head.length ? head.reduce((a, b) => a + b.h, 0) + headGap * (head.length - 1) : 0; // header height in picture pixels
+    const lay = columnsFor(px, gap, boxW, boxH, headPic * HEAD_ZOOM + gap * 1.5);
+    const s = lay.s, hs = Math.min(s * HEAD_ZOOM, ...head.map((b) => boxW / b.w));
+    const colW = lay.W0 * s, used = lay.cols.length * colW + (lay.cols.length - 1) * gap * s;
+    const bodyH = Math.max(...lay.heights) * s;
+    const headH = head.length ? headPic * hs + gap * 1.5 * s : 0;
+    let y = top + (boxH - headH - bodyH) / 2; // the whole layout centred on the card
+    // the identity pieces, each centred across the card
+    for (const b of head) { ctx.drawImage(img, b.x, b.y, b.w, b.h, (SHARE_W - b.w * hs) / 2, y, b.w * hs, b.h * hs); y += (b.h + headGap) * hs; }
+    if (head.length) {
+      y += gap * 1.5 * s - headGap * hs;
+      ctx.fillStyle = cssVar("--line", "#27251F"); ctx.fillRect((SHARE_W - used) / 2, y - gap * 0.75 * s - 1, used, 2); // a hairline between the header and the body
+    }
+    const x0 = (SHARE_W - used) / 2;
     lay.cols.forEach((col, ci) => {
-      // each column centred on its own, so a short column sits level with the middle of the tall ones (founder, Nov 17 2026)
-      let y = top + (boxH - (col.reduce((a, b) => a + b.h, 0) + gap * (col.length - 1)) * lay.s) / 2;
-      const x0 = (SHARE_W - used) / 2 + ci * (colW + gap * lay.s);
-      for (const b of col) { ctx.drawImage(img, b.x, b.y, b.w, b.h, x0, y, b.w * lay.s, b.h * lay.s); y += (b.h + gap) * lay.s; }
+      let cy = y;
+      const cx = x0 + ci * (colW + gap * s);
+      for (const b of col) { ctx.drawImage(img, b.x, b.y, b.w, b.h, cx, cy, b.w * s, b.h * s); cy += (b.h + gap) * s; }
     });
     return encode(canvas, type);
   }

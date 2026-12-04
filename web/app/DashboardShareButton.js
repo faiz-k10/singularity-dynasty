@@ -9,8 +9,8 @@ import { snapshotPng, toShareCard, uploadShare, blockRects, unionRect, warmShare
 // a link-preview card under a branded strip (`heading`), uploaded (app/api/lab-share -> /s/<id>, whose preview IS the picture) and handed to
 // the usual Share to social pop-up. It pictures what the viewer can already see, so it can never show more than their plan allows.
 // The button itself is left out of the picture. `blocks`: for a tall dashboard, the sections to lay out in columns;
-// `only`: crop the picture to the region these cover (app/snapshot.js).
-export default function DashboardShareButton({ target, blocks, only, title, caption, heading, file = "dynasty-singularity", label = "Share", className = "lab-copy" }) {
+// `head`: the identity pieces to centre across the top of that layout; `only`: crop the picture to the region these cover (app/snapshot.js).
+export default function DashboardShareButton({ target, blocks, head, only, title, caption, heading, file = "dynasty-singularity", label = "Share", className = "lab-copy" }) {
   const btn = useRef(null);
   const [open, setOpen] = useState(false);
   const urls = useRef([]);
@@ -25,7 +25,7 @@ export default function DashboardShareButton({ target, blocks, only, title, capt
       const el = btn.current?.closest(target);
       if (!el) throw new Error("Couldn't find the dashboard to share.");
       // measured before the picture is drawn, from the page as it is
-      const parts = only ? unionRect(el, only) : blocks ? blockRects(el, blocks) : null;
+      const parts = only ? unionRect(el, only) : blocks ? blockRects(el, blocks, { head }) : null;
       const shot = await snapshotPng(el);
       const card = await toShareCard(shot, { right: heading }, parts, { type: "image/jpeg" });
       const preview = URL.createObjectURL(card), full = URL.createObjectURL(shot);
@@ -41,7 +41,7 @@ export default function DashboardShareButton({ target, blocks, only, title, capt
         ],
       };
     },
-    [target, blocks, only, title, caption, heading, file]
+    [target, blocks, head, only, title, caption, heading, file]
   );
   return (
     <>
