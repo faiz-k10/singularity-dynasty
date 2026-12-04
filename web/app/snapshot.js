@@ -247,35 +247,27 @@ function inkRect(node) {
   const right = Math.max(...ok.map((r) => r.right)), bottom = Math.max(...ok.map((r) => r.bottom));
   return { left: left - 4, top: top - 4, width: right - left + 8, height: bottom - top + 8 };
 }
-// The body blocks as k BALANCED columns (founder, Dec 3 2026: "the graphs and sections are still unbalanced ... why is there more on the left
-// than on the right"; a greedy masonry and then a row grid both left ragged bottoms or empty cells): every way of sharing the blocks out over
-// k columns (an even count each, page order kept inside a column) is tried and the one whose tallest column is shortest wins; the card then
-// spreads each column's gaps so all columns end on the same line. `reserve` = the header's height above. Picks k for the largest picture.
-function balancedFor(blocks, gap, boxW, boxH, reserve = 0) {
+// The body blocks in STORY ORDER down k columns (founder, Dec 3 2026: "do not mess with the order of the sections, the point is for it to flow
+// like a story"; masonry, a row grid and reordered columns were each rejected the same day for ragged / lopsided results). Each column is a
+// run of consecutive blocks drawn at its OWN scale so the columns come out the same height ("don't be afraid to change the layout or sizes
+// slightly"), but no column more than SIZE_SPREAD times the smallest; a column still short of the common height is centred in it.
+// Of every split, the one showing the most with the least empty space wins. Returns { cols, sc, ws, H } in card pixels; `G` = column gap.
+const SIZE_SPREAD = 1.25;
+function storyColumns(blocks, gap, G, boxW, boxH) {
   const n = blocks.length, W0 = Math.max(...blocks.map((b) => b.w));
   let best = null;
-  // only even splits (six sections: 1, 2 or 3 columns): a one-section column can't stretch to the common line, so 4 columns left two short
-  const even = [2, 3, 4].some((k) => k <= n && n % k === 0);
+  const splits = (k, from = 0) => (k === 1 ? [[blocks.slice(from)]] : Array.from({ length: n - from - k + 1 }, (_, i) => i + 1).flatMap((len) => splits(k - 1, from + len).map((rest) => [blocks.slice(from, from + len), ...rest])));
   for (let k = 1; k <= Math.min(4, n); k++) {
-    if (even && n % k) continue;
-    const lo = Math.floor(n / k), hi = Math.ceil(n / k);
-    let bestCols = null, bestTall = Infinity;
-    const pick = Array(n).fill(0);
-    const walk = (i) => {
-      if (i === n) {
-        const cols = Array.from({ length: k }, () => []);
-        pick.forEach((c, j) => cols[c].push(blocks[j]));
-        if (cols.some((c) => c.length < lo || c.length > hi)) return;
-        const tall = Math.max(...cols.map((c) => c.reduce((a, b) => a + b.h, 0) + (c.length - 1) * gap));
-        if (tall < bestTall) { bestTall = tall; bestCols = cols; }
-        return;
-      }
-      const used = Math.max(-1, ...pick.slice(0, i));
-      for (let c = 0; c <= Math.min(k - 1, used + 1); c++) { pick[i] = c; walk(i + 1); } // columns in order of their first block
-    };
-    walk(0);
-    const s = Math.min(boxW / (k * W0 + (k - 1) * gap), boxH / (bestTall + reserve));
-    if (!best || s > best.s) best = { s, k, cols: bestCols, tall: bestTall, W0 };
+    for (const cols of splits(k)) {
+      const hs = cols.map((c) => c.reduce((a, b) => a + b.h, 0) + (c.length - 1) * gap);
+      const tall = Math.max(...hs);
+      const rel = hs.map((h) => Math.min(tall / h, SIZE_SPREAD)); // each column's scale relative to the tallest one's
+      const f = Math.min((boxW - (k - 1) * G) / rel.reduce((a, r) => a + r * W0, 0), boxH / tall); // the tallest column's scale
+      const sc = rel.map((r) => r * f), ws = sc.map((x) => x * W0), H = tall * f;
+      const area = ws.reduce((a, w) => a + w, 0) * H, filled = ws.reduce((a, w, i) => a + w * hs[i] * sc[i], 0);
+      const score = (filled / area) ** 2 * filled; // little empty space inside the layout, and as much of the card used as possible
+      if (!best || score > best.score) best = { score, cols, sc, ws, H, hs };
+    }
   }
   return best;
 }
@@ -316,34 +308,32 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
     const sc = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const px = blocks.map(sc), head = (blocks.head || []).map(sc);
     const gapIn = 28 * k, headGap = 10 * k;
-    // the header is drawn HEAD_ZOOM times larger than the body (the name and the identity line lead the picture), the body fills the rest
-    const HEAD_ZOOM = 1.6;
+    // the header (name, then the identity line) is sized on its own, up to about a quarter of the card's height; the body fills the rest
     const headPic = head.length ? head.reduce((a, b) => a + b.h, 0) + headGap * (head.length - 1) : 0; // header height in picture pixels
-    const gap = 2 * gapIn; // cells sit a gap either side of the rules between them
-    const lay = balancedFor(px, gap, boxW, boxH, headPic * HEAD_ZOOM + gap);
-    const s = lay.s, hs = Math.min(s * HEAD_ZOOM, ...head.map((b) => boxW / b.w));
-    const colW = lay.W0 * s, used = lay.k * colW + (lay.k - 1) * gap * s;
-    const bodyH = lay.tall * s;
-    const headH = head.length ? headPic * hs + gap * s : 0;
-    let y = top + (boxH - headH - bodyH) / 2; // the whole layout centred on the card
+    const gap = gapIn, G = 72; // the gap between sections in a column (picture px) and between columns (card px)
+    const hs = Math.min(boxW / Math.max(...head.map((b) => b.w)), (boxH * 0.24) / (headPic || 1));
+    const headH = head.length ? headPic * hs + G * 0.6 : 0;
+    const lay = storyColumns(px, gap, G, boxW, boxH - headH);
+    const used = lay.ws.reduce((a, b) => a + b, 0) + (lay.cols.length - 1) * G;
+    let y = top + (boxH - headH - lay.H) / 2; // the whole layout centred on the card
     const x0 = (SHARE_W - used) / 2, rule = cssVar("--line", "#27251F");
     // the identity pieces, each centred across the card
     for (const b of head) { ctx.drawImage(img, b.x, b.y, b.w, b.h, (SHARE_W - b.w * hs) / 2, y, b.w * hs, b.h * hs); y += (b.h + headGap) * hs; }
-    if (head.length) y += gap * s - headGap * hs;
+    if (head.length) y += G * 0.6 - headGap * hs;
     // rules: one across the top of the body, one between each pair of columns, one between the sections inside a column
     ctx.fillStyle = rule;
-    ctx.fillRect(x0, Math.round(y - gap * 0.5 * s) - 1, used, 2);
-    for (let c = 1; c < lay.k; c++) ctx.fillRect(Math.round(x0 + c * colW + (c - 0.5) * gap * s) - 1, y - gap * 0.5 * s, 2, bodyH + gap * 0.5 * s);
+    ctx.fillRect(x0, Math.round(y - G * 0.3) - 1, used, 2);
+    let cx = x0;
     lay.cols.forEach((col, ci) => {
-      const cx = x0 + ci * (colW + gap * s);
-      const own = col.reduce((a, b) => a + b.h, 0);
-      const g = col.length > 1 ? (lay.tall - own) / (col.length - 1) : 0; // this column's gap, so its last section ends on the common line
-      let cy = y;
+      const s = lay.sc[ci];
+      if (ci) { ctx.fillStyle = rule; ctx.fillRect(Math.round(cx - G / 2) - 1, y - G * 0.3, 2, lay.H + G * 0.3); }
+      let cy = y + (lay.H - lay.hs[ci] * s) / 2; // a column short of the common height sits in its middle
       col.forEach((b, i) => {
-        if (i) { ctx.fillStyle = rule; ctx.fillRect(cx, Math.round(cy - g * 0.5 * s) - 1, colW, 2); }
+        if (i) { ctx.fillStyle = rule; ctx.fillRect(cx, Math.round(cy - gap * 0.5 * s) - 1, lay.ws[ci], 2); }
         ctx.drawImage(img, b.x, b.y, b.w, b.h, cx, cy, b.w * s, b.h * s);
-        cy += (b.h + g) * s;
+        cy += (b.h + gap) * s;
       });
+      cx += lay.ws[ci] + G;
     });
     return encode(canvas, type);
   }
