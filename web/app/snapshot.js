@@ -307,22 +307,22 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
     const k = img.width / blocks.cropW; // picture pixels per page pixel
     const sc = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const px = blocks.map(sc), head = (blocks.head || []).map(sc);
-    const gapIn = 28 * k, headGap = 10 * k;
-    // the header (name, then the identity line) is sized on its own, up to about a quarter of the card's height; the body fills the rest
+    const gapIn = 28 * k, headGap = 4 * k;
+    // the header (name, then the identity line) is sized on its own, up to about a sixth of the card's height; the body fills the rest
     const headPic = head.length ? head.reduce((a, b) => a + b.h, 0) + headGap * (head.length - 1) : 0; // header height in picture pixels
     const gap = gapIn, G = 72; // the gap between sections in a column (picture px) and between columns (card px)
-    const hs = Math.min(boxW / Math.max(...head.map((b) => b.w)), (boxH * 0.24) / (headPic || 1));
-    const headH = head.length ? headPic * hs + G * 0.6 : 0;
+    const hs = Math.min(boxW / Math.max(...head.map((b) => b.w)), (boxH * 0.17) / (headPic || 1));
+    const headH = head.length ? headPic * hs + G * 0.45 : 0;
     const lay = storyColumns(px, gap, G, boxW, boxH - headH);
     const used = lay.ws.reduce((a, b) => a + b, 0) + (lay.cols.length - 1) * G;
     let y = top + (boxH - headH - lay.H) / 2; // the whole layout centred on the card
     const x0 = (SHARE_W - used) / 2, rule = cssVar("--line", "#27251F");
     // the identity pieces, each centred across the card
     for (const b of head) { ctx.drawImage(img, b.x, b.y, b.w, b.h, (SHARE_W - b.w * hs) / 2, y, b.w * hs, b.h * hs); y += (b.h + headGap) * hs; }
-    if (head.length) y += G * 0.6 - headGap * hs;
+    if (head.length) y += G * 0.45 - headGap * hs;
     // rules: one across the top of the body, one between each pair of columns, one between the sections inside a column
     ctx.fillStyle = rule;
-    ctx.fillRect(x0, Math.round(y - G * 0.3) - 1, used, 2);
+    ctx.fillRect(x0, Math.round(y - G * 0.22) - 1, used, 2);
     let cx = x0;
     lay.cols.forEach((col, ci) => {
       const s = lay.sc[ci];
