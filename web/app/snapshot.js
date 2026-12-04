@@ -219,7 +219,12 @@ export function unionRect(el, selector) {
 export function blockRects(el, selector, { head } = {}) {
   const box = el.getBoundingClientRect();
   const rel = (r) => ({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height });
-  const out = [...el.querySelectorAll(selector)].filter((b) => b.offsetHeight > 0).map((b) => rel(b.getBoundingClientRect()));
+  // each block is cut at its CONTENT box: the padding holds page-only decoration (the Dynasty profile's timeline spine and ticks)
+  const content = (b) => {
+    const r = b.getBoundingClientRect(), cs = getComputedStyle(b), p = (k) => parseFloat(cs[k]) || 0;
+    return { left: r.left + p("paddingLeft"), top: r.top + p("paddingTop"), width: r.width - p("paddingLeft") - p("paddingRight"), height: r.height - p("paddingTop") - p("paddingBottom") };
+  };
+  const out = [...el.querySelectorAll(selector)].filter((b) => b.offsetHeight > 0).map((b) => rel(content(b)));
   out.cropW = el.offsetWidth; // the picture's width in page pixels: the scale for every cut (NOT the blocks' own extent, which leaves out the padding)
   // `head`: the identity pieces (name, badges, demographics), cropped to their INK so they can be centred across the top of the card
   if (head) out.head = [...el.querySelectorAll(head)].map((n) => inkRect(n)).filter(Boolean).map(rel);
@@ -242,21 +247,19 @@ function inkRect(node) {
   const right = Math.max(...ok.map((r) => r.right)), bottom = Math.max(...ok.map((r) => r.bottom));
   return { left: left - 4, top: top - 4, width: right - left + 8, height: bottom - top + 8 };
 }
-// The body blocks in k equal columns, each block going to the shortest column so far (reading order otherwise), all columns starting on
-// the same line (founder, Dec 3 2026: the share picture "feels like the graphs are all over the place" -- columns used to be filled in
-// sequence and each centred on its own height). `reserve` = the header's height above them. Picks the column count that shows it largest.
-function columnsFor(blocks, gap, boxW, boxH, reserve = 0) {
+// The body blocks as a GRID (founder, Dec 3 2026: "the graphs and sections are still unbalanced" -- masonry columns ended at different
+// heights): k equal columns, blocks in reading order row by row, each row as tall as its tallest block, so every row's headings sit on one
+// line. `reserve` = the header's height above it. Picks the column count that shows it largest.
+function gridFor(blocks, gap, boxW, boxH, reserve = 0) {
   const W0 = Math.max(...blocks.map((b) => b.w));
   let best = null;
   for (let k = 1; k <= Math.min(4, blocks.length); k++) {
-    const cols = Array.from({ length: k }, () => ({ items: [], h: 0 }));
-    for (const b of blocks) {
-      const c = cols.reduce((a, x) => (x.h < a.h - 1 ? x : a));
-      c.items.push(b); c.h += (c.items.length > 1 ? gap : 0) + b.h;
-    }
-    const tall = Math.max(...cols.map((c) => c.h)) + reserve;
+    const rows = [];
+    for (let i = 0; i < blocks.length; i += k) rows.push(blocks.slice(i, i + k));
+    const heights = rows.map((r) => Math.max(...r.map((b) => b.h)));
+    const tall = heights.reduce((x, y) => x + y, 0) + (rows.length - 1) * gap + reserve;
     const s = Math.min(boxW / (k * W0 + (k - 1) * gap), boxH / tall);
-    if (!best || s > best.s) best = { s, cols: cols.map((c) => c.items), heights: cols.map((c) => c.h), W0 };
+    if (!best || s > best.s) best = { s, k, rows, heights, W0 };
   }
   return best;
 }
@@ -296,27 +299,28 @@ export async function toShareCard(blob, head = null, blocks = null, { type = "im
     const k = img.width / blocks.cropW; // picture pixels per page pixel
     const sc = (b) => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const px = blocks.map(sc), head = (blocks.head || []).map(sc);
-    const gap = 28 * k, headGap = 10 * k;
+    const gapIn = 28 * k, headGap = 10 * k;
     // the header is drawn HEAD_ZOOM times larger than the body (the name and the identity line lead the picture), the body fills the rest
     const HEAD_ZOOM = 1.6;
     const headPic = head.length ? head.reduce((a, b) => a + b.h, 0) + headGap * (head.length - 1) : 0; // header height in picture pixels
-    const lay = columnsFor(px, gap, boxW, boxH, headPic * HEAD_ZOOM + gap * 1.5);
+    const gap = 2 * gapIn; // cells sit a gap either side of the rules between them
+    const lay = gridFor(px, gap, boxW, boxH, headPic * HEAD_ZOOM + gap);
     const s = lay.s, hs = Math.min(s * HEAD_ZOOM, ...head.map((b) => boxW / b.w));
-    const colW = lay.W0 * s, used = lay.cols.length * colW + (lay.cols.length - 1) * gap * s;
-    const bodyH = Math.max(...lay.heights) * s;
-    const headH = head.length ? headPic * hs + gap * 1.5 * s : 0;
+    const colW = lay.W0 * s, used = lay.k * colW + (lay.k - 1) * gap * s;
+    const bodyH = (lay.heights.reduce((a, b) => a + b, 0) + (lay.rows.length - 1) * gap) * s;
+    const headH = head.length ? headPic * hs + gap * s : 0;
     let y = top + (boxH - headH - bodyH) / 2; // the whole layout centred on the card
+    const x0 = (SHARE_W - used) / 2, rule = cssVar("--line", "#27251F");
     // the identity pieces, each centred across the card
     for (const b of head) { ctx.drawImage(img, b.x, b.y, b.w, b.h, (SHARE_W - b.w * hs) / 2, y, b.w * hs, b.h * hs); y += (b.h + headGap) * hs; }
-    if (head.length) {
-      y += gap * 1.5 * s - headGap * hs;
-      ctx.fillStyle = cssVar("--line", "#27251F"); ctx.fillRect((SHARE_W - used) / 2, y - gap * 0.75 * s - 1, used, 2); // a hairline between the header and the body
-    }
-    const x0 = (SHARE_W - used) / 2;
-    lay.cols.forEach((col, ci) => {
-      let cy = y;
-      const cx = x0 + ci * (colW + gap * s);
-      for (const b of col) { ctx.drawImage(img, b.x, b.y, b.w, b.h, cx, cy, b.w * s, b.h * s); cy += (b.h + gap) * s; }
+    if (head.length) y += gap * s - headGap * hs;
+    // rules: across the top of every row, and between the columns down the whole grid
+    ctx.fillStyle = rule;
+    for (let c = 1; c < lay.k; c++) ctx.fillRect(Math.round(x0 + c * colW + (c - 0.5) * gap * s) - 1, y - gap * 0.5 * s, 2, bodyH + gap * 0.5 * s);
+    lay.rows.forEach((row, ri) => {
+      ctx.fillStyle = rule; ctx.fillRect(x0, Math.round(y - gap * 0.5 * s) - 1, used, 2);
+      row.forEach((b, ci) => ctx.drawImage(img, b.x, b.y, b.w, b.h, x0 + ci * (colW + gap * s), y, b.w * s, b.h * s));
+      y += (lay.heights[ri] + gap) * s;
     });
     return encode(canvas, type);
   }
