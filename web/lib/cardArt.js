@@ -92,11 +92,13 @@ export async function cardImage(node, { f, dl }, { cache = 3600 } = {}) {
 
 // ---- building blocks -------------------------------------------------------------------------------------------------------------------------
 
-export function Frame({ f, eyebrow, host, tool, children }) {
+export function Frame({ f, eyebrow, host, tool, children, tight }) {
   const tall = sizeOf(f) === "tall";
   const pad = tall ? 64 : 52;
+  // tight: less air above the brand bar and under it (the league card, founder Dec 6 2026: "way too much margin up here")
+  const top = tight ? (tall ? 22 : 18) : pad - 14, gap = tight ? (tall ? 20 : 14) : tall ? 40 : 26;
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.void, color: C.star, fontFamily: MONO, borderTop: `8px solid ${C.ember}`, padding: `${pad - 14}px ${pad}px ${pad - 18}px` }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.void, color: C.star, fontFamily: MONO, borderTop: `8px solid ${C.ember}`, padding: `${top}px ${pad}px ${pad - 18}px` }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
           {/* the brand lockup (Nov 17 2026): the initials logo + DYNASTY SINGULARITY in the hero bar's style (600, .34em tracking) */}
@@ -105,7 +107,7 @@ export function Frame({ f, eyebrow, host, tool, children }) {
         </div>
         {eyebrow && <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", background: C.ember, color: C.onBrand, fontWeight: 700, fontSize: tall ? 20 : 18, letterSpacing: 2, padding: "7px 14px", textTransform: "uppercase" }}>{eyebrow}</div>}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, marginTop: tall ? 40 : 26 }}>{children}</div>
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, marginTop: gap }}>{children}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `2px solid ${C.rule}`, paddingTop: 14, fontSize: tall ? 19 : 17, color: C.steel, letterSpacing: 1 }}>
         <div style={{ display: "flex" }}>{host}</div>
         <div style={{ display: "flex", textTransform: "uppercase" }}>{tool}</div>
@@ -494,7 +496,7 @@ function HorizonMap({ w, h, teams, font }) {
   // lines from striking through. THE VOID sits on the black hole itself, in white with a black halo so the letters that cross the red ring still read.
   const cornerFont = Math.round(font * 0.62), pad = 4;
   const corner = { position: "absolute", display: "flex", fontSize: cornerFont, letterSpacing: 1.5, lineHeight: 1, background: C.panel, padding: "2px 3px" };
-  const axisFont = font - 3, axisLabel = { position: "absolute", display: "flex", fontSize: axisFont, letterSpacing: 2, lineHeight: 1, color: C.steel };
+  const axisFont = font - 3, axisLabel = { position: "absolute", display: "flex", fontSize: axisFont, letterSpacing: 2, lineHeight: 1, color: C.star }; // white (founder, Dec 6 2026)
   // FUTURE runs up the y axis, a quarter turn counter-clockwise from NOW; its arrow is drawn (a rotated arrow glyph lands in the wrong place)
   const futureW = Math.round("FUTURE".length * (axisFont * 0.62 + 2)) + 2, ax = Math.round(m / 2), arrowTop = y0 - ph + 1, arrowLen = Math.round(axisFont * 1.1);
   return (
@@ -505,13 +507,13 @@ function HorizonMap({ w, h, teams, font }) {
         {[1.0, 0.75, 0.5, 0.28].map((k, i) => <path key={k} d={arc(Math.min(pw, ph) * k)} fill="none" stroke={C.red} strokeOpacity={0.12 + i * 0.07} strokeWidth={1 + i * 0.5} />)}
         <line x1={midX} y1={y0} x2={midX} y2={y0 - ph} stroke={C.steel} strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="7 5" />
         <line x1={x0} y1={midY} x2={x0 + pw} y2={midY} stroke={C.steel} strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="7 5" />
-        <line x1={x0} y1={y0} x2={x0 + pw} y2={y0} stroke={C.steel} strokeOpacity="0.5" strokeWidth="2" />
-        <line x1={x0} y1={y0} x2={x0} y2={y0 - ph} stroke={C.steel} strokeOpacity="0.5" strokeWidth="2" />
+        <line x1={x0} y1={y0} x2={x0 + pw} y2={y0} stroke={C.star} strokeOpacity="0.9" strokeWidth="2" />
+        <line x1={x0} y1={y0} x2={x0} y2={y0 - ph} stroke={C.star} strokeOpacity="0.9" strokeWidth="2" />
         <circle cx={x0} cy={y0} r={hole * 1.9} fill={C.red} fillOpacity="0.12" />
         <circle cx={x0} cy={y0} r={hole * 1.25} fill="none" stroke={C.red} strokeWidth="3" />
         <circle cx={x0} cy={y0} r={hole} fill="#000" />
         </g>
-        <path d={`M ${ax} ${arrowTop + arrowLen} L ${ax} ${arrowTop} M ${ax - 4} ${arrowTop + 5} L ${ax} ${arrowTop} L ${ax + 4} ${arrowTop + 5}`} fill="none" stroke={C.steel} strokeWidth="1.5" />
+        <path d={`M ${ax} ${arrowTop + arrowLen} L ${ax} ${arrowTop} M ${ax - 4} ${arrowTop + 5} L ${ax} ${arrowTop} L ${ax + 4} ${arrowTop + 5}`} fill="none" stroke={C.star} strokeWidth="1.5" />
       </svg>
       <div style={{ ...corner, left: x0 + pad, top: y0 - ph + pad, color: C.steel }}>ON THE RISE</div>
       <div style={{ ...corner, right: w - x0 - pw + pad, top: y0 - ph + pad, color: C.mint }}>THE DYNASTY</div>
@@ -544,8 +546,8 @@ function VerdictTable({ teams, width, height, tall }) {
   const n = teams.length;
   const head = tall ? 30 : 24;
   const rowH = Math.max(22, Math.min(tall ? 64 : 36, Math.floor((height - head) / n)));
-  const font = Math.min(tall ? 22 : 17, Math.floor(rowH * (tall ? 0.36 : 0.55)));
-  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 222, labelW = tall ? 250 : 150;
+  const font = Math.min(tall ? 22 : 16, Math.floor(rowH * (tall ? 0.36 : 0.55)));
+  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 200, labelW = tall ? 250 : 168;
   const col = (w, extra) => ({ display: "flex", width: w, flexShrink: 0, ...extra });
   const two = tall; // the tall card has room for the whole receipt under the verdict
   return (
@@ -561,7 +563,7 @@ function VerdictTable({ teams, width, height, tall }) {
         return (
           <div key={t.id} style={{ display: "flex", alignItems: "center", height: rowH, borderBottom: `1px solid ${C.rule}`, background: isLast ? "rgba(232,100,63,0.12)" : "transparent" }}>
             <div style={col(rankW, { fontSize: font, color: QUAD[t.quadrant][1], fontWeight: 700 })}>{t.rank}</div>
-            <div style={col(teamW, { fontFamily: DISPLAY, fontWeight: 800, fontSize: font + 5, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: isLast ? C.red : C.star })}>{cut(t.name, Math.floor((teamW - 8) / ((font + 5) * 0.48)))}</div>
+            <div style={col(teamW, { fontFamily: DISPLAY, fontWeight: 800, fontSize: font + (tall ? 5 : 2), lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: isLast ? C.red : C.star })}>{cut(t.name, Math.floor((teamW - 12) / ((font + (tall ? 5 : 2)) * 0.5)))}</div>
             {two ? (
               <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
                 <div style={{ display: "flex", fontWeight: 700, fontSize: font, letterSpacing: 2, textTransform: "uppercase", color }}>{v.label}</div>
@@ -570,7 +572,7 @@ function VerdictTable({ teams, width, height, tall }) {
             ) : (
               <>
                 <div style={col(labelW, { fontWeight: 700, fontSize: font - 2, letterSpacing: 1.5, textTransform: "uppercase", color, whiteSpace: "nowrap" })}>{v.label}</div>
-                <div style={col(width - rankW - teamW - labelW, { fontSize: font - 4, lineHeight: 1.1, color: C.steel })}>{v.short}</div>
+                <div style={col(width - rankW - teamW - labelW, { fontSize: font - 5, lineHeight: 1.15, color: C.steel, paddingLeft: 6 })}>{v.short}</div>
               </>
             )}
           </div>
@@ -592,6 +594,14 @@ export function LeagueCard({ f, host, data }) {
       <div style={{ display: "flex", color: C.steel, marginLeft: 10 }}>is closest to the void.</div>
     </div>
   );
+  // the footer calls out the team closest to the void by name: a dare that team's manager has to answer in the league chat (founder, Dec 6 2026:
+  // "something that is guaranteed to drive engagement")
+  const callout = (
+    <div style={{ display: "flex", alignItems: "center", fontWeight: 700, letterSpacing: 1.5, marginLeft: 24, whiteSpace: "nowrap" }}>
+      <div style={{ display: "flex", color: C.red }}>{cut(last.name, tall ? 20 : 22)}</div>
+      <div style={{ display: "flex", color: C.star, marginLeft: 12 }}>{tall ? "· anything to say?" : "· anything to say for yourself?"}</div>
+    </div>
+  );
   const title = (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <Label size={tall ? 20 : 15} color={C.steel}>{sub}</Label>
@@ -601,13 +611,13 @@ export function LeagueCard({ f, host, data }) {
   );
   if (!tall) {
     return (
-      <Frame f={f} host={host} tool="Dynasty Board · Season Simulations" eyebrow="The Event Horizon">
+      <Frame f={f} host={host} tool={callout} eyebrow="The Event Horizon" tight>
         <div style={{ display: "flex", flexGrow: 1 }}>
-          <HorizonMap w={420} h={420} teams={teams} font={14} />
+          <HorizonMap w={420} h={462} teams={teams} font={14} />
           <div style={{ display: "flex", flexDirection: "column", marginLeft: 30, flexGrow: 1 }}>
             {title}
             <div style={{ display: "flex", marginTop: 12 }}>
-              <VerdictTable teams={teams} width={646} height={420 - 12 - (titleSize + 60)} tall={false} />
+              <VerdictTable teams={teams} width={646} height={462 - 12 - (titleSize + 60)} tall={false} />
             </div>
           </div>
         </div>
@@ -615,13 +625,13 @@ export function LeagueCard({ f, host, data }) {
     );
   }
   return (
-    <Frame f={f} host={host} tool="Dynasty Board · Season Simulations" eyebrow="The Event Horizon">
+    <Frame f={f} host={host} tool={callout} eyebrow="The Event Horizon" tight>
       {title}
       <div style={{ display: "flex", marginTop: 22 }}>
         <HorizonMap w={952} h={430} teams={teams} font={17} />
       </div>
       <div style={{ display: "flex", marginTop: 22 }}>
-        <VerdictTable teams={teams} width={952} height={1350 - 8 - 50 - 56 - 40 - 64 - (titleSize + 90) - 452 - 22 - 10} tall />
+        <VerdictTable teams={teams} width={952} height={1350 - 8 - 22 - 56 - 20 - 64 - (titleSize + 90) - 452 - 22 - 10} tall />
       </div>
     </Frame>
   );
