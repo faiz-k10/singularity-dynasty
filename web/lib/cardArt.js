@@ -491,7 +491,7 @@ function HorizonMap({ w, h, teams, font }) {
   const arc = (r) => `M ${x0 + r} ${y0} A ${r} ${r} 0 0 0 ${x0} ${y0 - r}`;
   const last = teams[teams.length - 1];
   // corner labels: smaller than the team names, tucked into the plot's four outer corners (founder, Dec 6 2026); the backing keeps the dashed
-  // lines from striking through. THE VOID sits on the black hole itself, in white so it reads over the black and the red ring.
+  // lines from striking through. THE VOID sits on the black hole itself, in white with a black halo so the letters that cross the red ring still read.
   const cornerFont = Math.round(font * 0.62), pad = 4;
   const corner = { position: "absolute", display: "flex", fontSize: cornerFont, letterSpacing: 1.5, lineHeight: 1, background: C.panel, padding: "2px 3px" };
   const axisFont = font - 3, axisLabel = { position: "absolute", display: "flex", fontSize: axisFont, letterSpacing: 2, lineHeight: 1, color: C.steel };
@@ -515,7 +515,7 @@ function HorizonMap({ w, h, teams, font }) {
       </svg>
       <div style={{ ...corner, left: x0 + pad, top: y0 - ph + pad, color: C.steel }}>ON THE RISE</div>
       <div style={{ ...corner, right: w - x0 - pw + pad, top: y0 - ph + pad, color: C.mint }}>THE DYNASTY</div>
-      <div style={{ ...corner, left: x0 + pad, bottom: h - y0 + pad + 2, background: "transparent", color: C.star, fontWeight: 700 }}>THE VOID</div>
+      <div style={{ ...corner, left: x0 + pad, bottom: h - y0 + pad + 2, background: "transparent", color: C.star, fontWeight: 700, textShadow: "0 0 2px #000, 0 0 3px #000, 0 0 5px #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000" }}>THE VOID</div>
       <div style={{ ...corner, right: w - x0 - pw + pad, bottom: h - y0 + pad + 2, color: C.star }}>LAST RIDE</div>
       <div style={{ ...axisLabel, right: w - x0 - pw, bottom: Math.round((m - axisFont) / 2) }}>NOW →</div>
       <div style={{ ...axisLabel, justifyContent: "center", width: futureW, height: axisFont, left: Math.round(ax - futureW / 2), top: Math.round(arrowTop + arrowLen + 6 + futureW / 2 - axisFont / 2), transform: "rotate(-90deg)" }}>FUTURE</div>
