@@ -266,7 +266,7 @@ export async function cardFromToken(token) {
       data,
       title: `${L.name}: the Event Horizon`,
       description: `Every team in ${L.name} on two numbers: this season's best lineup and its dynasty future. ${top.name} leads; ${last.name} is closest to the void. From Dynasty Singularity.`,
-      caption: `Every team in ${L.name}, mapped. ${top.name} sits on top. ${last.name} is closest to the void. Where did yours land?`,
+      caption: `Every team in ${L.name}. ${top.name} sits on top. ${last.name} is closest to the void. Where did yours land?`,
       tool: { href: "/tools/draft-board", label: "See the Dynasty Board" },
     };
   }

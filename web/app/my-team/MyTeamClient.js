@@ -1050,7 +1050,7 @@ export default function MyTeamClient({
                       {/* the Event Horizon league card: every team in this league, for the league chat (lib/leagueCard.js) */}
                       <ShareCardButton
                         card={{ kind: "l", id: String(t.platform_league_id) }}
-                        caption={`Every team in ${t.league_name || "our league"}, mapped. Where did yours land?`}
+                        caption={`Every team in ${t.league_name || "our league"}. Where did yours land?`}
                         file={`singularity-${(t.league_name || "league").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                         label="Share League Map"
                         className="my-team-share"
