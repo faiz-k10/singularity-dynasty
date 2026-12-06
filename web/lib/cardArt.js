@@ -490,8 +490,13 @@ function HorizonMap({ w, h, teams, font }) {
   const midX = px({ x: 0.5 }), midY = py({ y: 0.5 }); // the quadrant lines cross where the league's middle team would sit
   const arc = (r) => `M ${x0 + r} ${y0} A ${r} ${r} 0 0 0 ${x0} ${y0 - r}`;
   const last = teams[teams.length - 1];
-  const corner = { position: "absolute", display: "flex", fontSize: font - 2, letterSpacing: 2, lineHeight: 1, background: C.panel, padding: "3px 4px" }; // the backing keeps the dashed lines from striking through
-  const pad = Math.round(font * 0.9);
+  // corner labels: smaller than the team names, tucked into the plot's four outer corners (founder, Dec 6 2026); the backing keeps the dashed
+  // lines from striking through. THE VOID sits on the black hole itself, in white so it reads over the black and the red ring.
+  const cornerFont = Math.round(font * 0.62), pad = 4;
+  const corner = { position: "absolute", display: "flex", fontSize: cornerFont, letterSpacing: 1.5, lineHeight: 1, background: C.panel, padding: "2px 3px" };
+  const axisFont = font - 3, axisLabel = { position: "absolute", display: "flex", fontSize: axisFont, letterSpacing: 2, lineHeight: 1, color: C.steel };
+  // FUTURE runs up the y axis, a quarter turn counter-clockwise from NOW; its arrow is drawn (a rotated arrow glyph lands in the wrong place)
+  const futureW = Math.round("FUTURE".length * (axisFont * 0.62 + 2)) + 2, ax = Math.round(m / 2), arrowTop = y0 - ph + 1, arrowLen = Math.round(axisFont * 1.1);
   return (
     <div style={{ display: "flex", position: "relative", width: w, height: h, background: C.panel, border: `2px solid ${C.rule}` }}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -506,13 +511,14 @@ function HorizonMap({ w, h, teams, font }) {
         <circle cx={x0} cy={y0} r={hole * 1.25} fill="none" stroke={C.red} strokeWidth="3" />
         <circle cx={x0} cy={y0} r={hole} fill="#000" />
         </g>
+        <path d={`M ${ax} ${arrowTop + arrowLen} L ${ax} ${arrowTop} M ${ax - 4} ${arrowTop + 5} L ${ax} ${arrowTop} L ${ax + 4} ${arrowTop + 5}`} fill="none" stroke={C.steel} strokeWidth="1.5" />
       </svg>
       <div style={{ ...corner, left: x0 + pad, top: y0 - ph + pad, color: C.steel }}>ON THE RISE</div>
       <div style={{ ...corner, right: w - x0 - pw + pad, top: y0 - ph + pad, color: C.mint }}>THE DYNASTY</div>
-      <div style={{ ...corner, left: x0 + hole * 1.9 + pad, bottom: h - y0 + pad, color: C.red }}>THE VOID</div>
-      <div style={{ ...corner, right: w - x0 - pw + pad, bottom: h - y0 + pad, color: C.star }}>LAST RIDE</div>
-      <div style={{ ...corner, right: w - x0 - pw, bottom: Math.round((m - font) / 2), fontSize: font - 3, color: C.steel }}>NOW →</div>
-      <div style={{ ...corner, left: x0, top: Math.round((m - font) / 2), fontSize: font - 3, color: C.steel }}>FUTURE ↑</div>
+      <div style={{ ...corner, left: x0 + pad, bottom: h - y0 + pad + 2, background: "transparent", color: C.star, fontWeight: 700 }}>THE VOID</div>
+      <div style={{ ...corner, right: w - x0 - pw + pad, bottom: h - y0 + pad + 2, color: C.star }}>LAST RIDE</div>
+      <div style={{ ...axisLabel, right: w - x0 - pw, bottom: Math.round((m - axisFont) / 2) }}>NOW →</div>
+      <div style={{ ...axisLabel, justifyContent: "center", width: futureW, height: axisFont, left: Math.round(ax - futureW / 2), top: Math.round(arrowTop + arrowLen + 6 + futureW / 2 - axisFont / 2), transform: "rotate(-90deg)" }}>FUTURE</div>
       {/* names first, so a dot always sits on top of a neighbour's name backing */}
       {teams.map((t) => (
         <div key={`n${t.id}`} style={{ position: "absolute", display: "flex", left: px(t) + dot / 2 + Math.round(dot * 0.35) - 4, top: py(t) - nameFont * 0.62 - 2, fontSize: nameFont, lineHeight: 1, whiteSpace: "nowrap", background: C.panel, padding: "2px 4px", color: t === last ? C.red : C.star, fontWeight: t === last ? 700 : 400 }}>
