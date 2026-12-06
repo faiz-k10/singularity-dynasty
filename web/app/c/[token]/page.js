@@ -10,13 +10,13 @@ export async function generateMetadata({ params }) {
   return { ...cardMetadata({ title: c.title, description: c.description, image: `/c/${token}/image` }), robots: { index: false, follow: true } };
 }
 
-const EYEBROW = { p: "Weekly Projection Rankings", d: "Dynasty Board", s: "Start / sit" };
+const EYEBROW = { p: "Weekly Projection Rankings", d: "Dynasty Board", s: "Start / sit", l: "The Event Horizon" };
 
 export default async function CardPage({ params, searchParams }) {
   const [{ token }, sp] = await Promise.all([params, searchParams]);
   const c = await cardFromToken(token);
   if (!c) notFound();
-  const name = c.card.k === "s" ? `${c.card.a[0]}-vs-${c.card.b[0]}` : c.card.n || c.data.player?.name || "card";
+  const name = c.card.k === "s" ? `${c.card.a[0]}-vs-${c.card.b[0]}` : c.card.n || c.data.player?.name || c.data.league?.name || "card";
   return (
     <ShareCardPage
       eyebrow={EYEBROW[c.card.k]}

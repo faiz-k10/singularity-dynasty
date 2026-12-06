@@ -9,6 +9,7 @@ import { startBackgroundTimer } from "@/lib/backgroundTimer";
 import { lookupSleeperTeams, saveTeam, deleteTeam, setBuyIn, refreshSavedTeams, pollLiveScores, getRosterNews } from "./actions";
 import TeamBadge from "../tools/TeamBadge";
 import BrandMark from "../BrandMark";
+import ShareCardButton from "../ShareCardButton";
 import LeagueDashboard, { summarizeLeagues } from "./LeagueDashboard";
 import RosterNews from "./RosterNews";
 import PanelBoard, { StaticPanel } from "./PanelBoard";
@@ -1054,6 +1055,14 @@ export default function MyTeamClient({
                   actions={
                     <>
                       <BuyInField teamId={t.id} value={buyIns[t.id] ?? t.buy_in ?? null} disabled={buyInSavingId === t.id} onSave={handleSetBuyIn} />
+                      {/* the Event Horizon league card: every team in this league, for the league chat (lib/leagueCard.js) */}
+                      <ShareCardButton
+                        card={{ kind: "l", id: String(t.platform_league_id) }}
+                        caption={`Every team in ${t.league_name || "our league"}, mapped. Where did yours land?`}
+                        file={`singularity-${(t.league_name || "league").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                        label="Share League Map"
+                        className="my-team-share"
+                      />
                       <button
                         type="button"
                         className="my-team-remove"

@@ -52,6 +52,13 @@ export async function POST(request) {
   } else if (body.kind === "d") {
     if (!(await canCardDynasty(body.id, full))) return bad("That player isn't on your plan's board.", 403);
     token = signCard({ k: "d", id: body.id, f: body.f, m: body.m }, cardSecret());
+  } else if (body.kind === "l") {
+    // a league card only for a member who has that league saved (it names every team in it)
+    if (!user) return bad("Sign in to share your league.", 401);
+    const id = String(body.id || "");
+    const { data: own } = await supabase.from("saved_teams").select("id").eq("user_id", user.id).eq("platform_league_id", id).limit(1).maybeSingle();
+    if (!own) return bad("Save this league on My Team first.", 403);
+    token = signCard({ k: "l", id }, cardSecret());
   } else if (body.kind === "token") {
     token = body.token; // re-sharing a card someone else made: the same card, with this viewer's own referral code
   } else if (body.kind === "receipts" || body.kind === "smash") {

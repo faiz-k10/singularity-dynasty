@@ -6,6 +6,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 //   p  one player's week     { k: "p", s: season, w: week, n: name, pos }
 //   d  one player's dynasty  { k: "d", id, f: "sf" | "1qb", m: "contender" | "rebuilder" }
 //   s  start / sit           { k: "s", s, w, a: [name, pos], b: [name, pos] }
+//   l  a whole Sleeper league (the Event Horizon card)  { k: "l", id: league id }
 
 const POS = new Set(["QB", "RB", "WR", "TE"]);
 const name = (v) => typeof v === "string" && v.length >= 2 && v.length <= 60;
@@ -19,6 +20,7 @@ export function cleanCard(c) {
   if (c.k === "p" && season(c.s) && week(c.w) && name(c.n) && POS.has(c.pos)) return { k: "p", s: c.s, w: c.w, n: c.n, pos: c.pos };
   if (c.k === "d" && name(c.id) && (c.f === "sf" || c.f === "1qb") && (c.m === "contender" || c.m === "rebuilder")) return { k: "d", id: c.id, f: c.f, m: c.m };
   if (c.k === "s" && season(c.s) && week(c.w) && pair(c.a) && pair(c.b) && c.a[0] !== c.b[0]) return { k: "s", s: c.s, w: c.w, a: [c.a[0], c.a[1]], b: [c.b[0], c.b[1]] };
+  if (c.k === "l" && typeof c.id === "string" && /^\d{6,24}$/.test(c.id)) return { k: "l", id: c.id };
   return null;
 }
 

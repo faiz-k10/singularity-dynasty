@@ -466,3 +466,155 @@ export function SmashCard({ f, host, data }) {
     </Frame>
   );
 }
+
+// ---- the league card: the Event Horizon -------------------------------------------------------------------------------------------------------
+// Every team in one league on a map: across = NOW (the season simulations' best lineup), up = FUTURE (the Dynasty Board's Rebuilder best lineup),
+// the black hole in the corner where both run out. Then the league ranked, and the titles. Data: lib/cardData.js leagueCardData.
+const QUAD = { dynasty: ["THE DYNASTY", C.mint], lastRide: ["LAST RIDE", C.star], rising: ["ON THE RISE", C.steel], void: ["THE VOID", C.red] };
+const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+function HorizonMap({ w, h, teams, font }) {
+  const pad = 26, ox = pad, oy = h - pad, span = Math.min(w, h) - 2 * pad;
+  const px = (t) => ox + (0.12 + 0.8 * t.x) * (w - 2 * pad);
+  const py = (t) => oy - (0.12 + 0.78 * t.y) * (h - 2 * pad);
+  const arc = (r) => `M ${ox + r} ${oy} A ${r} ${r} 0 0 0 ${ox} ${oy - r}`;
+  const last = teams[teams.length - 1];
+  return (
+    <div style={{ display: "flex", position: "relative", width: w, height: h, background: C.panel, border: `2px solid ${C.rule}` }}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", left: 0, top: 0 }}>
+        <line x1={ox} y1={oy} x2={w - 8} y2={oy} stroke={C.rule} strokeWidth="2" />
+        <line x1={ox} y1={oy} x2={ox} y2={8} stroke={C.rule} strokeWidth="2" />
+        <line x1={ox + (w - 2 * pad) / 2} y1={oy} x2={ox + (w - 2 * pad) / 2} y2={pad} stroke={C.rule} strokeWidth="1" strokeDasharray="4 6" />
+        <line x1={ox} y1={oy - (h - 2 * pad) / 2} x2={w - pad} y2={oy - (h - 2 * pad) / 2} stroke={C.rule} strokeWidth="1" strokeDasharray="4 6" />
+        {[0.95, 0.72, 0.5, 0.3].map((k, i) => <path key={k} d={arc(span * k)} fill="none" stroke={C.red} strokeOpacity={0.1 + i * 0.08} strokeWidth={1 + i * 0.6} />)}
+        <circle cx={ox} cy={oy} r={span * 0.16} fill={C.red} fillOpacity="0.14" />
+        <circle cx={ox} cy={oy} r={span * 0.105} fill="none" stroke={C.red} strokeWidth="3" />
+        <circle cx={ox} cy={oy} r={span * 0.085} fill="#000" />
+        {teams.map((t) => <circle key={t.id} cx={px(t)} cy={py(t)} r={t === last ? 9 : 7} fill={QUAD[t.quadrant][1]} stroke={C.void} strokeWidth="2" />)}
+      </svg>
+      {teams.map((t) => {
+        const left = t.x > 0.62;
+        return (
+          <div key={t.id} style={{ display: "flex", position: "absolute", top: py(t) - font * 0.75, ...(left ? { right: w - px(t) + 13 } : { left: px(t) + 13 }), fontSize: font, fontWeight: 700, color: t === last ? C.red : C.star, whiteSpace: "nowrap" }}>
+            {cut(t.name, 15)}
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", position: "absolute", right: pad, top: 10, fontSize: font - 2, letterSpacing: 2, color: C.mint }}>THE DYNASTY</div>
+      <div style={{ display: "flex", position: "absolute", left: pad + 8, top: 10, fontSize: font - 2, letterSpacing: 2, color: C.steel }}>ON THE RISE</div>
+      <div style={{ display: "flex", position: "absolute", right: pad, bottom: pad + 6, fontSize: font - 2, letterSpacing: 2, color: C.star }}>LAST RIDE</div>
+      <div style={{ display: "flex", position: "absolute", left: pad + span * 0.2, bottom: pad + 6, fontSize: font - 2, letterSpacing: 2, color: C.red }}>← THE VOID</div>
+      <div style={{ display: "flex", position: "absolute", right: pad, bottom: 3, fontSize: font - 4, letterSpacing: 2, color: C.steel }}>NOW →</div>
+      <div style={{ display: "flex", position: "absolute", left: 4, top: 10, fontSize: font - 4, letterSpacing: 2, color: C.steel, transform: "rotate(-90deg) translate(-40px, -36px)" }}>FUTURE →</div>
+    </div>
+  );
+}
+
+function Bar({ share, color, w, h }) {
+  return (
+    <div style={{ display: "flex", width: w, height: h, background: C.panel2 }}>
+      <div style={{ display: "flex", width: Math.max(2, Math.round(share * w)), height: h, background: color }} />
+    </div>
+  );
+}
+
+function LeagueTable({ teams, width, height, tall }) {
+  const n = teams.length;
+  const head = tall ? 30 : 24;
+  const rowH = Math.max(22, Math.min(tall ? 52 : 36, Math.floor((height - head) / n)));
+  const font = Math.min(tall ? 22 : 18, Math.floor(rowH * 0.58));
+  const hasOdds = teams.some((t) => t.playoffOdds != null);
+  const nameW = width - (tall ? 520 : 400) - (hasOdds ? (tall ? 90 : 64) : 0);
+  const barW = tall ? 130 : 92;
+  const num = (v) => Math.round(v).toLocaleString("en-US");
+  const col = (w, extra) => ({ display: "flex", width: w, flexShrink: 0, ...extra });
+  return (
+    <div style={{ display: "flex", flexDirection: "column", width }}>
+      <div style={{ display: "flex", alignItems: "center", height: head, fontSize: tall ? 15 : 13, letterSpacing: 2, color: C.steel, borderBottom: `2px solid ${C.rule}` }}>
+        <div style={col(tall ? 46 : 34)}>#</div>
+        <div style={col(nameW)}>TEAM</div>
+        <div style={col(barW + (tall ? 76 : 58), { whiteSpace: "nowrap" })}>NOW · PTS</div>
+        <div style={col(barW + (tall ? 68 : 52), { whiteSpace: "nowrap" })}>FUTURE</div>
+        {hasOdds && <div style={col(tall ? 90 : 64, { justifyContent: "flex-end" })}>PLAYOFFS</div>}
+      </div>
+      {teams.map((t, i) => {
+        const [word, color] = QUAD[t.quadrant];
+        return (
+          <div key={t.id} style={{ display: "flex", alignItems: "center", height: rowH, fontSize: font, borderBottom: `1px solid ${C.rule}`, background: i === n - 1 ? "rgba(232,100,63,0.12)" : "transparent" }}>
+            <div style={col(tall ? 46 : 34, { color: C.steel })}>{t.rank}</div>
+            <div style={col(nameW, { flexDirection: "column" })}>
+              <div style={{ display: "flex", fontFamily: DISPLAY, fontWeight: 800, fontSize: font + 4, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: i === n - 1 ? C.red : C.star }}>{cut(t.name, Math.floor(nameW / ((font + 4) * 0.55)))}</div>
+              {rowH >= 30 && <div style={{ display: "flex", fontSize: font - 6, letterSpacing: 2, color, marginTop: 2 }}>{word}</div>}
+            </div>
+            <div style={col(barW + (tall ? 76 : 58), { alignItems: "center" })}>
+              <Bar share={t.nowShare} color={C.mint} w={barW} h={Math.max(6, Math.round(rowH * 0.24))} />
+              <div style={{ display: "flex", marginLeft: 8, fontSize: font - 2 }}>{num(t.nowPts)}</div>
+            </div>
+            <div style={col(barW + (tall ? 68 : 52), { alignItems: "center" })}>
+              <Bar share={t.futureShare} color={C.star} w={barW} h={Math.max(6, Math.round(rowH * 0.24))} />
+              <div style={{ display: "flex", marginLeft: 8, fontSize: font - 2 }}>{t.futurePts.toFixed(1)}</div>
+            </div>
+            {hasOdds && <div style={col(tall ? 90 : 64, { justifyContent: "flex-end", color: t.playoffOdds >= 0.5 ? C.mint : C.red, fontWeight: 700 })}>{t.playoffOdds == null ? "—" : t.playoffOdds >= 0.995 ? ">99%" : t.playoffOdds <= 0.005 ? "<1%" : `${Math.round(t.playoffOdds * 100)}%`}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function LeagueCard({ f, host, data }) {
+  const tall = sizeOf(f) === "tall";
+  const { league: L, teams, awards } = data;
+  const last = teams[teams.length - 1];
+  const titleSize = nameSize(L.name, tall ? 950 : 640, tall ? 76 : 48);
+  const sub = `${L.format} · ${L.teams} teams${data.simWeek ? ` · through week ${data.simWeek.week - 1}` : ""}`;
+  const headline = (
+    <div style={{ display: "flex", flexWrap: "wrap", fontSize: tall ? 26 : 19, marginTop: tall ? 14 : 8 }}>
+      <div style={{ display: "flex", color: C.red, fontWeight: 700 }}>{last.name}</div>
+      <div style={{ display: "flex", color: C.steel, marginLeft: 10 }}>is closest to the void.</div>
+    </div>
+  );
+  const title = (
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <Label size={tall ? 20 : 15} color={C.steel}>{sub}</Label>
+      <div style={{ display: "flex", fontFamily: DISPLAY, fontWeight: 800, fontSize: titleSize, lineHeight: 0.95, textTransform: "uppercase", letterSpacing: 1, marginTop: 6 }}>{L.name}</div>
+      {headline}
+    </div>
+  );
+  if (!tall) {
+    return (
+      <Frame f={f} host={host} tool="Dynasty Board · Season Simulations" eyebrow="The Event Horizon">
+        <div style={{ display: "flex", flexGrow: 1 }}>
+          <HorizonMap w={420} h={420} teams={teams} font={14} />
+          <div style={{ display: "flex", flexDirection: "column", marginLeft: 30, flexGrow: 1 }}>
+            {title}
+            <div style={{ display: "flex", marginTop: 12 }}>
+              <LeagueTable teams={teams} width={646} height={420 - 12 - (titleSize + 60)} tall={false} />
+            </div>
+          </div>
+        </div>
+      </Frame>
+    );
+  }
+  const shown = awards.slice(0, 4);
+  return (
+    <Frame f={f} host={host} tool="Dynasty Board · Season Simulations" eyebrow="The Event Horizon">
+      {title}
+      <div style={{ display: "flex", marginTop: 24 }}>
+        <HorizonMap w={560} h={500} teams={teams} font={17} />
+        <div style={{ display: "flex", flexDirection: "column", marginLeft: 28, flexGrow: 1 }}>
+          {shown.map((a) => (
+            <div key={a.key} style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${a.key === "void" || a.key === "cold" ? C.red : C.rule}`, paddingTop: 10, marginBottom: 18 }}>
+              <Label size={15} color={a.key === "void" || a.key === "cold" ? C.red : C.steel}>{a.title}</Label>
+              <div style={{ display: "flex", fontFamily: DISPLAY, fontWeight: 800, fontSize: nameSize(a.team, 360, 36), lineHeight: 1, textTransform: "uppercase", marginTop: 6 }}>{a.team}</div>
+              <div style={{ display: "flex", fontSize: 16, color: C.steel, marginTop: 4 }}>{a.value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: "flex", marginTop: 24 }}>
+        <LeagueTable teams={teams} width={952} height={1350 - 8 - 50 - 56 - 40 - 64 - (titleSize + 90) - 524 - 24 + 30} tall />
+      </div>
+    </Frame>
+  );
+}

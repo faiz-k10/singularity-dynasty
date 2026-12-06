@@ -3,8 +3,11 @@ import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { fetchAllRows } from "@/lib/fetchAllRows";
-import { findBio } from "@/lib/portfolio";
-import { getPlayerBiosByNamePos } from "@/lib/sleeper";
+import { findBio, findNameKey, normalizePlayerName } from "@/lib/portfolio";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchSleeperLeague, fetchSleeperRosters, fetchSleeperLeagueUsers, getSleeperPlayers, getPlayerBiosByNamePos } from "@/lib/sleeper";
+import { getCachedWeekData } from "@/app/tools/player-simulations/data";
+import { buildLeagueCard, isSuperflex, TOP_ASSETS } from "@/lib/leagueCard";
 import { indexLeans, flagFor } from "@/lib/defenseLeans";
 import { isBye } from "@/lib/bye";
 import { weekReceipts } from "@/lib/receipts";
@@ -254,6 +257,19 @@ export async function cardFromToken(token) {
       tool: { href: "/tools/draft-board", label: "See the whole dynasty board" },
     };
   }
+  if (card.k === "l") {
+    const data = await leagueCardData(card.id);
+    if (!data) return null;
+    const L = data.league, top = data.teams[0], last = data.teams[data.teams.length - 1];
+    return {
+      card,
+      data,
+      title: `${L.name}: the Event Horizon`,
+      description: `Every team in ${L.name} on two numbers: this season's best lineup and its dynasty future. ${top.name} leads; ${last.name} is closest to the void. From Dynasty Singularity.`,
+      caption: `Every team in ${L.name}, mapped. ${top.name} sits on top. ${last.name} is closest to the void. Where did yours land?`,
+      tool: { href: "/tools/draft-board", label: "See the Dynasty Board" },
+    };
+  }
   const [a, b] = await Promise.all([weeklyCardPlayer(card.s, card.w, card.a[0], card.a[1]), weeklyCardPlayer(card.s, card.w, card.b[0], card.b[1])]);
   if (!a || !b) return null;
   const usable = (p) => !p.bye && !p.out;
@@ -272,5 +288,61 @@ export async function cardFromToken(token) {
     description: `${a.player.name} ${projWord(a.player)} vs ${b.player.name} ${projWord(b.player)}, by median projection. From Dynasty Singularity.`,
     caption: `Start / sit, week ${card.w}: ${a.player.name} (${projWord(a.player)}) or ${b.player.name} (${projWord(b.player)})? ${winner ? `The pick: ${winner.name}.` : neither ? "Neither plays this week." : "Too close to call."}`,
     tool: { href: `/tools/compare-players?p1=${encodeURIComponent(a.player.name)}&p2=${encodeURIComponent(b.player.name)}`, label: "Compare them side by side" },
+  };
+}
+
+// ---- the league card ------------------------------------------------------------------------------------------------------------------------
+
+// One Sleeper league as the Event Horizon card (lib/leagueCard.js): every team's best lineup by the season simulations (NOW) and by the Dynasty
+// Board's Rebuilder scores (FUTURE), in the league's own format. Rosters are read live from Sleeper (cached), playoff odds from the newest saved
+// snapshot of the league. Null when Sleeper doesn't know the league.
+const byPosName = (rows, nameOf, posOf) => {
+  const out = {};
+  for (const r of rows) (out[posOf(r)] ??= {})[normalizePlayerName(nameOf(r))] ??= r;
+  return out;
+};
+export async function leagueCardData(leagueId) {
+  const [league, rosters, users] = await Promise.all([fetchSleeperLeague(leagueId), fetchSleeperRosters(leagueId), fetchSleeperLeagueUsers(leagueId)]);
+  if (!league?.league_id || !rosters.length) return null;
+  const [dict, dyn, sims, saved] = await Promise.all([
+    getSleeperPlayers(),
+    getDynastyData(),
+    getCachedWeekData(),
+    createAdminClient().from("saved_teams").select("settings->season").eq("platform_league_id", String(leagueId)).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const sf = isSuperflex(league.roster_positions);
+  const fmt = sf ? "sf" : "1qb";
+  const all = rowsFromData(dyn);
+  const contender = scoreRows(all, fmt, "contender");
+  const topIds = new Set(contender.slice(0, TOP_ASSETS).map((r) => r.id));
+  const fut = byPosName(scoreRows(all, fmt, "rebuilder"), (r) => r.name, (r) => r.pos);
+  const now = byPosName(contender, (r) => r.name, (r) => r.pos);
+  const sim = byPosName(sims.rows || [], (r) => r.player_name, (r) => r.position);
+  const at = (map, name, pos) => {
+    const m = map[pos];
+    const k = m && findNameKey(m, name);
+    return k == null ? null : m[k];
+  };
+  const odds = new Map((saved.data?.season?.standings || []).map((s) => [String(s.id), s.playoffOdds]));
+  const userOf = new Map(users.map((u) => [u.user_id, u]));
+  const teams = rosters.map((r) => {
+    const u = userOf.get(r.owner_id);
+    const name = (u?.metadata?.team_name || u?.display_name || `Team ${r.roster_id}`).trim();
+    const players = (r.players || []).map((id) => {
+      const p = dict[id];
+      if (!p || !["QB", "RB", "WR", "TE"].includes(p.position)) return null;
+      const full = `${p.first_name || ""} ${p.last_name || ""}`.trim();
+      const d = at(now, full, p.position), f = at(fut, full, p.position), s = at(sim, full, p.position);
+      return { name: full, pos: p.position, age: d?.age ?? p.age ?? null, sim: s?.median ?? null, future: f?.score ?? null, move: d?.move ?? null, top: d ? topIds.has(d.id) : false };
+    }).filter(Boolean);
+    const o = odds.get(String(r.roster_id));
+    return { id: r.roster_id, name, players, playoffOdds: typeof o === "number" ? o : null };
+  });
+  const card = buildLeagueCard(teams, league.roster_positions);
+  return {
+    league: { id: String(league.league_id), name: league.name || "Your league", season: league.season, format: sf ? "Superflex" : "1QB", teams: teams.length },
+    simWeek: sims.latest || null,
+    dynastyBuilt: dyn.built,
+    ...card,
   };
 }

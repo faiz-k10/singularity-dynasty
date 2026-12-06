@@ -3142,11 +3142,12 @@ tr.stat-row-selected td{background:var(--void-panel);}
 .my-team-portfolio{margin-top:0;} /* it sits inside a panel now, which already pads it (Dec 1 2026) */
 /* Exposure cell: "3/5 · 60%" label with a share-bar under it. */
 .portfolio-exposure{display:inline-flex; flex-direction:column; gap:4px; min-width:96px;}
-.my-team-remove{
+.my-team-remove, .my-team-share{
   background:transparent; border:1px solid var(--line); color:var(--star-dim);
   border-radius:2px; padding:5px 14px; font-size:12px; cursor:pointer; transition:border-color .2s ease, color .2s ease;
 }
 .my-team-remove:hover{border-color:var(--down); color:var(--down);}
+.my-team-share:hover{border-color:var(--ember); color:var(--star);}
 .my-team-add:hover, .my-team-add.is-on{border-color:var(--rule-strong); color:var(--star);}
 /* Proj/Live x You/Opp figure on the right of a saved team's summary bar
    -- replaces the plain "· proj 146.6-96.7" text MatchupLine used to

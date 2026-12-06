@@ -1,7 +1,7 @@
 import { cardFromToken, latestWeek } from "@/lib/cardData";
 import { getPlayerBiosByNamePos } from "@/lib/sleeper";
 import { findBio } from "@/lib/portfolio";
-import { cardImage, cardRequest, teamLogo, photo, PlayerCard, DynastyCard, StartSitCard } from "@/lib/cardArt";
+import { cardImage, cardRequest, teamLogo, photo, PlayerCard, DynastyCard, StartSitCard, LeagueCard } from "@/lib/cardArt";
 
 // The picture of a share card (/c/<token>): wide 1200 x 630 for link previews, ?f=tall 1080 x 1350 for Instagram, ?dl=name to download.
 const imgsFor = async (p, headshot) => {
@@ -16,7 +16,7 @@ export async function GET(request, { params }) {
   const req = cardRequest(request);
   const latest = await latestWeek();
   // a past week's card never changes; this week's can be republished (Thursday / Sunday refreshes); dynasty when a new board is committed
-  const cache = c.card.k !== "d" && latest && (c.card.s < latest.season || c.card.w < latest.week) ? 604800 : 3600;
+  const cache = c.card.k !== "d" && c.card.k !== "l" && latest && (c.card.s < latest.season || c.card.w < latest.week) ? 604800 : 3600;
   let node;
   if (c.card.k === "p") {
     node = <PlayerCard f={req.f} host={req.host} data={c.data} img={await imgsFor(c.data.player, c.data.player.headshot)} />;
@@ -24,6 +24,8 @@ export async function GET(request, { params }) {
     const bios = await getPlayerBiosByNamePos();
     const p = c.data.player;
     node = <DynastyCard f={req.f} host={req.host} data={c.data} img={await imgsFor(p, findBio(bios, p.name, p.pos)?.headshot)} />;
+  } else if (c.card.k === "l") {
+    node = <LeagueCard f={req.f} host={req.host} data={c.data} />;
   } else {
     const [a, b] = await Promise.all([imgsFor(c.data.a, c.data.a.headshot), imgsFor(c.data.b, c.data.b.headshot)]);
     node = <StartSitCard f={req.f} host={req.host} data={c.data} img={{ a, b }} />;
