@@ -240,6 +240,13 @@ function archetypes() {
   log(p.status === 0 ? tail : `SKIPPED: archetype publish failed (exit ${p.status}) -- ${tail}`);
 }
 
+// Every saved league's map for the league chat, drawn once so Share League Map opens at once (scripts/make-league-cards.mjs). Never fatal.
+function leagueCards() {
+  log("\n--- League cards (optional) ---");
+  const r = spawnSync(process.execPath, ["--env-file=.env.local", "scripts/make-league-cards.mjs"], { cwd: WEB, encoding: "utf8", timeout: 15 * 60 * 1000 });
+  log(((r.stdout || "") + (r.stderr || "")).trim().split("\n").slice(-2).join("\n") || `SKIPPED (exit ${r.status})`);
+}
+
 // Never fatal: a failed backup is reported, the publish it follows still counts.
 function backup() {
   log("\n--- backup ---");
@@ -297,6 +304,7 @@ try {
   // The site keeps its data an hour; tell it the new data is in so it shows at once (app/api/revalidate). Never fatal: at worst the new week
   // appears within the hour.
   if (mode !== "backup-only") await refreshSite();
+  if (mode === "tuesday-full-run") leagueCards(); // after the refresh, so the maps are drawn from the new week
   log("\nDONE");
 } catch (e) {
   ok = false;

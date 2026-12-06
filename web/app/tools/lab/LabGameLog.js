@@ -83,7 +83,8 @@ export default function LabGameLog({ picked, week, season }) {
             role="img"
             aria-label={`Weekly ${KINDS.find((k) => k[0] === kind)[1]} for ${picked.map((p) => p.name).join(", ")}, ${season} season`}
             onPointerMove={onMove}
-            onPointerLeave={() => setHoverWeek(null)}
+            onPointerDown={onMove /* a tap reads that week on a touch screen */}
+            onPointerLeave={(e) => e.pointerType !== "touch" && setHoverWeek(null)}
           >
             {yt.map((t) => (
               <g key={`y${t}`}>

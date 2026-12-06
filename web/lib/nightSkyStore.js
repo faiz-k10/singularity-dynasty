@@ -6,7 +6,7 @@ import { fetchSleeperState } from "@/lib/sleeper";
 import { nflSeason } from "@/lib/season";
 import { getCachedRedraftData } from "@/app/tools/redraft-rankings/data";
 import { fetchWeekGameStates, teamCode } from "@/lib/gameStatus";
-import { freshState, normalize, award, rollSeason, skySeasonFor, unlockSkins, equipSkin, makeFreePick, makeSkinChoice, pickPairs, gradePicks, eventFor, titleOf, seasonProgress, LADDER } from "@/lib/nightSky";
+import { freshState, normalize, award, rollSeason, skySeasonFor, unlockSkins, equipSkin, makeFreePick, makeSkinChoice, pickPairs, gradePicks, eventFor, titleOf, seasonProgress, LADDER, todayTasks } from "@/lib/nightSky";
 
 // The Night Sky's storage and every roll of the dice (the rules are lib/nightSky.js). One row per member in `night_sky` (migration 0046),
 // read and written only here with the service role. Nothing in this file throws to its caller: the game must never break a page.
@@ -59,6 +59,17 @@ export async function skySummary(userId) {
     const s = await read(userId);
     if (!s.actions) return { title: "Spotter", points: 0, waiting: 0, fresh: true };
     return { title: titleOf(s), points: seasonProgress(s).points, waiting: s.pending.length, fresh: false };
+  } catch {
+    return null;
+  }
+}
+
+// The header checklist (app/SkyTasks.js): today's tasks and the way to the next rung. null when the table isn't there.
+export async function skyToday(userId) {
+  try {
+    const s = await read(userId);
+    rollSeason(s, skySeasonFor(easternDay().day));
+    return todayTasks(s, easternDay().day);
   } catch {
     return null;
   }

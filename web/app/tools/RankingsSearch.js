@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { listParam, strParam, writeParams } from "@/lib/urlState";
 import RankingsTable from "./RankingsTable";
 import RankingsToolbar from "./RankingsToolbar";
 import { matchesBadgeFilters } from "./badgeFilters";
@@ -32,10 +33,13 @@ export default function RankingsSearch({
   compareHref, // a Compare Players button at the end of the toolbar (Weekly Projection Rankings)
 }) {
   const showPositionFilter = Array.isArray(positions) && positions.length > 0;
-  const [query, setQuery] = useState("");
-  const [badgeIds, setBadgeIds] = useState(() => new Set());
-  const [badgeMatch, setBadgeMatch] = useState("or"); // "or": any selected badge; "and": all of them
-  const [teamIds, setTeamIds] = useState(() => new Set());
+  // Every filter and the opened players live in the page address too, so a copied link reopens exactly this view (lib/urlState.js):
+  // ?q= search, ?badges=a,b, ?bm=and, ?teams=BUF,KC, ?view=mine|all, ?lg=<team index>, ?open=Name|Name, ?pos= (owned by the parent).
+  const [query, setQuery] = useState(() => strParam(currentParams, "q"));
+  const [badgeIds, setBadgeIds] = useState(() => new Set(listParam(currentParams, "badges")));
+  const [badgeMatch, setBadgeMatch] = useState(() => (strParam(currentParams, "bm") === "and" ? "and" : "or")); // "or": any selected badge; "and": all of them
+  const [teamIds, setTeamIds] = useState(() => new Set(listParam(currentParams, "teams")));
+  const [openNames, setOpenNames] = useState(() => listParam(currentParams, "open", "|"));
   function toggleTeam(t) {
     setTeamIds((prev) => {
       const next = new Set(prev);
@@ -44,7 +48,26 @@ export default function RankingsSearch({
       return next;
     });
   }
-  const myView = useMyView(mine, rows);
+  const viewParam = strParam(currentParams, "view");
+  const myView = useMyView(mine, rows, undefined, {
+    // No ?view in the address: signed-in members with players in the list open on My players (founder, Dec 6 2026).
+    // A link that opens a player but says nothing about the view shows everyone, so the opened player can't be filtered away.
+    on: viewParam === "mine" ? true : viewParam === "all" || openNames.length > 0 ? false : undefined,
+    league: strParam(currentParams, "lg", "all"),
+  });
+  const allPos = !showPositionFilter || selected.length === 0 || selected.length === positions.length;
+  useEffect(() => {
+    writeParams({
+      q: query.trim(),
+      badges: badgeIds,
+      bm: badgeMatch === "and" && badgeIds.size > 0 ? "and" : null,
+      teams: teamIds,
+      pos: allPos ? null : selected,
+      view: !mine?.signedIn ? null : myView.on ? "mine" : "all",
+      lg: myView.on && myView.league !== "all" ? myView.league : null,
+    });
+    writeParams({ open: openNames }, "|");
+  }, [query, badgeIds, badgeMatch, teamIds, allPos, selected, mine?.signedIn, myView.on, myView.league, openNames]);
   function toggleBadge(id) {
     setBadgeIds((prev) => {
       const next = new Set(prev);
@@ -148,6 +171,8 @@ export default function RankingsSearch({
         mineStatus={!mine ? undefined : !mine.signedIn ? "signedOut" : mine.teams.length === 0 ? "noTeams" : "ready"}
         myViewOn={myView.on}
         gated={gated}
+        openNames={openNames}
+        onOpenNames={setOpenNames}
       />
     </>
   );

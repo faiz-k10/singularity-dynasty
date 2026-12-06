@@ -10,8 +10,10 @@ import LabBoard from "./LabBoard";
 import LabGameLog from "./LabGameLog";
 import LabCompare from "./LabCompare";
 import LabExport from "./LabExport";
+import LabStart from "./LabStart";
 import { useMyView, MyPlayersFilter, MyPlayersNote } from "../MyPlayers";
 import BrandMark from "@/app/BrandMark";
+import { ownedFor } from "@/lib/myPlayers";
 
 const VIEWS = [
   ["scatter", "Scatter"],
@@ -102,6 +104,18 @@ export default function LabClient({ rows, week, season, simsAccess, mine, gated,
     window.history.replaceState(window.history.state, "", `${window.location.pathname}?${q}`);
   }, [view, pos, xKey, yKey, leadKey, picks]);
 
+  // A ready-made question or a saved view sets the whole state at once (each key optional; a saved view also brings its players).
+  const apply = (st) => {
+    if (VIEWS.some(([k]) => k === st.view)) setView(st.view);
+    if (POSITIONS.includes(st.pos)) setPos(st.pos);
+    if (usable(st.x)) setX(st.x);
+    if (usable(st.y)) setY(st.y);
+    if (usable(st.m)) setLead(st.m);
+    if (Array.isArray(st.p)) setPicks(st.p.filter((n) => byName.has(n)).slice(0, MAX_PICKS).map((name, slot) => ({ name, slot })));
+  };
+  // The viewer's own players in this pool, best projection first (rows arrive in rank order), for one-click adds.
+  const allMine = useMemo(() => (mine?.signedIn ? rows.filter((r) => ownedFor(mine, r.name, "all")).map((r) => r.name) : []), [rows, mine]);
+
   // The exported picture's heading: what the chart shows, for which players, which week.
   const stageRef = useRef(null);
   const title = {
@@ -130,6 +144,15 @@ export default function LabClient({ rows, week, season, simsAccess, mine, gated,
       </div>
 
       {my.on && <MyPlayersNote mine={mine} view={my} gated={gated} />}
+      <LabStart
+        current={{ view, pos, x: xKey, y: yKey, m: leadKey, p: picks.map((p) => p.name) }}
+        apply={apply}
+        open={!initial.view}
+        mineNames={allMine}
+        picked={picked}
+        onAdd={toggle}
+        full={picks.length >= MAX_PICKS}
+      />
       <LabPicker rows={rows} picked={picked} onToggle={toggle} full={picks.length >= MAX_PICKS} />
 
       <div className="lab-stage" ref={stageRef}>

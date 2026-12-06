@@ -957,3 +957,23 @@ export const EVENT_TEXT = {
   christmas: "Christmas Day conjunction until midnight. Two stars per action; every find powered up.",
   flare: "Unscheduled solar flare in effect until midnight. Gold stars three times as likely.",
 };
+
+// ---- The header checklist (founder, Dec 6 2026: "show a short today's tasks checklist and your progress in the header on every page") ----
+// Today's tasks with done flags, and how far the member is to the next rung of this season's ladder. `day`: today's Eastern date.
+export function todayTasks(s, day) {
+  const done = new Set(s?.daily?.day === day ? s.daily.done : []);
+  const tasks = Object.entries(ACTIONS).map(([key, a]) => ({ key, label: a.label, href: a.href, done: done.has(key) }));
+  const prog = seasonProgress(s);
+  const i = LADDER.findIndex((r, k) => !prog.done[k] && r.at != null);
+  const next = i < 0 ? null : { at: LADDER[i].at, reward: LADDER[i].reward };
+  const prev = i <= 0 ? 0 : Math.max(0, ...LADDER.slice(0, i).map((r) => r.at || 0));
+  return {
+    tasks,
+    doneCount: tasks.filter((t) => t.done).length,
+    points: prog.points,
+    title: prog.title,
+    waiting: s?.pending?.length || 0,
+    next,
+    toNext: next ? Math.max(0, Math.min(1, (prog.points - prev) / (next.at - prev || 1))) : 1,
+  };
+}

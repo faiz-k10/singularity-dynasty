@@ -317,3 +317,16 @@ test("the 9,000 pick is a meteor shower and the 12,000 pick spans every tier but
   s.choices.push({ key: "x", type: "pick", tier: [1, 2, 3, 4] });
   assert.equal(makeFreePick(s, "x", star, "silver", { now: 3 }), null); // stellar events can't be picked here
 });
+
+import { todayTasks as _todayTasks, freshState as _fresh } from "../lib/nightSky.js";
+test("todayTasks: done today, progress to the next rung", () => {
+  const s = _fresh();
+  s.daily = { day: "2026-12-06", done: ["login", "rankings"] };
+  s.points = 350;
+  const t = _todayTasks(s, "2026-12-06");
+  assert.equal(t.doneCount, 2);
+  assert.equal(t.tasks.find((x) => x.key === "login").done, true);
+  assert.equal(t.next.at, 500);
+  assert.ok(Math.abs(t.toNext - 0.5) < 1e-9);
+  assert.equal(_todayTasks(s, "2026-12-07").doneCount, 0); // a new day starts empty
+});

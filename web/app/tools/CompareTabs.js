@@ -9,12 +9,12 @@ export default function CompareTabs({ tabs, extra = null }) {
   const [key, setKey] = useState(tabs[0].key);
   const open = tabs.find((t) => t.key === key) || tabs[0];
   return (
-    <>
-      <div className="compare-tabs">
+    <div className="compare-tabbed">
+      <div className="compare-tabs" data-noshot>
         {extra}
         <PanelTabs tabs={tabs.map((t) => [t.key, t.label])} value={open.key} onChange={setKey} label="Comparison view" />
       </div>
       {open.node}
-    </>
+    </div>
   );
 }

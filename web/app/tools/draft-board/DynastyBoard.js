@@ -7,6 +7,7 @@ import DynastyProfile from "./DynastyProfile";
 import DynastyOrbit from "./DynastyOrbit";
 import { FORMATS, MODES, MOVE_MIN, viewBoard } from "@/lib/dynastyBoard";
 import { normalizePlayerName } from "@/lib/portfolio";
+import { listParam, strParam, writeParams } from "@/lib/urlState";
 import { MyPlayersFilter, MyPlayersNote, mineClass, useMyView } from "../MyPlayers";
 
 const nameOfRow = (r) => r.name;
@@ -103,7 +104,7 @@ function useLabelRow(ref, spans, key, { align, gap, minPx = 6, twoRows = false }
 function Spread(props) {
   return props.L.length ? <SpreadPlot {...props} /> : null;
 }
-function SpreadPlot({ L, tiers, groups, openId, onPick }) {
+function SpreadPlot({ L, tiers, groups, openId, onPick, mineIds }) {
   const lo = Math.floor(Math.min(...L.map((p) => p.score)) * 2) / 2, hi = Math.ceil(Math.max(...L.map((p) => p.score)) * 2) / 2;
   const x = (v) => ((v - lo) / (hi - lo || 1)) * 100;
   const stack = new Map();
@@ -147,7 +148,7 @@ function SpreadPlot({ L, tiers, groups, openId, onPick }) {
           <button
             key={p.id}
             type="button"
-            className={`dyb-mark${p.id === openId ? " is-open" : ""}`}
+            className={`dyb-mark${p.id === openId ? " is-open" : ""}${mineIds?.has(p.id) ? " is-mine" : ""}`}
             style={{ left: `${x(p.score)}%`, bottom: `${k * step + 3}px` }}
             aria-label={`${p.name}, ${p.score.toFixed(1)}`}
             onClick={() => onPick(p.id)}
@@ -179,7 +180,7 @@ function spreadOut(centers, gap, H) {
   for (const i of [...order].reverse()) { out[i] = Math.min(out[i], limit); limit = out[i] - gap; }
   return out;
 }
-function SpreadColumn({ L, tiers, groups, openId, onPick }) {
+function SpreadColumn({ L, tiers, groups, openId, onPick, mineIds }) {
   const plotRef = useRef(null);
   const [box, setBox] = useState({ w: 90, h: 360 });
   useLayoutEffect(() => {
@@ -220,7 +221,7 @@ function SpreadColumn({ L, tiers, groups, openId, onPick }) {
           <button
             key={p.id}
             type="button"
-            className={`dyb-mark${p.id === openId ? " is-open" : ""}`}
+            className={`dyb-mark${p.id === openId ? " is-open" : ""}${mineIds?.has(p.id) ? " is-mine" : ""}`}
             style={{ left: `${n * step + 3}px`, top: `calc(${y(p.score)}% - 2.5px)` }}
             aria-label={`${p.name}, ${p.score.toFixed(1)}`}
             onClick={() => onPick(p.id)}
@@ -261,19 +262,24 @@ function RankCell({ now, was, games }) {
   );
 }
 
-export default function DynastyBoard({ rows, meta, mine, gated }) {
-  const [format, setFormat] = useState("sf");
-  const [mode, setMode] = useState("contender");
+// `params`: the page address. Format, mode, positions, the search, My players and the opened player live there too (founder, Dec 6 2026),
+// so a copied link reopens exactly this view: ?fmt=1qb&mode=rebuilder&pos=QB,WR&q=&view=mine&player=<name>.
+export default function DynastyBoard({ rows, meta, mine, gated, params }) {
+  const [format, setFormat] = useState(() => (FORMATS[strParam(params, "fmt")] ? strParam(params, "fmt") : "sf"));
+  const [mode, setMode] = useState(() => (MODES[strParam(params, "mode")] ? strParam(params, "mode") : "contender"));
   // positions work like Weekly Projection Rankings' pills (founder, Nov 22 2026): any combination, none = everyone. Exactly one picked
   // opens that position's own board (position ranks and tiers); two or three show the overall board with the others hidden.
-  const [picked, setPicked] = useState([]);
+  const [picked, setPicked] = useState(() => listParam(params, "pos").filter((p) => POSITIONS.includes(p)));
   const togglePos = (p) => setPicked((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
   const pos = picked.length === 1 ? picked[0] : "ALL";
   const posMask = picked.length > 1 && picked.length < POSITIONS.length ? new Set(picked) : null;
-  const [pickedId, setPickedId] = useState(null);
+  const [pickedId, setPickedId] = useState(() => {
+    const name = strParam(params, "player");
+    return (name && rows.find((r) => r.name === name)?.id) || null;
+  });
   // the overview as the 2D spread or the 3D accretion map (DynastyOrbit.js); the choice is remembered in this browser
   const orbit = useSyncExternalStore(subscribeOrbit, readOrbit, () => false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => strParam(params, "q"));
   const listRef = useRef(null);
   // Full screen: just the controls, the list and the profile -- no page header or spread. Escape leaves it; the page doesn't scroll behind it.
   const [theater, setTheater] = useState(false);
@@ -295,7 +301,9 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
     return viewBoard(viewRows, { format, mode, pos }); // a position view keeps the all-positions groups
   }, [viewRows, format, mode, pos]);
   // All players / My players, like the other tools: hides rows the way the search does; counted over the board on screen
-  const myView = useMyView(mine, L, nameOfRow);
+  const myView = useMyView(mine, L, nameOfRow, { on: strParam(params, "view") === "mine" });
+  // the viewer's own players, marked on the list, the spread and the 3D map whatever the view
+  const mineIds = useMemo(() => new Set(L.filter((p) => myView.ownedByName.has(p.name)).map((p) => p.id)), [L, myView.ownedByName]);
 
   // one axis for every row's range: whole numbers from 0, so grid line N is a score of N on every view (founder, Nov 16 2026);
   // a range reaching below zero runs off the left edge rather than squeezing every row
@@ -312,6 +320,18 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
   const firstShown = (a, b) => (hit ? a + hit.slice(a, b + 1).indexOf(true) : a);
   // The pane shows the picked player while he is on the list (and matches the search), else the top one shown.
   const open = L.find((p, i) => p.id === pickedId && (!hit || hit[i])) || L.find((_, i) => !hit || hit[i]) || L.find((p) => p.id === pickedId) || L[0] || null;
+
+  const openName = open?.id === pickedId ? open?.name : null;
+  useEffect(() => {
+    writeParams({
+      fmt: format === "sf" ? null : format,
+      mode: mode === "contender" ? null : mode,
+      pos: picked.length && picked.length < POSITIONS.length ? picked : null,
+      q: query.trim(),
+      view: myView.on ? "mine" : null,
+    });
+    writeParams({ player: openName }, "|");
+  }, [format, mode, picked, query, myView.on, openName]);
 
   // picking from the spread brings his row into view inside the list
   const pickAndShow = (id) => {
@@ -361,7 +381,7 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
               <dt>Groups</dt><dd>{groups.length}</dd>
             </dl>
             {/* 3D mode: the upright plot, then the button under it */}
-            {orbit && <SpreadColumn L={L} tiers={tiers} groups={groups} openId={open?.id} onPick={pickAndShow} />}
+            {orbit && <SpreadColumn L={L} tiers={tiers} groups={groups} openId={open?.id} onPick={pickAndShow} mineIds={mineIds} />}
             <button type="button" className={`dyb-3d-btn${orbit ? " is-on" : ""}`} aria-pressed={orbit} onClick={() => setOrbitView(!orbit)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 {orbit ? <path d="M3 18h18M6 18V9M10 18v-5M14 18V6M18 18v-8" /> : <><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-18 12 12)" /><path d="M12 2.5v4M12 17.5v4" /></>}
@@ -370,8 +390,8 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
             </button>
           </div>
           {orbit
-            ? <DynastyOrbit L={L} tiers={tiers} groups={groups} hit={hit} openId={open?.id} onPick={pickAndShow} />
-            : <Spread L={L} tiers={tiers} groups={groups} openId={open?.id} onPick={pickAndShow} />}
+            ? <DynastyOrbit L={L} tiers={tiers} groups={groups} hit={hit} openId={open?.id} onPick={pickAndShow} mineIds={mineIds} />
+            : <Spread L={L} tiers={tiers} groups={groups} openId={open?.id} onPick={pickAndShow} mineIds={mineIds} />}
         </section>
       )}
 
@@ -417,7 +437,7 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
                     type="button"
                     data-id={p.id}
                     hidden={hit ? !hit[i] : undefined}
-                    className={`dyb-row${open?.id === p.id ? " is-selected" : ""}${tie ? ` is-tie${i === tie.a ? " is-tie-a" : ""}${i === tie.b ? " is-tie-b" : ""}` : ""}`}
+                    className={`dyb-row${open?.id === p.id ? " is-selected" : ""}${mineIds.has(p.id) ? " is-mine" : ""}${tie ? ` is-tie${i === tie.a ? " is-tie-a" : ""}${i === tie.b ? " is-tie-b" : ""}` : ""}`}
                     aria-pressed={open?.id === p.id}
                     onClick={() => setPickedId(p.id)}
                   >
@@ -457,6 +477,7 @@ export default function DynastyBoard({ rows, meta, mine, gated }) {
             <span><i className="dyb-move is-up k-move" /><i className="dyb-move is-down k-move" /> score over his last 9 games: up / down</span>
             <span><b className="dyb-rk-now is-up">▲</b> <b className="dyb-rk-now is-down">▼</b> rank change over his last 9 games: new rank colored, old rank gray</span>
             <span><i className="k-tie" /> ≈ too close to call: the order inside is a coin flip</span>
+            {mineIds.size > 0 && <span><i className="k-mine" /> gold ring / edge: one of your players</span>}
           </div>
         </div>
         <div className="dyb-pane">

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import RankingsSearch from "../RankingsSearch";
 import { sortRows } from "@/lib/sortLink";
 import useClientSort from "../useClientSort";
+import { listParam } from "@/lib/urlState";
 
 const STAT_COLUMN_KEYS = [
   "passing_yards", "passing_tds", "passing_interceptions",
@@ -35,7 +36,11 @@ const COLUMN_TYPES = {
 // recomputed number, not a distribution).
 export default function RedraftRankingsClient({ rawRows, sortKey: initialKey, sortDir: initialDir, currentParams, positions, maxSpread, header, actions, mine, gated, compareHref }) {
   const { sortKey, sortDir, onSort } = useClientSort(initialKey, initialDir);
-  const [selectedPositions, setSelectedPositions] = useState(positions || []);
+  // Positions from the page address (?pos=QB,WR); none in it = all of them, as before.
+  const [selectedPositions, setSelectedPositions] = useState(() => {
+    const fromUrl = listParam(currentParams, "pos").filter((p) => positions?.includes(p));
+    return fromUrl.length ? fromUrl : positions || [];
+  });
   function togglePosition(pos) {
     setSelectedPositions((prev) =>
       prev.includes(pos) ? prev.filter((p) => p !== pos) : [...prev, pos]

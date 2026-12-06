@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { fetchAllRows, must, cachedOrElse } from "@/lib/fetchAllRows";
 import ThemeToggle from "./ThemeToggle";
+import SkyTasks from "./SkyTasks";
 import InteractiveScript from "./InteractiveScript";
 import TickerTrack from "./TickerTrack";
 import ToolLink from "./ToolLink";
@@ -240,7 +241,7 @@ export default async function SiteHeader({ scripts = true }) {
           <BrandMark />The Dynasty Singularity
         </ToolLink>
         <nav className="top-nav-bar sh-right" aria-label="Account">
-          {user && <HeaderNavLink href="/account/sky">Night Sky</HeaderNavLink>}
+          {user && <SkyTasks />}
           <HeaderNavLink href={user ? "/account" : "/login"} className="tn-box tn-account">
             {user ? "Account" : "Sign in"}
           </HeaderNavLink>

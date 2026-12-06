@@ -5796,7 +5796,7 @@ details.acct-danger > summary.acct-h{color:var(--down)}
 /* three layers: the ray-traced hole (blackHoleGL.js), its bloom (a tiny copy, blurred and screened over it), the data on top */
 .dyo-gl, .dyo-bloom{position:absolute; top:0; left:0; width:100%; height:var(--dyo-h); display:block; pointer-events:none;}
 .dyo-bloom{filter:blur(14px) brightness(1.35) saturate(1.2); mix-blend-mode:screen; opacity:.85;}
-.dyo-canvas{position:relative; z-index:1; display:block; width:100%; height:var(--dyo-h); touch-action:none; outline:none;}
+.dyo-canvas{position:relative; z-index:1; display:block; width:100%; height:var(--dyo-h); touch-action:pan-y; outline:none;} /* a vertical swipe scrolls the page; sideways turns the map, two fingers zoom (DynastyOrbit.js) */
 .dyo-hud{z-index:2;}
 .dyo-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--horizon-gold);}
 .dyo-hud{position:absolute; pointer-events:none;}
@@ -7008,3 +7008,104 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 }
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) :is(.sky-panel-fill, .sky-skin-art) .sky-core:not(.is-collapsed):not(.skin-horizon) .sky-core-shine{display:inline}}
 :root[data-theme="light"] :is(.sky-panel-fill, .sky-skin-art) .sky-core:not(.is-collapsed):not(.skin-horizon) .sky-core-shine{display:inline}
+
+/* ===== Weekly Projection Rankings: the opened player's one-line read + phone layout (Dec 6 2026, founder) ===== */
+.weekly-player-read{margin:6px 0 0; font-family:var(--font-body); font-size:15px; line-height:1.35; color:var(--star);}
+@media (max-width:640px){
+  .weekly-player-read{font-size:14px; text-align:center;}
+  /* An empty "Your player" note doesn't need the two-league height. */
+  .weekly-detail-mine-panel:has(.mine-empty-note){flex:0 0 auto; min-height:0;}
+  /* Recent games: the newest six on a phone (the rest are a scroll away on a desktop). */
+  .weekly-gamelog-rows > .weekly-gamelog-item:nth-child(n+7){display:none;}
+  .weekly-gamelog-panel{height:auto !important; flex:0 0 auto;}
+}
+
+/* ===== Dynasty Board: the viewer's own players (Dec 6 2026, founder) -- a gold ring on the spread marks and a gold edge on the list row ===== */
+.dyb-mark.is-mine{box-shadow:0 0 0 1.5px var(--void-panel), 0 0 0 3px var(--established);}
+.dyb-row.is-mine{box-shadow:inset 3px 0 0 var(--established);}
+.dyb-key .k-mine{display:inline-block; width:7px; height:7px; margin:0 4px 0 2px; background:var(--star); box-shadow:0 0 0 1.5px var(--void-panel), 0 0 0 3px var(--established); vertical-align:middle;}
+
+/* ===== Player Season Simulations on a phone (Dec 6 2026, founder: "fix the phone table") -- no sideways scroll: Rank, Player (position
+   and team under the name), Median and the range bar with its floor-ceiling numbers. Pos, Team, Floor, Ceiling, Pace %ile and vs Pace
+   are in the opened player. ===== */
+.sim-name-sub, .sim-bar-nums{display:none;}
+@media (max-width:640px){
+  .player-sims-table{width:100%; min-width:0;}
+  .player-sims-table > thead > tr > th:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(9), :nth-child(10), :nth-child(11)),
+  .player-sims-table > tbody > tr:not(.stat-detail-row) > td:is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(7), :nth-child(9), :nth-child(10), :nth-child(11)){display:none;}
+  .player-sims-table > thead > tr > th:nth-child(1),
+  .player-sims-table > tbody > tr:not(.stat-detail-row) > td:nth-child(1){width:34px; min-width:34px; max-width:34px;}
+  .player-sims-table > thead > tr > th:nth-child(2),
+  .player-sims-table > tbody > tr:not(.stat-detail-row) > td:nth-child(2){width:auto; min-width:0; max-width:none; white-space:normal; line-height:1.2; box-shadow:none;}
+  .player-sims-table > thead > tr > th:nth-child(6),
+  .player-sims-table > tbody > tr:not(.stat-detail-row) > td:nth-child(6){width:64px;}
+  .player-sims-table > thead > tr > th:nth-child(8),
+  .player-sims-table > tbody > tr:not(.stat-detail-row) > td:nth-child(8){width:112px;}
+  .sim-name-sub{display:block; margin-top:3px; font-size:10px; letter-spacing:.04em; color:var(--star-dim);}
+  .sim-bar-nums{display:block; margin-top:9px; font-size:10px; text-align:center; color:var(--star-dim);}
+}
+
+/* ===== The Observatory's way in: questions, roster adds, saved views (LabStart.js, Dec 6 2026) ===== */
+.lab-start{display:grid; gap:10px; padding:12px 0 0;}
+.lab-ask{border:1px solid var(--rule); background:rgba(var(--star-dot-rgb),0.03);}
+.lab-ask > summary{cursor:pointer; padding:10px 12px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--star); list-style:none; display:flex; align-items:center; gap:8px;}
+.lab-ask > summary::-webkit-details-marker{display:none;}
+.lab-ask > summary::before{content:"+"; color:var(--ember); font-weight:700;}
+.lab-ask[open] > summary::before{content:"−";}
+.lab-ask-list{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; padding:0 12px 12px;}
+.lab-ask-q{font-family:var(--font-body); font-size:14px; text-align:left; padding:10px 12px; border:1px solid var(--rule); background:var(--void-panel); color:var(--star); cursor:pointer; border-radius:var(--r-sm);}
+.lab-ask-q:hover, .lab-ask-q:focus-visible{border-color:var(--ember);}
+.lab-quick, .lab-saved{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px;}
+.lab-quick-list{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+.lab-quick-add{font-family:var(--font-mono); font-size:12px; padding:5px 9px; border:1px dashed var(--rule-strong, var(--rule)); background:none; color:var(--star); cursor:pointer; border-radius:var(--r-sm);}
+.lab-quick-add:hover{border-style:solid; border-color:var(--established);}
+.lab-quick-add:disabled{opacity:.45; cursor:default;}
+.lab-saved-chip{display:inline-flex; align-items:center; border:1px solid var(--rule); border-radius:var(--r-sm);}
+.lab-saved-chip > button:first-child{font-family:var(--font-mono); font-size:12px; padding:5px 9px; background:none; border:0; color:var(--star); cursor:pointer;}
+.lab-saved-form{display:inline-flex; gap:6px; align-items:center;}
+@media (max-width:640px){
+  /* one swipeable row of questions, so the chart stays near the top */
+  .lab-ask-list{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:12px;}
+  .lab-ask-q{flex:0 0 78%; scroll-snap-align:start;}
+  .lab-quick-list{flex-wrap:nowrap; overflow-x:auto; max-width:100%; padding-bottom:2px;}
+  .lab-quick, .lab-saved{flex-direction:column; align-items:flex-start;}
+}
+
+/* ===== Night Sky checklist in the header (SkyTasks.js, Dec 6 2026) ===== */
+.sky-tasks > a{display:inline-flex; align-items:center; gap:8px;}
+.sky-tasks-count{display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--ehp-dim, var(--star-dim));}
+.sky-tasks-count i{width:12px; height:12px; border-radius:50%; background:conic-gradient(var(--ember) calc(var(--p) * 360deg), rgba(var(--star-dot-rgb),0.18) 0);}
+.sky-tasks .ehp-pm-panel{left:auto; right:-18px; width:310px;}
+.sky-tasks-h{display:flex; justify-content:space-between; align-items:baseline; margin:0 0 8px; font:600 14px var(--font-display), sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--ehp-ink, var(--star));}
+.sky-tasks-h span{font-size:11px; letter-spacing:.04em; color:var(--ehp-dim, var(--star-dim));}
+.sky-tasks-list{list-style:none; margin:0; padding:0; display:grid; gap:2px;}
+.sky-tasks-list li{display:grid; grid-template-columns:16px 1fr; gap:9px; align-items:center; padding:4px 0; font:13px var(--font-body), serif; color:var(--ehp-ink, var(--star));}
+.sky-tasks-list li a{color:inherit; text-decoration:none; border-bottom:1px solid transparent;}
+.sky-tasks-list li a:hover{border-bottom-color:var(--ember);}
+.sky-tasks-list li.is-done{color:var(--ehp-dim, var(--star-dim));}
+.sky-tasks-list li.is-done > span:nth-child(2){text-decoration:line-through; text-decoration-color:rgba(var(--star-dot-rgb),0.4);}
+.sky-tasks-box{width:14px; height:14px; border:1px solid var(--ehp-rule, var(--rule)); display:grid; place-items:center; font-size:10px; line-height:1; color:var(--ehp-bg, var(--void));}
+.is-done .sky-tasks-box{background:var(--ember); border-color:var(--ember);}
+.sky-tasks-prog{margin:10px 0; padding-top:10px; border-top:1px solid var(--ehp-rule, var(--rule));}
+.sky-tasks-prog-line{display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--ehp-dim, var(--star-dim));}
+.sky-tasks-bar{height:4px; margin-top:6px; background:rgba(var(--star-dot-rgb),0.14);}
+.sky-tasks-bar i{display:block; height:100%; background:var(--ember);}
+.sky-tasks-next{margin:6px 0 0; font:12px/1.35 var(--font-body), serif; color:var(--ehp-dim, var(--star-dim));}
+
+/* ===== The Night Sky's first-visit tour (SkyTour.js, Dec 6 2026) ===== */
+.sky-tour{position:fixed; z-index:120; left:50%; bottom:24px; transform:translateX(-50%); width:min(440px, calc(100vw - 24px)); padding:16px 18px 14px; background:var(--void-panel); border:1px solid var(--rule); border-top:2px solid var(--ember); box-shadow:0 18px 40px -16px rgba(0,0,0,.6);}
+.sky-tour-bars{display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin-bottom:10px;}
+.sky-tour-bars i{height:3px; background:rgba(var(--star-dot-rgb),0.18); position:relative; overflow:hidden;}
+.sky-tour-bars i.is-done{background:var(--ember);}
+.sky-tour-bars i.is-now::after{content:""; position:absolute; inset:0; background:var(--ember); transform-origin:left; animation:sky-tour-fill var(--ms) linear forwards;}
+.sky-tour-bars i.is-paused::after{animation-play-state:paused;}
+@keyframes sky-tour-fill{from{transform:scaleX(0)} to{transform:scaleX(1)}}
+.sky-tour-n{margin:0; font-size:11px; color:var(--star-dim);}
+.sky-tour-h{margin:4px 0 6px; font:700 20px var(--font-display), sans-serif; letter-spacing:.06em; text-transform:uppercase;}
+.sky-tour-p{margin:0 0 12px; font:15px/1.45 var(--font-body), serif; color:var(--star);}
+.sky-tour-btns{display:flex; gap:8px; justify-content:flex-end; align-items:center;}
+.sky-tour-lit{outline:2px solid var(--ember); outline-offset:4px; transition:outline-color .3s;}
+.sky-tour-replay{font-size:12px;}
+@media (prefers-reduced-motion: reduce){ .sky-tour-bars i.is-now::after{animation:none; transform:none;} }
+.h2h-share{margin-top:8px;}
+.compare-sims-share > .compare-tabs{margin-bottom:12px;}

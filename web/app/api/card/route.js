@@ -77,7 +77,13 @@ export async function POST(request) {
     caption = c.caption;
   }
 
-  const image = `${site}${path}/image`;
+  // a league map carries this week's stamp, so it is the picture made ready on Tuesday (scripts/make-league-cards.mjs) and cached for the day
+  let image = `${site}${path}/image`;
+  if (body.kind === "l") {
+    const latest = await latestWeek();
+    if (latest) image += `?w=${latest.season * 100 + latest.week}`;
+  }
+  const join = image.includes("?") ? "&" : "?";
   awardLater(user?.id, "share"); // a Night Sky star, once a day (signed-in members only)
-  return NextResponse.json({ url: await withReferral(`${site}${path}`, user?.id), image, tall: `${image}?f=tall`, caption });
+  return NextResponse.json({ url: await withReferral(`${site}${path}`, user?.id), image, tall: `${image}${join}f=tall`, caption });
 }

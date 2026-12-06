@@ -24,6 +24,9 @@ export const SHARE_SOURCES = [
   { path: "/tools/redraft-rankings", from: "Weekly Projection Rankings", cta: "Open Weekly Projection Rankings" },
   { path: "/tools/player-simulations", from: "Season Simulations", cta: "Open Season Simulations" },
   { path: "/tools/draft-board", from: "the Dynasty Board", cta: "Open the Dynasty Board" },
+  { path: "/tools/compare-players", from: "Compare Players", cta: "Open Compare Players" },
+  { path: "/tools/compare-player-sims", from: "Compare Simulations", cta: "Open Compare Simulations" },
+  { path: "/my-team", from: "the Game Board", cta: "Open your Game Board" },
   { path: "/account/sky", from: "The Night Sky", cta: "Start your own sky", exact: true },
 ];
 export const shareSource = (view) => SHARE_SOURCES.find((x) => (x.exact ? view === x.path : view === x.path || view.startsWith(`${x.path}?`))) || SHARE_SOURCES[0];

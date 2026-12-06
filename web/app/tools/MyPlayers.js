@@ -14,9 +14,11 @@ import { ACQUIRED_LABEL } from "@/lib/acquisition";
 const byPlayerName = (r) => r.player_name;
 
 // `nameOf`: how a row names its player (the Dynasty Board's rows say `name`); pass a stable function.
-export function useMyView(mine, rows, nameOf = byPlayerName) {
-  const [on, setOn] = useState(false);
-  const [league, setLeague] = useState("all");
+// `initial`: { on, league } from the page address; `on: undefined` = turn My players on by itself when the viewer has players in the
+// list (founder, Dec 6 2026: signed-in members open on their own players).
+export function useMyView(mine, rows, nameOf = byPlayerName, initial = { on: false }) {
+  const [onPick, setOn] = useState(initial.on);
+  const [league, setLeague] = useState(initial.league || "all");
   const ownedByName = useMemo(() => {
     const m = new Map();
     for (const r of rows) {
@@ -26,6 +28,7 @@ export function useMyView(mine, rows, nameOf = byPlayerName) {
     return m;
   }, [mine, rows, league, nameOf]);
   const total = useMemo(() => myPlayerCount(mine, league), [mine, league]);
+  const on = onPick ?? (!!mine?.signedIn && ownedByName.size > 0);
   return { on, setOn, league, setLeague, ownedByName, matched: ownedByName.size, total };
 }
 
@@ -173,7 +176,7 @@ export function MyEmpty({ status, toggle = null }) {
     <div className="mine-strip mine-strip-vertical">
       <div className="mine-panel-head"><span className="weekly-panel-title">Your player</span>{toggle}</div>
       {status === "signedOut" ? (
-        <Link href={joinHref(here)} prefetch={false} className="mine-empty-note">Sign in for your team's status</Link>
+        <Link href={joinHref(here)} prefetch={false} className="mine-empty-note">Sign in for your team&rsquo;s status</Link>
       ) : status === "noTeams" ? (
         <Link href="/my-team" prefetch={false} className="mine-empty-note">Add your team to check on this player&rsquo;s status</Link>
       ) : (

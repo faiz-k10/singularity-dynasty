@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { creditSky } from "./skyCreditAction";
+import { SKY_EVENT } from "./SkyTasks";
 
 // The Night Sky's "Daily log in" star: the first page a signed-in member opens each day (Eastern, the Night Sky's day) earns it.
 // Mounted once in the root layout. Only asks the server when a Supabase session cookie is present and this browser hasn't
@@ -17,6 +18,7 @@ export default function DailyLogin() {
       try { if (localStorage.getItem(KEY) === day) return; } catch {}
       creditSky("login").then((r) => {
         if (r && !r.out) try { localStorage.setItem(KEY, day); } catch {}
+        if (r?.ok) window.dispatchEvent(new Event(SKY_EVENT));
       }).catch(() => {});
     };
     check();

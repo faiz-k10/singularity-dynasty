@@ -2,6 +2,7 @@ import TeamBadge from "./TeamBadge";
 import CompareTabs from "./CompareTabs";
 import Define from "../Define";
 import ShareCardButton from "../ShareCardButton";
+import DashboardShareButton from "../DashboardShareButton";
 import { PlayerHeaderPanel, PlayerStatsRow, OutcomeCurvePanel, UsageTdPanel, GameLogPanel } from "./WeeklyDetailRow";
 import { fmt1 } from "@/lib/format";
 import { PICK_COLORS } from "@/lib/pickColors";
@@ -150,6 +151,19 @@ export default function CompareWeekly({ players, maxSpread }) {
 
   // With exactly two players, the comparison is a start / sit question: its share card makes the pick (lib/startSit.js).
   const [a, b] = players;
+  const names = players.map((p) => p.player_name);
+  // Every comparison can be shared as the dashboard it is (the tab that is open); two players also get the start / sit card.
+  const shareView = (
+    <DashboardShareButton
+      target=".compare-tabbed"
+      title={`${names.join(" vs ")} this week`}
+      heading="Compare Players"
+      caption={`${names.join(" vs ")}: this week's projections side by side.`}
+      file={`dynasty-singularity-compare-${names.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+      label="Share comparison"
+      className="lab-copy compare-share"
+    />
+  );
   const startSit =
     players.length === 2 ? (
       <ShareCardButton
@@ -163,7 +177,7 @@ export default function CompareWeekly({ players, maxSpread }) {
 
   return (
     <CompareTabs
-      extra={startSit}
+      extra={<>{shareView}{startSit}</>}
       tabs={[
         { key: "h2h", label: "Head to Head", node: <HeadToHeadCards players={players} shown={shown} /> },
         {

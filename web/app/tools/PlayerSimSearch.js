@@ -624,6 +624,10 @@ const SimRowCells = memo(function SimRowCells({ row, maxCeiling, owned }) {
       <td className="mono">{row.rank}</td>
       <td className={`player-cell${mineClass(owned)}`}>
         {row.player_name}
+        {/* phones hide the Pos / Team / Floor / Ceiling columns: position and team ride under the name instead */}
+        <span className="sim-name-sub mono" aria-hidden="true">
+          {row.position}{row.positionRank != null ? row.positionRank : ""} · {row.team || "FA"}
+        </span>
       </td>
       <td className="mono align-left">
         {row.position}
@@ -664,6 +668,7 @@ const SimRowCells = memo(function SimRowCells({ row, maxCeiling, owned }) {
             ></div>
           )}
         </div>
+        <span className="sim-bar-nums mono" aria-hidden="true">{formatStat(row.floor)}–{formatStat(row.ceiling)}</span>
       </td>
       <td className="mono align-left">{row.outcomePercentile != null ? ordinal(row.outcomePercentile) : "—"}</td>
       <td

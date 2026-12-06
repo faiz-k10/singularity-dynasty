@@ -30,7 +30,8 @@ export default function DashboardShareButton({ target, blocks, head, only, title
       const card = await toShareCard(shot, { right: heading }, parts, { type: "image/jpeg" });
       const preview = URL.createObjectURL(card), full = URL.createObjectURL(shot);
       urls.current.push(preview, full);
-      onPreview(preview);
+      // phones see the full dashboard (tall, like the screen it came from) by default; the wide card is still the link preview
+      onPreview(window.matchMedia?.("(pointer: coarse)").matches ? full : preview);
       const url = await uploadShare(card, { title, caption, view: window.location.pathname });
       return {
         url,

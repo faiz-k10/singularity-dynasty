@@ -106,10 +106,12 @@ export default function LabScatter({ pool, available, simsAccess, colorOf, onTog
             height={H}
             role="img"
             aria-label={`${ym?.label} against ${xm?.label} for ${pts.length} players${fit ? `, correlation ${fit.r.toFixed(2)}` : ""}`}
-            onPointerMove={(e) => setHover(near(e)?.r.name ?? null)}
-            onPointerLeave={() => setHover(null)}
+            onPointerMove={(e) => e.pointerType !== "touch" && setHover(near(e)?.r.name ?? null)}
+            onPointerLeave={(e) => e.pointerType !== "touch" && setHover(null)}
             onClick={(e) => {
               const p = near(e);
+              // On a touch screen (no hover) the first tap reads the dot and a second tap on the same dot adds / removes him.
+              if (e.nativeEvent.pointerType === "touch" && p?.r.name !== hover) return setHover(p?.r.name ?? null);
               if (p) onToggle(p.r.name);
             }}
             style={{ cursor: hovered ? "pointer" : "default" }}
@@ -198,7 +200,7 @@ export default function LabScatter({ pool, available, simsAccess, colorOf, onTog
               <span>{ym?.label}</span>
               <b>{formatMetric(yKey, hovered.y)}</b>
             </div>
-            <div className="lab-tip-foot">{colorOf.has(hovered.r.name) ? "Click to remove" : "Click to add"}</div>
+            <div className="lab-tip-foot">{colorOf.has(hovered.r.name) ? "Click or tap again to remove" : "Click or tap again to add"}</div>
           </div>
         )}
       </div>

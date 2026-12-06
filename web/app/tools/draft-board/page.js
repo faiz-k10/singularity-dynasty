@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 const PAID_TIERS = ["explorer", "singularity"];
-async function RankingsView({ hasFullAccess, signedIn, user }) {
+async function RankingsView({ hasFullAccess, signedIn, user, params }) {
   const [{ rows, total, meta }, DYNASTY_THROUGH, mine] = await Promise.all([
     getDynastyRows(hasFullAccess),
     getDynastyThrough(),
@@ -31,7 +31,7 @@ async function RankingsView({ hasFullAccess, signedIn, user }) {
             <h1>Dynasty Board</h1>
           </div>
         </div>
-        <DynastyBoard rows={rows} meta={meta} mine={mine} gated={!hasFullAccess} />
+        <DynastyBoard rows={rows} meta={meta} mine={mine} gated={!hasFullAccess} params={params} />
         {!hasFullAccess && (
           <div className="tool-paywall reveal in" data-wall="dynasty-board">
             <p>
@@ -47,7 +47,7 @@ async function RankingsView({ hasFullAccess, signedIn, user }) {
   );
 }
 
-export default async function DraftBoardPage() {
-  const { tier, user } = await getUserTier();
-  return <RankingsView hasFullAccess={PAID_TIERS.includes(tier)} signedIn={!!user} user={user} />;
+export default async function DraftBoardPage({ searchParams }) {
+  const [{ tier, user }, params] = await Promise.all([getUserTier(), searchParams]);
+  return <RankingsView hasFullAccess={PAID_TIERS.includes(tier)} signedIn={!!user} user={user} params={params} />;
 }

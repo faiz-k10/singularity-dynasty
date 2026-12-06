@@ -193,7 +193,7 @@ const RowCells = memo(function RowCells({
 // re-render was what made the badge / team / position filters feel slow.
 const RankingRow = memo(function RankingRow({
   row, achievements, hidden, isExpanded0, onToggle, showPosition, showTeam, showOpponent, showRange, showCurve, showNotes,
-  showStatColumns, popoverOnName, maxSpread, owned, mineStatus, colCount,
+  showStatColumns, popoverOnName, maxSpread, owned, mineStatus, colCount, autoScroll,
 }) {
   const rowKey = `${row.position}-${row.rank}`;
   // A team on its bye has no game, so nothing about this week is projected for him (no rank, projection range or stat line in the
@@ -204,7 +204,7 @@ const RankingRow = memo(function RankingRow({
   const isExpanded = hasDetail && isExpanded0 && !hidden;
   // Opening a row scrolls it to sit directly under the table's sticky header (in full screen, under the panel's own header), dashboard below.
   const trRef = useRef(null);
-  const wasOpen = useRef(isExpanded);
+  const wasOpen = useRef(autoScroll ? false : isExpanded); // opened from the page address: scroll to it like a click would
   useEffect(() => {
     if (isExpanded && !wasOpen.current) {
       const tr = trRef.current;
@@ -280,6 +280,8 @@ export default function RankingsTable({
   ownedByName, // Map of player_name -> where he sits on the viewer's saved teams (MyPlayers.js)
   myViewOn,
   gated,
+  openNames, // the opened players' names from the page address (RankingsSearch keeps them in ?open=); omit to keep it in this table only
+  onOpenNames,
 }) {
   const sortProps = { activeSort: sortKey, activeDir: sortDir, currentParams, sortParam, dirParam, onSort };
   // Click-to-expand/collapse, keyed by the same string the row itself is
@@ -290,7 +292,12 @@ export default function RankingsTable({
   // expand into (WeeklyDetailRow's reason for existing), so rows
   // published before migration 0029 with no floor/ceiling yet just
   // aren't clickable.
-  const [expanded, setExpanded] = useState(() => new Set());
+  const [expanded, setExpanded] = useState(() => {
+    const want = new Set(openNames || []);
+    return new Set(rows.filter((r) => want.has(r.player_name)).map((r) => `${r.position}-${r.rank}`));
+  });
+  // The first player opened from the address is scrolled to once his row mounts.
+  const [autoScrollKey] = useState(() => [...expanded][0] || null);
   const toggleExpanded = useCallback((key) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -299,6 +306,10 @@ export default function RankingsTable({
       return next;
     });
   }, []);
+  useEffect(() => {
+    if (!onOpenNames) return;
+    onOpenNames(rows.filter((r) => expanded.has(`${r.position}-${r.rank}`)).map((r) => r.player_name));
+  }, [expanded, rows, onOpenNames]);
 
   // Theater mode: the table wrap goes position:fixed edge-to-edge over the whole viewport (globals.css
   // .rankings-table-wrap.theater) -- a wide table with many stat columns is exactly the case page margins cost the
@@ -407,6 +418,7 @@ export default function RankingsTable({
                 owned={ownedByName?.get(row.player_name)}
                 mineStatus={mineStatus}
                 colCount={colCount}
+                autoScroll={rowKey === autoScrollKey}
               />
             );
           })}

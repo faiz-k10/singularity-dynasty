@@ -1,5 +1,6 @@
 "use client";
 
+import DashboardShareButton from "../DashboardShareButton";
 import { formatWin } from "@/lib/standing";
 import ArcGauge from "../ArcGauge";
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -258,6 +259,16 @@ function MatchupBody({ team, gameStates, playTotals }) {
         </ArcGauge>
       )}
       {sleeperLink}
+      {/* the matchup as it is on screen, for the league chat (founder, Dec 6 2026: a share button on every tool) */}
+      <DashboardShareButton
+        target=".h2h"
+        title={`${myName} vs ${s.opponent}`}
+        heading="Game Board"
+        caption={`${myName} vs ${s.opponent}${pct != null ? `: ${formatWin(pct)} to win` : ""}.`}
+        file={`dynasty-singularity-matchup-${`${myName}-${s.opponent}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+        label="Share matchup"
+        className="lab-copy h2h-share"
+      />
     </div>
   );
 

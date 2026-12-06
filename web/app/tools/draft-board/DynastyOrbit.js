@@ -52,7 +52,7 @@ function readTheme(el) {
   const v = (n) => s.getPropertyValue(n).trim();
   return {
     star: v("--star") || "#ECE7DC", dim: v("--star-dim") || "#A39E92", up: v("--up") || "#4C7DF0", down: v("--down") || "#E8643F",
-    ember: v("--ember") || "#E8643F", panel: v("--void-panel") || "#131210", dot: v("--star-dot-rgb") || "236,231,220",
+    ember: v("--ember") || "#E8643F", mine: v("--established") || "#FFC773", panel: v("--void-panel") || "#131210", dot: v("--star-dot-rgb") || "236,231,220",
     upRgb: v("--up-rgb") || "76,125,240", downRgb: v("--down-rgb") || "232,100,63", emberRgb: v("--ember-rgb") || "232,100,63",
     mono: v("--font-mono") || "monospace", light: false, // the map is always a dark window onto space (its own palette in the CSS)
   };
@@ -68,7 +68,7 @@ const SKY = (() => {
   });
 })();
 
-export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) {
+export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick, mineIds }) {
   const wrapRef = useRef(null), canvasRef = useRef(null), hudRef = useRef(null), hud2Ref = useRef(null), glRef = useRef(null), bloomRef = useRef(null);
   const [hover, setHover] = useState(null); // the player under the pointer (for the readout card)
   const [spin, setSpin] = useState(true);
@@ -108,6 +108,7 @@ export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) 
   // everything the frame loop reads lives in one ref, so the loop never needs a React render
   const st = useRef({ az: -0.8, el: 0.52, zoom: 1, elGoal: null, azGoal: null, vAz: 0, drag: null, pos: new Map(), dirty: true, theme: null, w: 0, h: 0, dpr: 1, hoverId: null, openId: null, spin: true, last: 0, bh: null, time: 0, glScale: 1, slow: 0, onScreen: true, raf: 0, scr: [] });
   st.current.openId = openId;
+  st.current.mineIds = mineIds; // the viewer's own players get a gold ring
   st.current.spin = spin && !reduced();
 
   // a new view moves the bodies to their new places (they glide there; on the first frame they fall in from outside)
@@ -122,7 +123,7 @@ export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) 
     S.dirty = true;
     wake();
   }, [geo]);  
-  useEffect(() => { st.current.dirty = true; wake(); }, [openId, spin]);  
+  useEffect(() => { st.current.dirty = true; wake(); }, [openId, spin, mineIds]);  
 
   // ---- the camera: world (x, y on the disk, z up) -> screen
   function project(x, y, z) {
@@ -224,6 +225,10 @@ export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) 
       ctx.globalAlpha = a;
       ctx.fillRect(q.x - rad, q.y - rad, rad * 2, rad * 2); // square stars, like the 2D marks
       ctx.globalAlpha = 1;
+      if (b.shown && S.mineIds?.has(b.p.id)) {
+        ctx.strokeStyle = T.mine; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(q.x, q.y, rad + 4.5, 0, Math.PI * 2); ctx.stroke();
+      }
       if (isOpen || isHover) {
         ctx.strokeStyle = isOpen ? T.ember : T.star;
         ctx.lineWidth = 1.2;
@@ -459,20 +464,35 @@ export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) 
   }, []);  
 
   // ---- pointer: drag to orbit (with a little inertia), hover to read a player, click to open him
+  // ---- touch (founder, Dec 6 2026): one finger sideways turns the map and a vertical swipe still scrolls the page (touch-action: pan-y
+  // in the CSS), two fingers pinch to zoom, a tap opens the nearest star within a finger's width
   const pick = (e) => {
     const r = canvasRef.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    let best = null, bd = 13 * 13;
+    const reach = e.pointerType === "touch" ? 24 : 13;
+    let best = null, bd = reach * reach;
     for (const s of st.current.scr) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < bd || (d === bd && best && s.d > best.d)) { bd = d; best = s; } }
     return best?.id || null;
   };
+  const touches = useRef(new Map());
+  const pinchGap = () => { const [a, b] = [...touches.current.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const onDown = (e) => {
     const S = st.current;
+    if (e.pointerType === "touch") {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.current.size === 2) { S.drag = null; S.pinch = pinchGap(); return; }
+    }
     canvasRef.current.setPointerCapture?.(e.pointerId);
     S.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() };
     S.vAz = 0; S.elGoal = null; S.azGoal = null; wake();
   };
   const onMove = (e) => {
     const S = st.current;
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.current.size === 2 && S.pinch) {
+      const g = pinchGap();
+      S.zoom = clamp(S.zoom * (g / S.pinch), 0.6, 2.6); S.pinch = g; S.dirty = true; wake();
+      return;
+    }
     if (S.drag) {
       const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y;
       S.drag.x = e.clientX; S.drag.y = e.clientY;
@@ -485,13 +505,16 @@ export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) 
     if (id !== S.hoverId) { S.hoverId = id; S.dirty = true; wake(); setHover(id); }
   };
   const onUp = (e) => {
+    touches.current.delete(e.pointerId);
+    if (touches.current.size < 2) st.current.pinch = null;
+    if (e.type === "pointercancel") { st.current.drag = null; return; } // the browser took the gesture (a vertical scroll)
     const S = st.current, d = S.drag;
     S.drag = null;
     if (d && Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) < 5) { S.vAz = 0; const id = pick(e); if (id) onPick(id); }
     if (reduced()) S.vAz = 0;
     wake();
   };
-  const onLeave = () => { const S = st.current; if (!S.drag && S.hoverId) { S.hoverId = null; S.dirty = true; wake(); setHover(null); } };
+  const onLeave = (e) => { if (e?.pointerType === "touch") return; const S = st.current; if (!S.drag && S.hoverId) { S.hoverId = null; S.dirty = true; wake(); setHover(null); } };
   const zoomBy = (f) => { const S = st.current; S.zoom = clamp(S.zoom * f, 0.6, 2.6); S.dirty = true; wake(); };
   const goPreset = (k) => {
     const S = st.current, P = PRESETS[k];
@@ -576,7 +599,7 @@ export default function DynastyOrbit({ L, tiers, groups, hit, openId, onPick }) 
         <li><i className="dyo-k dyo-k-z" />Above / below = score up / down, last 9 games</li>
         <li><i className="dyo-k dyo-k-t" />Rings = tiers · dashed orbits = groups</li>
       </ul>
-      <div className="dyo-hud dyo-hud-br">{Readout || <span className="dyo-hint mono">Drag to orbit · pinch to zoom · click a star to open him</span>}</div>
+      <div className="dyo-hud dyo-hud-br">{Readout || <span className="dyo-hint mono">Drag to orbit · pinch to zoom · tap a star to open him</span>}</div>
     </div>
   );
 }

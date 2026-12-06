@@ -15,7 +15,9 @@ export default function ShareCardButton({ card, caption, file = "singularity-car
       const res = await fetch("/api/card", { method: "POST", headers: { "Content-Type": "application/json" }, body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || "Couldn't make the card.");
-      onPreview(data.image);
+      // phones see (and post) the tall 1080 x 1350 picture by default; computers the wide link preview (founder, Dec 6 2026)
+      const phone = window.matchMedia?.("(pointer: coarse)").matches;
+      onPreview(phone ? data.tall : data.image);
       return {
         url: data.url,
         caption: data.caption,
@@ -28,7 +30,7 @@ export default function ShareCardButton({ card, caption, file = "singularity-car
         },
         downloads: [
           { label: "Download for Instagram (1080 × 1350)", href: `${data.tall}&dl=${encodeURIComponent(file)}` },
-          { label: "Download wide (1200 × 630)", href: `${data.image}?dl=${encodeURIComponent(file)}` },
+          { label: "Download wide (1200 × 630)", href: `${data.image}${data.image.includes("?") ? "&" : "?"}dl=${encodeURIComponent(file)}` },
         ],
       };
     },

@@ -9,6 +9,7 @@ import { SkyBackdrop, CoreSkin, SkinPreview } from "./skins";
 import { StarField, Galaxies, Scrim, LitStar, GlowLine, Bloom, StarSurface } from "./hubble";
 import { placeShowcase } from "@/lib/skyPlacement";
 import { drawObject, skyObject, sharpen, findCard, receiptCard, seasonCard, toBlob, setCardBadge, setCardSkin, setCardFrame } from "./skyArt";
+import SkyTour from "./SkyTour";
 import {
   ACTIONS, loreFor, skyFor, SKINS, RARITY, hasSkin, equipped, skySkinsFor, FAMILIES, COLOURS, VERSIONS, TIER_NAME, POWERUPS, LADDER, rungLabel, CATALOGUE_SIZE, SET_COUNT, UNLOCK, EVENT_TEXT,
   famsIn, findOf, setProgress, seasonProgress, coreSkinsFor, pickOptions, pickTiers, pickLabel, skinChoiceOptions, hasTelescope,
@@ -558,6 +559,7 @@ export default function SkyClient({ initial, weekKey, event, compliments, now: s
     <div className="sky">
       <div className="sky-top">
         <h1>Your Night Sky</h1>
+        <SkyTour />
         <button type="button" className="btn-ghost" onClick={() => setShare({ title: `My season sky: ${title}`, caption: `My Night Sky this season: ${title}, ${sp.points.toLocaleString()} season points, ${entries.length} of ${CATALOGUE_SIZE.toLocaleString()} in my catalog.`, make: () => seasonCard(state, { title, size: CATALOGUE_SIZE, rarest }) })}>Share my season sky</button>
       </div>
       {(state.choices || []).length > 0 && (

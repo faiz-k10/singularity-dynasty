@@ -6,6 +6,7 @@ import { joinHref } from "@/lib/joinLink";
 import ToolLink from "./ToolLink";
 import ToolsMenuRows from "./ToolsMenu";
 import ThemeToggle from "./ThemeToggle";
+import SkyTasks from "./SkyTasks";
 import ArcGauge from "./ArcGauge";
 import ManagerQuiz from "./ManagerQuiz";
 import { SUMMARY, WHY, WEEK } from "@/lib/landingCopy";
@@ -835,7 +836,7 @@ export default function EventHorizon({ signedIn, tier, member, invited, discount
             {signedIn ? (
               <>
                 {/* Night Sky (the game) replaced My Team in the bar (founder, Nov 11 2026); My Team stays in the Tools menu */}
-                <ToolLink href="/account/sky">Night Sky</ToolLink>
+                <SkyTasks />
                 <ToolLink href="/account">Account</ToolLink>
               </>
             ) : (

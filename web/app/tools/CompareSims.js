@@ -1,3 +1,4 @@
+import DashboardShareButton from "../DashboardShareButton";
 import TeamBadge from "./TeamBadge";
 import ArchetypePill from "./ArchetypePill";
 import STAT_LABELS from "./statLabels";
@@ -104,8 +105,20 @@ export default function CompareSims({ players }) {
     simple("Pace percentile", (p) => p.outcomePercentile, (v) => `${Math.round(v)}`),
   ].filter(Boolean);
 
+  const names = players.map((p) => p.player_name);
   return (
-    <>
+    <div className="compare-sims-share">
+      <div className="compare-tabs" data-noshot>
+        <DashboardShareButton
+          target=".compare-sims-share"
+          title={`${names.join(" vs ")}: season simulations`}
+          heading="Compare Simulations"
+          caption={`${names.join(" vs ")}: the season ahead, simulated side by side.`}
+          file={`dynasty-singularity-sims-${names.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+          label="Share comparison"
+          className="lab-copy compare-share"
+        />
+      </div>
       <div className="compare-table-wrap compare-h2h">
         <table className="compare-table">
           <thead>
@@ -214,6 +227,6 @@ export default function CompareSims({ players }) {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

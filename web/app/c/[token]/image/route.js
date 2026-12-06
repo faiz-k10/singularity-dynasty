@@ -16,7 +16,11 @@ export async function GET(request, { params }) {
   const req = cardRequest(request);
   const latest = await latestWeek();
   // a past week's card never changes; this week's can be republished (Thursday / Sunday refreshes); dynasty when a new board is committed
-  const cache = c.card.k !== "d" && c.card.k !== "l" && latest && (c.card.s < latest.season || c.card.w < latest.week) ? 604800 : 3600;
+  let cache = c.card.k !== "d" && c.card.k !== "l" && latest && (c.card.s < latest.season || c.card.w < latest.week) ? 604800 : 3600;
+  // a league map asked for with this week's stamp (?w=, app/api/card + scripts/make-league-cards.mjs) is kept a day: it is drawn each Tuesday
+  // and the CDN serves it from then on
+  const stamp = Number(new URL(request.url).searchParams.get("w"));
+  if (c.card.k === "l" && latest && stamp === latest.season * 100 + latest.week) cache = 86400;
   let node;
   if (c.card.k === "p") {
     node = <PlayerCard f={req.f} host={req.host} data={c.data} img={await imgsFor(c.data.player, c.data.player.headshot)} />;
