@@ -102,7 +102,6 @@ const ROSTER_COLUMN_TYPES = {
   name: "string",
   position: "string",
   team: "string",
-  age: "number",
   myFloor: "number",
   myProjPts: "number",
   myCeiling: "number",
@@ -139,7 +138,7 @@ function Th({ label, sortKeyName, sortKey, sortDir, onSort, className }) {
 // playerPoints (Sleeper's points so far this week, by player id, this league's scoring) + gameStates (lib/gameStatus.js)
 // drive the Points column: "—" until the player's game kicks off, then live (pulsing dot) and final.
 // A league's roster, laid out like the Exposure table (founder, Dec 1 2026): every column reads from the left, the player's photo beside
-// his name, the team logo at the table's size, his age. `playerBios` (the player directory, by Sleeper id) supplies photo and age;
+// his name, the team logo at the table's size (no Age column since Dec 6 2026, founder). `playerBios` (the player directory, by Sleeper id) supplies the photo;
 // `actions` sit at the right of the Starting Lineup / Full Roster switch (the league row's buy-in and Remove).
 function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = null, playerBios = null, actions = null }) {
   const showLive = Boolean(playerPoints && gameStates && Object.keys(gameStates).length);
@@ -154,16 +153,11 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
     [rawPlayers, playerPoints, gameStates, showLive]
   );
   const hasStarters = players.some((p) => p.isStarter);
-  // age as a field so the Age column sorts
-  const withAge = useMemo(
-    () => (playerBios ? players.map((p) => ({ ...p, age: typeof playerBios[p.player_id]?.age === "number" ? playerBios[p.player_id].age : null })) : players),
-    [players, playerBios]
-  );
   const [view, setView] = useState(hasStarters ? "starters" : "full");
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("desc");
 
-  const base = view === "starters" ? withAge.filter((p) => p.isStarter) : withAge;
+  const base = view === "starters" ? players.filter((p) => p.isStarter) : players;
 
   let rows;
   if (sortKey) {
@@ -223,7 +217,6 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
               <Th label="Player" sortKeyName="name" className="align-left" {...thProps} />
               <Th label="Pos" sortKeyName="position" {...thProps} />
               <Th label="Team" sortKeyName="team" {...thProps} />
-              <Th label="Age" sortKeyName="age" {...thProps} />
               {showLive && <Th label="Points" sortKeyName="livePts" {...thProps} />}
               {/* this week's range in three columns (founder, Dec 1 2026; was one "Singularity Proj" column) */}
               <Th label="Floor" sortKeyName="myFloor" {...thProps} />
@@ -251,7 +244,6 @@ function RosterTable({ players: rawPlayers, playerPoints = null, gameStates = nu
                   </td>
                   <td><PositionBadge position={p.position} /></td>
                   <td className="exp-team"><TeamBadge team={p.team} /></td>
-                  <td className="mono">{typeof bioOf(p)?.age === "number" ? bioOf(p).age : "—"}</td>
                   {showLive && (
                     <td
                       className={`mono live-pts-cell${p.liveState === "in" ? " is-live" : ""}${
