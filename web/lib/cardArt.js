@@ -595,11 +595,10 @@ export function LeagueCard({ f, host, data }) {
     </div>
   );
   // the footer speaks to each manager in the chat who isn't a member about HIS OWN team, beside the site address (founder, Dec 6 2026: "cater to
-  // individual players ... make their teams better through our product"); every team, top or bottom, and no "free".
+  // individual players ... make their teams better through our product"); every team, in the site's space language, direct, no "free".
   const callout = (
     <div style={{ display: "flex", alignItems: "center", fontWeight: 700, letterSpacing: 1.5, marginLeft: 24, whiteSpace: "nowrap" }}>
-      {!tall && <div style={{ display: "flex", color: C.star, marginRight: 14 }}>Top or bottom?</div>}
-      <div style={{ display: "flex", color: C.ember }}>Make your next move count →</div>
+      <div style={{ display: "flex", color: C.ember }}>Plot your path to the title →</div>
     </div>
   );
   const title = (
