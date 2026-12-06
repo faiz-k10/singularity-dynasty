@@ -29,21 +29,23 @@ test("rank share and quadrants", () => {
   assert.equal(quadrantOf(0.1, 0.1), "void");
 });
 
-test("league card ranks teams by power and names the void honestly", () => {
+test("league card ranks teams by power and gives every team one distinct, true verdict", () => {
   const teams = [
-    { id: 1, name: "Champs", players: [P("a", "QB", 400, 9, { top: true }), P("b", "RB", 300, 8, { top: true, age: 31, move: 2 })] },
-    { id: 2, name: "Middle", players: [P("c", "QB", 300, 6), P("d", "RB", 200, 5, { move: -1 })] },
-    { id: 3, name: "Void", players: [P("e", "QB", 100, 2), P("f", "RB", 50, 1)] },
+    { id: 1, name: "Champs", playoffOdds: 0.99, players: [P("a", "QB", 400, 9, { dyn: 9 }), P("b", "RB", 300, 8, { move: 2 })] },
+    { id: 2, name: "Unlucky", playoffOdds: 0.05, players: [P("c", "QB", 300, 7), P("d", "RB", 280, 6)] },
+    { id: 3, name: "Middle", playoffOdds: 0.5, players: [P("g", "QB", 200, 5), P("h", "RB", 200, 4)] },
+    { id: 4, name: "Lucky", playoffOdds: 0.9, players: [P("i", "QB", 150, 3), P("j", "RB", 150, 2)] },
+    { id: 5, name: "Void", playoffOdds: 0.01, players: [P("e", "QB", 100, 2), P("f", "RB", 50, 1)] },
   ];
-  const { teams: out, awards } = buildLeagueCard(teams, ["QB", "RB"]);
-  assert.deepEqual(out.map((t) => [t.name, t.rank]), [["Champs", 1], ["Middle", 2], ["Void", 3]]);
-  assert.equal(out[0].quadrant, "dynasty");
-  assert.equal(out[2].quadrant, "void");
-  const by = Object.fromEntries(awards.map((a) => [a.key, a]));
-  assert.equal(by.void.team, "Void");
-  assert.equal(by.chips.team, "Champs");
-  assert.equal(by.hot.team, "Champs");
-  assert.equal(by.cold.team, "Middle");
+  const { teams: out } = buildLeagueCard(teams, ["QB", "RB"]);
+  assert.deepEqual(out.map((t) => t.name), ["Champs", "Unlucky", "Middle", "Lucky", "Void"]);
+  const v = Object.fromEntries(out.map((t) => [t.name, t.verdict.key]));
+  assert.equal(v.Champs, "teamToBeat"); // leads both numbers
+  assert.equal(v.Void, "void");
+  assert.equal(v.Unlucky, "robbed"); // 2nd-best roster, 5% playoffs
+  assert.equal(v.Lucky, "fraud"); // 4th of 5, 90% playoffs
+  assert.equal(new Set(out.map((t) => t.verdict.key)).size, out.length); // each verdict once
+  for (const t of out) assert.ok(t.verdict.text && t.verdict.short && t.verdict.label);
 });
 
 test("league card token: digits only", () => {

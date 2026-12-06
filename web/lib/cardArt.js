@@ -521,49 +521,41 @@ function HorizonMap({ w, h, teams, font }) {
   );
 }
 
-function Bar({ share, color, w, h }) {
-  return (
-    <div style={{ display: "flex", width: w, height: h, background: C.panel2 }}>
-      <div style={{ display: "flex", width: Math.max(2, Math.round(share * w)), height: h, background: color }} />
-    </div>
-  );
-}
-
-function LeagueTable({ teams, width, height, tall }) {
+// The verdicts: one call-out per team, in the map's numbering, with the receipt (lib/leagueCard.js assignVerdicts).
+const TONE = { good: C.mint, bad: C.red, plain: C.star };
+function VerdictTable({ teams, width, height, tall }) {
   const n = teams.length;
   const head = tall ? 30 : 24;
-  const rowH = Math.max(22, Math.min(tall ? 52 : 36, Math.floor((height - head) / n)));
-  const font = Math.min(tall ? 22 : 18, Math.floor(rowH * 0.58));
-  const hasOdds = teams.some((t) => t.playoffOdds != null);
-  const nameW = width - (tall ? 520 : 400) - (hasOdds ? (tall ? 90 : 64) : 0);
-  const barW = tall ? 130 : 92;
-  const num = (v) => Math.round(v).toLocaleString("en-US");
+  const rowH = Math.max(22, Math.min(tall ? 64 : 36, Math.floor((height - head) / n)));
+  const font = Math.min(tall ? 22 : 17, Math.floor(rowH * (tall ? 0.36 : 0.55)));
+  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 196, labelW = tall ? 250 : 168;
   const col = (w, extra) => ({ display: "flex", width: w, flexShrink: 0, ...extra });
+  const two = tall; // the tall card has room for the whole receipt under the verdict
   return (
     <div style={{ display: "flex", flexDirection: "column", width }}>
       <div style={{ display: "flex", alignItems: "center", height: head, fontSize: tall ? 15 : 13, letterSpacing: 2, color: C.steel, borderBottom: `2px solid ${C.rule}` }}>
-        <div style={col(tall ? 46 : 34)}>#</div>
-        <div style={col(nameW)}>TEAM</div>
-        <div style={col(barW + (tall ? 76 : 58), { whiteSpace: "nowrap" })}>NOW · PTS</div>
-        <div style={col(barW + (tall ? 68 : 52), { whiteSpace: "nowrap" })}>FUTURE</div>
-        {hasOdds && <div style={col(tall ? 90 : 64, { justifyContent: "flex-end" })}>PLAYOFFS</div>}
+        <div style={col(rankW)}>#</div>
+        <div style={col(teamW)}>TEAM</div>
+        <div style={{ display: "flex" }}>THE VERDICT</div>
       </div>
       {teams.map((t, i) => {
+        const v = t.verdict, color = TONE[v.tone];
+        const isLast = i === n - 1;
         return (
-          <div key={t.id} style={{ display: "flex", alignItems: "center", height: rowH, fontSize: font, borderBottom: `1px solid ${C.rule}`, background: i === n - 1 ? "rgba(232,100,63,0.12)" : "transparent" }}>
-            <div style={col(tall ? 46 : 34, { color: QUAD[t.quadrant][1], fontWeight: 700 })}>{t.rank}</div>
-            <div style={col(nameW, { flexDirection: "column" })}>
-              <div style={{ display: "flex", fontFamily: DISPLAY, fontWeight: 800, fontSize: font + 4, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: i === n - 1 ? C.red : C.star }}>{cut(t.name, Math.floor(nameW / ((font + 4) * 0.55)))}</div>
-            </div>
-            <div style={col(barW + (tall ? 76 : 58), { alignItems: "center" })}>
-              <Bar share={t.nowShare} color={C.mint} w={barW} h={Math.max(6, Math.round(rowH * 0.24))} />
-              <div style={{ display: "flex", marginLeft: 8, fontSize: font - 2 }}>{num(t.nowPts)}</div>
-            </div>
-            <div style={col(barW + (tall ? 68 : 52), { alignItems: "center" })}>
-              <Bar share={t.futureShare} color={C.star} w={barW} h={Math.max(6, Math.round(rowH * 0.24))} />
-              <div style={{ display: "flex", marginLeft: 8, fontSize: font - 2 }}>{t.futurePts.toFixed(1)}</div>
-            </div>
-            {hasOdds && <div style={col(tall ? 90 : 64, { justifyContent: "flex-end", color: t.playoffOdds >= 0.5 ? C.mint : C.red, fontWeight: 700 })}>{t.playoffOdds == null ? "—" : t.playoffOdds >= 0.995 ? ">99%" : t.playoffOdds <= 0.005 ? "<1%" : `${Math.round(t.playoffOdds * 100)}%`}</div>}
+          <div key={t.id} style={{ display: "flex", alignItems: "center", height: rowH, borderBottom: `1px solid ${C.rule}`, background: isLast ? "rgba(232,100,63,0.12)" : "transparent" }}>
+            <div style={col(rankW, { fontSize: font, color: QUAD[t.quadrant][1], fontWeight: 700 })}>{t.rank}</div>
+            <div style={col(teamW, { fontFamily: DISPLAY, fontWeight: 800, fontSize: font + 5, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: isLast ? C.red : C.star })}>{cut(t.name, Math.floor(teamW / ((font + 5) * 0.6)))}</div>
+            {two ? (
+              <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
+                <div style={{ display: "flex", fontWeight: 700, fontSize: font, letterSpacing: 2, textTransform: "uppercase", color }}>{v.label}</div>
+                <div style={{ display: "flex", fontSize: font - 5, color: C.steel, marginTop: 4 }}>{v.text}</div>
+              </div>
+            ) : (
+              <>
+                <div style={col(labelW, { fontWeight: 700, fontSize: font - 2, letterSpacing: 1.5, textTransform: "uppercase", color, whiteSpace: "nowrap" })}>{v.label}</div>
+                <div style={{ display: "flex", fontSize: font - 4, color: C.steel, whiteSpace: "nowrap" }}>{v.short}</div>
+              </>
+            )}
           </div>
         );
       })}
@@ -573,7 +565,7 @@ function LeagueTable({ teams, width, height, tall }) {
 
 export function LeagueCard({ f, host, data }) {
   const tall = sizeOf(f) === "tall";
-  const { league: L, teams, awards } = data;
+  const { league: L, teams } = data;
   const last = teams[teams.length - 1];
   const titleSize = nameSize(L.name, tall ? 950 : 640, tall ? 76 : 48);
   const sub = `${L.format} · ${L.teams} teams${data.simWeek ? ` · through week ${data.simWeek.week - 1}` : ""}`;
@@ -598,31 +590,21 @@ export function LeagueCard({ f, host, data }) {
           <div style={{ display: "flex", flexDirection: "column", marginLeft: 30, flexGrow: 1 }}>
             {title}
             <div style={{ display: "flex", marginTop: 12 }}>
-              <LeagueTable teams={teams} width={646} height={420 - 12 - (titleSize + 60)} tall={false} />
+              <VerdictTable teams={teams} width={646} height={420 - 12 - (titleSize + 60)} tall={false} />
             </div>
           </div>
         </div>
       </Frame>
     );
   }
-  const shown = awards.slice(0, 4);
   return (
     <Frame f={f} host={host} tool="Dynasty Board · Season Simulations" eyebrow="The Event Horizon">
       {title}
-      <div style={{ display: "flex", marginTop: 24 }}>
-        <HorizonMap w={560} h={500} teams={teams} font={17} />
-        <div style={{ display: "flex", flexDirection: "column", marginLeft: 28, flexGrow: 1 }}>
-          {shown.map((a) => (
-            <div key={a.key} style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${a.key === "void" || a.key === "cold" ? C.red : C.rule}`, paddingTop: 10, marginBottom: 18 }}>
-              <Label size={15} color={a.key === "void" || a.key === "cold" ? C.red : C.steel}>{a.title}</Label>
-              <div style={{ display: "flex", fontFamily: DISPLAY, fontWeight: 800, fontSize: nameSize(a.team, 360, 36), lineHeight: 1, textTransform: "uppercase", marginTop: 6 }}>{a.team}</div>
-              <div style={{ display: "flex", fontSize: 16, color: C.steel, marginTop: 4 }}>{a.value}</div>
-            </div>
-          ))}
-        </div>
+      <div style={{ display: "flex", marginTop: 22 }}>
+        <HorizonMap w={952} h={430} teams={teams} font={17} />
       </div>
-      <div style={{ display: "flex", marginTop: 24 }}>
-        <LeagueTable teams={teams} width={952} height={1350 - 8 - 50 - 56 - 40 - 64 - (titleSize + 90) - 524 - 24 - 10} tall />
+      <div style={{ display: "flex", marginTop: 22 }}>
+        <VerdictTable teams={teams} width={952} height={1350 - 8 - 50 - 56 - 40 - 64 - (titleSize + 90) - 452 - 22 - 10} tall />
       </div>
     </Frame>
   );

@@ -7,7 +7,7 @@ import { findBio, findNameKey, normalizePlayerName } from "@/lib/portfolio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchSleeperLeague, fetchSleeperRosters, fetchSleeperLeagueUsers, getSleeperPlayers, getPlayerBiosByNamePos } from "@/lib/sleeper";
 import { getCachedWeekData } from "@/app/tools/player-simulations/data";
-import { buildLeagueCard, isSuperflex, TOP_ASSETS } from "@/lib/leagueCard";
+import { buildLeagueCard, isSuperflex } from "@/lib/leagueCard";
 import { indexLeans, flagFor } from "@/lib/defenseLeans";
 import { isBye } from "@/lib/bye";
 import { weekReceipts } from "@/lib/receipts";
@@ -314,7 +314,7 @@ export async function leagueCardData(leagueId) {
   const fmt = sf ? "sf" : "1qb";
   const all = rowsFromData(dyn);
   const contender = scoreRows(all, fmt, "contender");
-  const topIds = new Set(contender.slice(0, TOP_ASSETS).map((r) => r.id));
+  const dynRank = new Map(contender.map((r, i) => [r.id, i + 1]));
   const fut = byPosName(scoreRows(all, fmt, "rebuilder"), (r) => r.name, (r) => r.pos);
   const now = byPosName(contender, (r) => r.name, (r) => r.pos);
   const sim = byPosName(sims.rows || [], (r) => r.player_name, (r) => r.position);
@@ -333,7 +333,7 @@ export async function leagueCardData(leagueId) {
       if (!p || !["QB", "RB", "WR", "TE"].includes(p.position)) return null;
       const full = `${p.first_name || ""} ${p.last_name || ""}`.trim();
       const d = at(now, full, p.position), f = at(fut, full, p.position), s = at(sim, full, p.position);
-      return { name: full, pos: p.position, age: d?.age ?? p.age ?? null, sim: s?.median ?? null, future: f?.score ?? null, move: d?.move ?? null, top: d ? topIds.has(d.id) : false };
+      return { name: full, pos: p.position, age: d?.age ?? p.age ?? null, sim: s?.median ?? null, future: f?.score ?? null, dyn: d?.score ?? null, dynRank: d ? dynRank.get(d.id) : null, move: d?.move ?? null };
     }).filter(Boolean);
     const o = odds.get(String(r.roster_id));
     return { id: r.roster_id, name, players, playoffOdds: typeof o === "number" ? o : null };
