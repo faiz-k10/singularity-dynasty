@@ -42,8 +42,8 @@ test("league card ranks teams by power and gives every team one distinct, true v
   const v = Object.fromEntries(out.map((t) => [t.name, t.verdict.key]));
   assert.equal(v.Champs, "teamToBeat"); // leads both numbers
   assert.equal(v.Void, "void");
-  assert.equal(v.Unlucky, "robbed"); // 2nd-best roster, 5% playoffs
-  assert.equal(v.Lucky, "fraud"); // 4th of 5, 90% playoffs
+  assert.equal(v.Unlucky, "robbed"); // top-third lineup this season, 5% playoffs
+  assert.equal(v.Lucky, "fraud"); // bottom-third lineup this season, 90% playoffs
   assert.equal(new Set(out.map((t) => t.verdict.key)).size, out.length); // each verdict once
   for (const t of out) assert.ok(t.verdict.text && t.verdict.short && t.verdict.label);
 });

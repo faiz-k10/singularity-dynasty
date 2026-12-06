@@ -127,8 +127,10 @@ export function assignVerdicts(teams, sf = false) {
   const first = teams[0], last = teams[n - 1];
   for (const t of teams) {
     const o = t.playoffOdds;
-    if (o != null && t.rank <= half && o < 0.25) add(t, "robbed", 1 + (half - t.rank) / n + (0.25 - o), `${ordinal(t.rank)}-best roster in the league. ${pct(o)} to make the playoffs.`, `${ordinal(t.rank)}-best roster, ${pct(o)} playoff odds`);
-    if (o != null && t.rank > half && o > 0.75) add(t, "fraud", 1 + (t.rank - half) / n + (o - 0.75), `${ordinal(t.rank)}-best roster. ${pct(o)} to make the playoffs anyway.`, `${ordinal(t.rank)}-best roster, ${pct(o)} playoff odds`);
+    // judged on THIS SEASON's lineup only, and only at the ends of the league (founder, Dec 6 2026: a 7th-of-12 "roster" with mixed-in future
+    // value was called a fraud): Robbed = a top-third lineup this season under 25% to make the playoffs, Fraud Watch = a bottom-third one over 75%
+    if (o != null && t.nowRank <= third && o < 0.25) add(t, "robbed", 1 + (third - t.nowRank + 1) / n + (0.25 - o), `${ordinal(t.nowRank)}-best lineup this season. ${pct(o)} to make the playoffs.`, `${ordinal(t.nowRank)}-best lineup, ${pct(o)} playoff odds`);
+    if (o != null && t.nowRank > n - third && o > 0.75) add(t, "fraud", 1 + (t.nowRank - (n - third)) / n + (o - 0.75), `${ordinal(t.nowRank)}-best lineup this season. ${pct(o)} to make the playoffs anyway.`, `${ordinal(t.nowRank)}-best lineup, ${pct(o)} playoff odds`);
     if (t.star && t.star.share >= 0.13) add(t, "carried", Math.min(1.2, (t.star.share - 0.1) * 8), `${t.star.name} is ${Math.round(t.star.share * 100)}% of the whole lineup's projected season.`, `${lastName(t.star.name)} scores ${Math.round(t.star.share * 100)}% of the lineup`);
     if (t.nowRank <= third && t.futRank > n - third) add(t, "lastRide", 0.9 + (t.futRank - t.nowRank) / n, `${ordinal(t.nowRank)} this season. ${ordinal(t.futRank)} in the future. Enjoy it while it lasts.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future`);
     if (t.futRank <= third && t.nowRank > n - third) add(t, "fiveYear", 0.9 + (t.nowRank - t.futRank) / n, `${ordinal(t.futRank)} in the future. ${ordinal(t.nowRank)} this season. "Next year" again.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future`);
