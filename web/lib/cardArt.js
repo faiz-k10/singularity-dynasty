@@ -598,7 +598,7 @@ export function LeagueCard({ f, host, data }) {
   // individual players ... make their teams better through our product"); every team, in the site's space language, direct, no "free".
   const callout = (
     <div style={{ display: "flex", alignItems: "center", fontWeight: 700, letterSpacing: 1.5, marginLeft: 24, whiteSpace: "nowrap" }}>
-      <div style={{ display: "flex", color: C.ember }}>Plot your path to the title →</div>
+      <div style={{ display: "flex", color: C.ember }}>See where your team is headed →</div>
     </div>
   );
   const title = (
