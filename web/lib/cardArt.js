@@ -105,7 +105,7 @@ export function Frame({ f, eyebrow, host, tool, children, tight }) {
           <MarkSvg size={tall ? 56 : 50} ink={C.star} ember="#4C7DF0" bg={C.void} bold={1.1} initials />
           <div style={{ display: "flex", marginLeft: 16, fontFamily: DISPLAY, fontWeight: 600, fontSize: tall ? 32 : 28, letterSpacing: (tall ? 32 : 28) * 0.34, textTransform: "uppercase" }}>Dynasty Singularity</div>
         </div>
-        {eyebrow && <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", background: C.ember, color: C.onBrand, fontWeight: 700, fontSize: tall ? 20 : 18, letterSpacing: 2, padding: "7px 14px", textTransform: "uppercase" }}>{eyebrow}</div>}
+        {eyebrow && <div style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", background: C.ember, color: C.onBrand, fontWeight: 700, fontSize: tall ? (eyebrow.length > 20 ? 15 : 20) : 18, letterSpacing: tall && eyebrow.length > 20 ? 1.5 : 2, padding: "7px 14px", textTransform: "uppercase", marginLeft: 16 }}>{eyebrow}</div>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, marginTop: gap }}>{children}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: `2px solid ${C.rule}`, paddingTop: 14, fontSize: tall ? 19 : 17, color: C.steel, letterSpacing: 1 }}>
@@ -611,7 +611,7 @@ export function LeagueCard({ f, host, data }) {
   );
   if (!tall) {
     return (
-      <Frame f={f} host={host} tool={callout} eyebrow="The Event Horizon" tight>
+      <Frame f={f} host={host} tool={callout} eyebrow="The Event Horizon of Truth" tight>
         <div style={{ display: "flex", flexGrow: 1 }}>
           <HorizonMap w={420} h={462} teams={teams} font={14} />
           <div style={{ display: "flex", flexDirection: "column", marginLeft: 30, flexGrow: 1 }}>
@@ -625,7 +625,7 @@ export function LeagueCard({ f, host, data }) {
     );
   }
   return (
-    <Frame f={f} host={host} tool={callout} eyebrow="The Event Horizon" tight>
+    <Frame f={f} host={host} tool={callout} eyebrow="The Event Horizon of Truth" tight>
       {title}
       <div style={{ display: "flex", marginTop: 22 }}>
         <HorizonMap w={952} h={430} teams={teams} font={17} />
