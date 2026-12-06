@@ -10,7 +10,8 @@ import { skyTasksToday } from "./skyCreditAction";
 // DailyLogin / SkyCredit) and when the tab comes back into view.
 export const SKY_EVENT = "sky-credit";
 
-export default function SkyTasks({ linkClass }) {
+// `inline`: the phone menu's version (no hover there): the same checklist laid out open under the link.
+export default function SkyTasks({ linkClass, inline = false }) {
   const [t, setT] = useState(null);
   useEffect(() => {
     let alive = true;
@@ -23,8 +24,9 @@ export default function SkyTasks({ linkClass }) {
   }, []);
 
   const total = t?.tasks.length || 0;
+  if (inline && !t) return <Link href="/account/sky" className={linkClass}>Night Sky</Link>;
   return (
-    <div className="ehp-pm sky-tasks">
+    <div className={inline ? "sky-tasks sky-tasks-inline" : "ehp-pm sky-tasks"}>
       <Link href="/account/sky" className={linkClass} aria-haspopup="true">
         Night Sky
         {t && (
@@ -35,7 +37,7 @@ export default function SkyTasks({ linkClass }) {
         )}
       </Link>
       {t && (
-        <div className="ehp-pm-panel sky-tasks-panel" role="group" aria-label="Today's Night Sky tasks">
+        <div className={inline ? "sky-tasks-panel" : "ehp-pm-panel sky-tasks-panel"} role="group" aria-label="Today's Night Sky tasks">
           <p className="sky-tasks-h">Today&rsquo;s stars <span className="mono">{t.doneCount} of {total}</span></p>
           <ul className="sky-tasks-list">
             {t.tasks.map((x) => (

@@ -254,7 +254,6 @@ export default async function SiteHeader({ scripts = true }) {
           <Link href="/#pricing">Pricing</Link>
           <Link href="/#feed">Feed</Link>
           <ToolLink href="/my-team">My Team</ToolLink>
-          {user && <ToolLink href="/account/sky">Night Sky</ToolLink>}
           <ToolLink href="/tools/lab">The Observatory</ToolLink>
           <Link href="/how-it-works">How It Works</Link>
           <Link href={user ? "/account" : "/login"}>
@@ -264,6 +263,8 @@ export default async function SiteHeader({ scripts = true }) {
             Get Started →
           </Link>
         </nav>
+        {/* the Night Sky checklist, laid out open (no hover on a phone) */}
+        {user && <div className="rm-sky"><SkyTasks inline /></div>}
       </div>
 
       {scripts && <InteractiveScript />}

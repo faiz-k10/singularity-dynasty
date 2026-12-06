@@ -7109,3 +7109,14 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 @media (prefers-reduced-motion: reduce){ .sky-tour-bars i.is-now::after{animation:none; transform:none;} }
 .h2h-share{margin-top:8px;}
 .compare-sims-share > .compare-tabs{margin-bottom:12px;}
+
+/* ===== Night Sky checklist in the phone menu (SkyTasks inline, Dec 6 2026) ===== */
+.radial-menu{flex-direction:column; gap:28px; overflow-y:auto; justify-content:safe center; padding:90px 20px 40px;}
+.rm-sky{width:min(340px, 100%); padding:14px 16px; border:1px solid var(--rule); background:var(--void-panel); text-align:left;}
+.radial-menu .rm-sky a{font-family:var(--font-body), serif; font-size:13px; opacity:1; transform:none; transition:none;}
+.radial-menu .rm-sky .sky-tasks > a{font-family:var(--font-display), sans-serif; font-size:20px; letter-spacing:.06em; text-transform:uppercase;}
+.radial-menu .rm-sky .ehp-nl-go{font-family:var(--font-mono), monospace; font-size:12px; color:var(--ember);}
+.sky-tasks-inline{display:grid; gap:10px;}
+.sky-tasks-inline .sky-tasks-panel{display:block;}
+/* the landing bar on a touch screen: no hover, so the link just opens the Night Sky */
+@media (hover:none){ .ehp .sky-tasks .ehp-pm-panel{display:none;} }
