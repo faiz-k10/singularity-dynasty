@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { trapTab } from "./useFocusTrap";
 import { composeUrl } from "@/lib/shareLinks";
+import SleeperMark from "./my-team/SleeperMark";
 
 // The Share to social pop-up, for every shareable thing on the site (The Observatory's charts, the player / dynasty / start-sit cards, Receipts,
 // Smash Spots). `prepare({ onPreview })` makes the share link -- calling onPreview(src) as soon as there is a picture to show -- and resolves
@@ -54,6 +55,7 @@ export default function ShareDialog({ prepare, heading = "Share to social", capt
   const [note, setNote] = useState(null);
   const dialogRef = useRef(null);
   const edited = useRef(false);
+  const fileRef = useRef(null); // Promise of the picture as a File, for the Sleeper chat
   const linkRef = useRef(null); // Promise of the link, so a post button can be pressed before the upload finishes
   const sheet = isTouch() && typeof navigator.canShare === "function";
 
@@ -64,9 +66,14 @@ export default function ShareDialog({ prepare, heading = "Share to social", capt
     linkRef.current = made.then((r) => r.url);
     linkRef.current.catch(() => {});
     made
-      .then(({ url, getFile, downloads, caption: suggested }) => {
+      .then(({ url, getFile, downloads, caption: suggested, sleeper }) => {
         if (!alive) return;
-        setShare((cur) => ({ ...cur, url, getFile, downloads }));
+        // A league card also goes to its Sleeper league chat: fetch the picture now so the click can copy it straight away.
+        if (sleeper && getFile) {
+          fileRef.current = getFile();
+          fileRef.current.catch(() => {});
+        }
+        setShare((cur) => ({ ...cur, url, getFile, downloads, sleeper }));
         if (suggested && !edited.current) setText(suggested); // the server's caption carries the card's own numbers
       })
       .catch((e) => {
@@ -162,6 +169,41 @@ export default function ShareDialog({ prepare, heading = "Share to social", capt
     }
   };
 
+  // Sleeper league chat (founder, Dec 6 2026: "as easily as possible to sleeper chats"). Sleeper has no "compose a post" link, so the PICTURE
+  // itself goes in the chat. Computer: one click copies the picture (the ClipboardItem is made inside the click with the picture still
+  // loading, which Safari requires) and opens the league in a new tab -- click the chat, paste, send. Phone: step 1 hands the picture to the
+  // share sheet (Save Image, or Sleeper itself when it is listed), step 2 opens the league in the Sleeper app.
+  const toSleeperDesktop = () => {
+    const pic = fileRef.current;
+    let copying = null;
+    if (pic && typeof window.ClipboardItem === "function" && navigator.clipboard?.write) {
+      try {
+        copying = navigator.clipboard.write([new window.ClipboardItem({ "image/png": pic.then((f) => new Blob([f], { type: "image/png" })) })]);
+      } catch {
+        copying = null;
+      }
+    }
+    const w = window.open(share.sleeper, "_blank");
+    if (w) w.opener = null;
+    const opened = w ? "Your league opened in Sleeper in a new tab." : "Your browser blocked the new tab: allow pop-ups for this site, or open your league in Sleeper yourself.";
+    const fallback = `${opened} Your browser wouldn't copy the picture, so use Download below and attach it in the chat.`;
+    if (!copying) return setNote(fallback);
+    setNote("Copying the picture…");
+    copying.then(
+      () => setNote(`Picture copied. ${opened} Click into the league chat, paste (⌘V on a Mac, Ctrl+V on Windows) and send.`),
+      () => setNote(fallback)
+    );
+  };
+  const savePicture = async () => {
+    try {
+      const file = await fileRef.current;
+      await navigator.share({ files: [file] });
+      setNote("Now tap Open Sleeper, go to the league chat and add the picture from your photos.");
+    } catch (e) {
+      if (e?.name !== "AbortError") setNote("Couldn't open the share sheet. Use Download below, then add the picture in the Sleeper chat.");
+    }
+  };
+
   const describe = (key) => {
     if (COMPOSE.includes(key)) return "Opens a ready post: just press Post";
     if (key === "discord") return "Copies the post, opens Discord";
@@ -190,6 +232,24 @@ export default function ShareDialog({ prepare, heading = "Share to social", capt
             <span>{failed || "Preparing your post…"}</span>
           )}
         </div>
+
+        {share?.sleeper && (
+          <div className="lab-share-sleeper">
+            <SleeperMark size={26} />
+            <div className="lab-share-sleeper-text">
+              <b>Post to your Sleeper league chat</b>
+              <span>{sheet ? "Save the picture, then open the league in Sleeper and add it to the chat." : "Copies the picture and opens your league: paste it in the chat and send."}</span>
+            </div>
+            {sheet ? (
+              <div className="lab-share-sleeper-steps">
+                <button type="button" className="btn-primary" onClick={savePicture}>1. Save picture</button>
+                <a className="btn-ghost" href={share.sleeper} target="_blank" rel="noopener noreferrer">2. Open Sleeper</a>
+              </div>
+            ) : (
+              <button type="button" className="btn-primary" onClick={toSleeperDesktop}>Copy &amp; open Sleeper</button>
+            )}
+          </div>
+        )}
 
         <div className="lab-share-grid">
           {Object.keys(NAMES).map((key) => (

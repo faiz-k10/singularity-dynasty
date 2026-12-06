@@ -5216,6 +5216,13 @@ html{font-stretch:82%;}
 .lab-share-preview img{display:block; width:100%; height:auto; max-height:280px; object-fit:contain;}
 .lab-share-preview span{padding:30px 16px; font-family:var(--font-mono), monospace; font-size:12px; color:var(--star-dim); text-align:center;}
 .lab-share-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;}
+/* League cards: the Sleeper league chat step, above the platform buttons (ShareDialog.js). */
+.lab-share-sleeper{display:flex; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--ember); border-radius:var(--r-sm); background:rgba(var(--ember-rgb), .08); color:var(--star);}
+.lab-share-sleeper-text{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px;}
+.lab-share-sleeper-text b{font-family:var(--font-mono), monospace; font-size:13px;}
+.lab-share-sleeper-text span{font-family:var(--font-body), Georgia, serif; font-size:12.5px; color:var(--star-dim);}
+.lab-share-sleeper > .btn-primary, .lab-share-sleeper-steps{flex:none;}
+.lab-share-sleeper-steps{display:flex; gap:8px;}
 .lab-share-btn{
   all:unset; box-sizing:border-box; cursor:pointer; display:grid; grid-template-columns:26px minmax(0, 1fr); grid-template-areas:"icon name" "icon does"; column-gap:12px; row-gap:2px; align-items:center;
   padding:12px 14px; border:1px solid var(--rule); border-radius:var(--r-sm); transition:border-color .15s ease, background-color .15s ease;
@@ -5242,6 +5249,9 @@ textarea.lab-select{height:auto; padding:8px 12px; resize:vertical; font-family:
   .lab-share-grid{grid-template-columns:repeat(2, minmax(0, 1fr));}
   .lab-share-btn{padding:10px; column-gap:8px;}
   .lab-share-foot{flex-direction:column; align-items:stretch;}
+  .lab-share-sleeper{flex-wrap:wrap;}
+  .lab-share-sleeper-steps{width:100%;}
+  .lab-share-sleeper-steps > *{flex:1 1 0; text-align:center;}
 }
 .lab-icon-btn{width:36px; font-size:15px;}
 .lab-copy:hover, .lab-copy:focus-visible, .lab-icon-btn:hover, .lab-icon-btn:focus-visible{color:var(--horizon-gold); border-color:var(--horizon-gold);}

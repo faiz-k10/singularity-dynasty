@@ -6,7 +6,8 @@ import ShareDialog from "./ShareDialog";
 // A "Share" button for any share card: asks /api/card for the link (signed, with the viewer's referral code), shows the card, and opens the
 // usual Share to social pop-up. `card` is the request body (see app/api/card/route.js); `caption` the post's starting text; `file` the
 // download's base name.
-export default function ShareCardButton({ card, caption, file = "singularity-card", label = "Share", className = "lab-copy" }) {
+// `sleeper` (a Sleeper league id) adds the "Post to your Sleeper league chat" step to the pop-up.
+export default function ShareCardButton({ card, caption, file = "singularity-card", label = "Share", className = "lab-copy", sleeper }) {
   const [open, setOpen] = useState(false);
   const body = JSON.stringify(card);
   const prepare = useCallback(
@@ -18,6 +19,7 @@ export default function ShareCardButton({ card, caption, file = "singularity-car
       return {
         url: data.url,
         caption: data.caption,
+        sleeper: sleeper ? `https://sleeper.com/leagues/${encodeURIComponent(sleeper)}` : undefined,
         // the phone share sheet gets the Instagram-shaped picture
         getFile: async () => {
           const r = await fetch(data.tall);
@@ -30,7 +32,7 @@ export default function ShareCardButton({ card, caption, file = "singularity-car
         ],
       };
     },
-    [body, file]
+    [body, file, sleeper]
   );
   const close = useCallback(() => setOpen(false), []);
   return (

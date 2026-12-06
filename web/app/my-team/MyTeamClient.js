@@ -1053,6 +1053,7 @@ export default function MyTeamClient({
                         caption={`Every team in ${t.league_name || "our league"}. Where did yours land?`}
                         file={`singularity-${(t.league_name || "league").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                         label="Share League Map"
+                        sleeper={String(t.platform_league_id)}
                         className="my-team-share"
                       />
                       <button
