@@ -594,12 +594,12 @@ export function LeagueCard({ f, host, data }) {
       <div style={{ display: "flex", color: C.steel, marginLeft: 10 }}>is closest to the void.</div>
     </div>
   );
-  // the footer is an invitation to everyone in the chat who isn't a member yet, beside the site address (founder, Dec 6 2026: "an advertisement ...
-  // as engaging as possible"). True claim: any free account can save one league and share its map.
+  // the footer speaks to each manager in the chat who isn't a member about HIS OWN team, beside the site address (founder, Dec 6 2026: "cater to
+  // individual players ... make their teams better through our product"). A free account gets its team's lineup alerts, rankings and map.
   const callout = (
     <div style={{ display: "flex", alignItems: "center", fontWeight: 700, letterSpacing: 1.5, marginLeft: 24, whiteSpace: "nowrap" }}>
-      <div style={{ display: "flex", color: C.star }}>{tall ? "Where does YOURS land?" : "Where does YOUR league land?"}</div>
-      <div style={{ display: "flex", color: C.ember, marginLeft: 14 }}>Map it free →</div>
+      <div style={{ display: "flex", color: C.star }}>{tall ? "Hate your spot?" : "Hate where you landed?"}</div>
+      <div style={{ display: "flex", color: C.ember, marginLeft: 14 }}>{tall ? "Fix it free →" : "Fix your team free →"}</div>
     </div>
   );
   const title = (
