@@ -595,11 +595,11 @@ export function LeagueCard({ f, host, data }) {
     </div>
   );
   // the footer speaks to each manager in the chat who isn't a member about HIS OWN team, beside the site address (founder, Dec 6 2026: "cater to
-  // individual players ... make their teams better through our product"). A free account gets its team's lineup alerts, rankings and map.
+  // individual players ... make their teams better through our product"); every team, top or bottom, and no "free".
   const callout = (
     <div style={{ display: "flex", alignItems: "center", fontWeight: 700, letterSpacing: 1.5, marginLeft: 24, whiteSpace: "nowrap" }}>
-      <div style={{ display: "flex", color: C.star }}>{tall ? "Hate your spot?" : "Hate where you landed?"}</div>
-      <div style={{ display: "flex", color: C.ember, marginLeft: 14 }}>{tall ? "Fix it free →" : "Fix your team free →"}</div>
+      {!tall && <div style={{ display: "flex", color: C.star, marginRight: 14 }}>Top or bottom?</div>}
+      <div style={{ display: "flex", color: C.ember }}>Make your next move count →</div>
     </div>
   );
   const title = (
