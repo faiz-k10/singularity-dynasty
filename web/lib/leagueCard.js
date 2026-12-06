@@ -127,16 +127,16 @@ export function assignVerdicts(teams, sf = false) {
   const first = teams[0], last = teams[n - 1];
   for (const t of teams) {
     const o = t.playoffOdds;
-    if (o != null && t.rank <= half && o < 0.25) add(t, "robbed", 1 + (half - t.rank) / n + (0.25 - o), `${ordinal(t.rank)}-best roster in the league. ${pct(o)} to make the playoffs.`, `${ordinal(t.rank)}-best roster, ${pct(o)} playoffs`);
-    if (o != null && t.rank > half && o > 0.75) add(t, "fraud", 1 + (t.rank - half) / n + (o - 0.75), `${ordinal(t.rank)}-best roster. ${pct(o)} to make the playoffs anyway.`, `${ordinal(t.rank)}-best roster, ${pct(o)} playoffs`);
-    if (t.star && t.star.share >= 0.13) add(t, "carried", Math.min(1.2, (t.star.share - 0.1) * 8), `${t.star.name} is ${Math.round(t.star.share * 100)}% of the whole lineup's projected season.`, `${lastName(t.star.name)} = ${Math.round(t.star.share * 100)}% of the lineup`);
-    if (t.nowRank <= third && t.futRank > n - third) add(t, "lastRide", 0.9 + (t.futRank - t.nowRank) / n, `${ordinal(t.nowRank)} this season. ${ordinal(t.futRank)} in the future. Enjoy it while it lasts.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} later`);
-    if (t.futRank <= third && t.nowRank > n - third) add(t, "fiveYear", 0.9 + (t.nowRank - t.futRank) / n, `${ordinal(t.futRank)} in the future. ${ordinal(t.nowRank)} this season. "Next year" again.`, `${ordinal(t.futRank)} later, ${ordinal(t.nowRank)} now`);
+    if (o != null && t.rank <= half && o < 0.25) add(t, "robbed", 1 + (half - t.rank) / n + (0.25 - o), `${ordinal(t.rank)}-best roster in the league. ${pct(o)} to make the playoffs.`, `${ordinal(t.rank)}-best roster, ${pct(o)} playoff odds`);
+    if (o != null && t.rank > half && o > 0.75) add(t, "fraud", 1 + (t.rank - half) / n + (o - 0.75), `${ordinal(t.rank)}-best roster. ${pct(o)} to make the playoffs anyway.`, `${ordinal(t.rank)}-best roster, ${pct(o)} playoff odds`);
+    if (t.star && t.star.share >= 0.13) add(t, "carried", Math.min(1.2, (t.star.share - 0.1) * 8), `${t.star.name} is ${Math.round(t.star.share * 100)}% of the whole lineup's projected season.`, `${lastName(t.star.name)} scores ${Math.round(t.star.share * 100)}% of the lineup`);
+    if (t.nowRank <= third && t.futRank > n - third) add(t, "lastRide", 0.9 + (t.futRank - t.nowRank) / n, `${ordinal(t.nowRank)} this season. ${ordinal(t.futRank)} in the future. Enjoy it while it lasts.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future`);
+    if (t.futRank <= third && t.nowRank > n - third) add(t, "fiveYear", 0.9 + (t.nowRank - t.futRank) / n, `${ordinal(t.futRank)} in the future. ${ordinal(t.nowRank)} this season. "Next year" again.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future`);
     // lighter call-outs, so a middle team still gets something to answer for
-    if (o != null && o >= 0.35 && o <= 0.65) add(t, "bubble", 0.6 + (0.15 - Math.abs(o - 0.5)), `${pct(o)} to make the playoffs. Every Sunday is a sweat.`, `${pct(o)} playoffs. Sweating.`);
-    if (t.futRank - t.nowRank >= 4) add(t, "peaking", 0.5 + (t.futRank - t.nowRank) / n, `${ordinal(t.nowRank)} this season, ${ordinal(t.futRank)} in the future. This is the window.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} later`);
-    if (t.nowRank - t.futRank >= 4) add(t, "notYet", 0.5 + (t.nowRank - t.futRank) / n, `${ordinal(t.futRank)} in the future, ${ordinal(t.nowRank)} this season. Wait till next year.`, `${ordinal(t.futRank)} later, ${ordinal(t.nowRank)} now`);
-    if (t.dead >= 4) add(t, "deadWeight", 0.5 + t.dead / 10, `${t.dead} roster spots with no projected value at all.`, `${t.dead} spots doing nothing`);
+    if (o != null && o >= 0.35 && o <= 0.65) add(t, "bubble", 0.6 + (0.15 - Math.abs(o - 0.5)), `${pct(o)} to make the playoffs. Every Sunday is a sweat.`, `${pct(o)} playoff odds. Sweating.`);
+    if (t.futRank - t.nowRank >= 4) add(t, "peaking", 0.5 + (t.futRank - t.nowRank) / n, `${ordinal(t.nowRank)} this season, ${ordinal(t.futRank)} in the future. This is the window.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future`);
+    if (t.nowRank - t.futRank >= 4) add(t, "notYet", 0.5 + (t.nowRank - t.futRank) / n, `${ordinal(t.futRank)} in the future, ${ordinal(t.nowRank)} this season. Wait till next year.`, `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future`);
+    if (t.dead >= 4) add(t, "deadWeight", 0.5 + t.dead / 10, `${t.dead} roster spots with no projected value at all.`, `${t.dead} roster spots with zero value`);
   }
   const ext = (key, dir, test) => {
     const list = teams.filter((t) => Number.isFinite(t[key]));
@@ -147,11 +147,11 @@ export function assignVerdicts(teams, sf = false) {
     return { t: sorted[0], gap: Math.abs(sorted[0][key] - sorted[1][key]) / spread };
   };
   let e;
-  if ((e = ext("age", 1, (t) => t.age >= 27))) add(e.t, "retirement", 1 + e.gap, `Oldest starting lineup in the league: ${e.t.age.toFixed(1)} years on average.`, `Lineup averages ${e.t.age.toFixed(1)} years`);
-  if ((e = ext("age", -1, (t) => t.age < 26))) add(e.t, "daycare", 0.7 + e.gap, `Youngest starting lineup in the league: ${e.t.age.toFixed(1)} years on average.`, `Lineup averages ${e.t.age.toFixed(1)} years`);
+  if ((e = ext("age", 1, (t) => t.age >= 27))) add(e.t, "retirement", 1 + e.gap, `Oldest starting lineup in the league: ${e.t.age.toFixed(1)} years on average.`, `Oldest lineup: ${e.t.age.toFixed(1)} years avg`);
+  if ((e = ext("age", -1, (t) => t.age < 26))) add(e.t, "daycare", 0.7 + e.gap, `Youngest starting lineup in the league: ${e.t.age.toFixed(1)} years on average.`, `Youngest lineup: ${e.t.age.toFixed(1)} years avg`);
   if ((e = ext("move", -1, (t) => t.move <= -3))) add(e.t, "bleeding", 1 + e.gap + Math.min(1, -e.t.move / 20), `Lost ${(-e.t.move).toFixed(1)} dynasty points over the last nine games. Worst slide in the league.`, `−${(-e.t.move).toFixed(1)} dynasty pts in 9 games`);
   if ((e = ext("move", 1, (t) => t.move >= 3))) add(e.t, "heater", 0.8 + e.gap, `Gained ${e.t.move.toFixed(1)} dynasty points over the last nine games. Hottest in the league.`, `+${e.t.move.toFixed(1)} dynasty pts in 9 games`);
-  if ((e = ext("qbRoom", -1, () => true))) add(e.t, "noQb", 1.1 + e.gap, `Worst quarterback room in a superflex league.`, `Worst QBs. In superflex.`);
+  if ((e = ext("qbRoom", -1, () => true))) add(e.t, "noQb", 1.1 + e.gap, `Worst quarterback room in a superflex league.`, `Worst QB room, in superflex`);
   const ROOM = { RB: ["noRB", "running back room"], WR: ["noWR", "wide receiver room"], TE: ["noTE", "tight end room"] };
   for (const [pos, [key, words]] of Object.entries(ROOM)) {
     const list = teams.filter((t) => Number.isFinite(t.rooms?.[pos]));
@@ -159,25 +159,25 @@ export function assignVerdicts(teams, sf = false) {
     const order = [...list].sort((a, b) => a.rooms[pos] - b.rooms[pos]);
     if (order[0].rooms[pos] === order[1].rooms[pos]) continue;
     const spread = order[order.length - 1].rooms[pos] - order[0].rooms[pos] || 1;
-    add(order[0], key, 0.75 + (order[1].rooms[pos] - order[0].rooms[pos]) / spread, `Worst ${words} in the league.`, `Worst ${words}`);
+    add(order[0], key, 0.75 + (order[1].rooms[pos] - order[0].rooms[pos]) / spread, `Worst ${words} in the league.`, `Worst ${words} in the league`);
   }
   if (!sf) {
     const list = teams.filter((t) => Number.isFinite(t.rooms?.QB));
     const order = [...list].sort((a, b) => a.rooms.QB - b.rooms.QB);
     if (order.length >= 3 && order[0].rooms.QB !== order[1].rooms.QB) add(order[0], "noQb", 0.75, "Worst quarterback room in the league.", "Worst QB room");
   }
-  if ((e = ext("stars", 1, (t) => t.stars >= 3))) add(e.t, "stacked", 0.85 + e.gap, `${e.t.stars} of the Dynasty Board's top ${STAR_RANK} on one roster.`, `${e.t.stars} of the board's top ${STAR_RANK}`);
-  if ((e = ext("stars", -1, (t) => t.stars <= 1))) add(e.t, "noStars", 0.9 + e.gap, e.t.stars ? `One player in the Dynasty Board's top ${STAR_RANK}. Just one.` : `Not one player in the Dynasty Board's top ${STAR_RANK}.`, e.t.stars ? `1 top-${STAR_RANK} player. Just one.` : `Zero top-${STAR_RANK} players`);
+  if ((e = ext("stars", 1, (t) => t.stars >= 3))) add(e.t, "stacked", 0.85 + e.gap, `${e.t.stars} of the Dynasty Board's top ${STAR_RANK} on one roster.`, `${e.t.stars} top-${STAR_RANK} dynasty players`);
+  if ((e = ext("stars", -1, (t) => t.stars <= 1))) add(e.t, "noStars", 0.9 + e.gap, e.t.stars ? `One player in the Dynasty Board's top ${STAR_RANK}. Just one.` : `Not one player in the Dynasty Board's top ${STAR_RANK}.`, e.t.stars ? `Just 1 top-${STAR_RANK} dynasty player` : `Zero top-${STAR_RANK} players`);
   const cookedT = teams.find((t) => t.futRank === n);
-  if (cookedT && cookedT.nowRank <= n - 2) add(cookedT, "cooked", 0.95, `Last in the future. Whatever this season brings, nothing is coming after it.`, `Last in the future`);
+  if (cookedT && cookedT.nowRank <= n - 2) add(cookedT, "cooked", 0.95, `Last in the future. Whatever this season brings, nothing is coming after it.`, `Last in future value`);
   const topAsset = teams.map((t) => t.asset).filter(Boolean).reduce((a, p) => (!a || p.dyn > a.dyn ? p : a), null);
   const owner = topAsset && teams.find((t) => t.asset === topAsset);
   if (owner && owner.rank > half) add(owner, "wasted", 1 + (owner.rank - half) / n, `Owns ${topAsset.name}, the best dynasty asset in the league. Still ${ordinal(owner.rank)}.`, `Has ${lastName(topAsset.name)}. Still ${ordinal(owner.rank)}.`);
 
   const given = new Map(), used = new Set();
   const give = (t, key, text, short) => { given.set(t, { key, label: VERDICTS[key], tone: VERDICT_TONE[key] || "bad", text, short }); used.add(key); };
-  if (n > 2) give(last, "void", `Last in league power. Closest to the void.`, `Last in league power`);
-  const crown = () => give(first, "teamToBeat", `${ordinal(first.nowRank)} this season, ${ordinal(first.futRank)} in the future. Everyone else is chasing.`, `${ordinal(first.nowRank)} now, ${ordinal(first.futRank)} later`);
+  if (n > 2) give(last, "void", `Last in league power. Closest to the void.`, `Last overall, now and future`);
+  const crown = () => give(first, "teamToBeat", `${ordinal(first.nowRank)} this season, ${ordinal(first.futRank)} in the future. Everyone else is chasing.`, `${ordinal(first.nowRank)} now, ${ordinal(first.futRank)} in future`);
   if (first.nowRank === 1 && first.futRank === 1) crown(); // leads both: no roast sticks
   for (const c of cands.sort((a, b) => b.sev - a.sev)) {
     if (given.has(c.t) || used.has(c.key)) continue;
@@ -186,7 +186,7 @@ export function assignVerdicts(teams, sf = false) {
   if (!given.has(first)) crown();
   for (const t of teams) {
     if (given.has(t)) continue;
-    given.set(t, { key: "mid", label: VERDICTS.mid, tone: "plain", text: `${ordinal(t.nowRank)} this season, ${ordinal(t.futRank)} in the future. Nothing to see here.`, short: `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} later` });
+    given.set(t, { key: "mid", label: VERDICTS.mid, tone: "plain", text: `${ordinal(t.nowRank)} this season, ${ordinal(t.futRank)} in the future. Nothing to see here.`, short: `${ordinal(t.nowRank)} now, ${ordinal(t.futRank)} in future` });
   }
   for (const t of teams) t.verdict = given.get(t);
 }

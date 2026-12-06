@@ -481,11 +481,16 @@ function HorizonMap({ w, h, teams, font }) {
   const hole = Math.min(pw, ph) * 0.11;
   const dot = Math.round(font * 1.75);
   const inset = 0.2, room = 1 - inset - 0.13; // keep dots clear of the hole and of the corner labels
-  const px = (t) => x0 + (inset + room * t.x) * pw;
+  // every team's name sits to the RIGHT of its dot, always (Dec 6 2026, founder: names back "in an elegant and intuitive manner"); the dots
+  // use the plot minus a strip on the right, so the longest name still ends inside the frame. Teams have distinct heights (rank-based), so
+  // two names can never sit on the same line.
+  const nameFont = Math.round(font * 0.8), nameChars = font >= 17 ? 22 : 15, gutter = Math.round(nameChars * nameFont * 0.62 + dot * 0.6);
+  const px = (t) => x0 + (inset + room * t.x) * (pw - gutter);
   const py = (t) => y0 - (inset + room * t.y) * ph;
+  const midX = px({ x: 0.5 }), midY = py({ y: 0.5 }); // the quadrant lines cross where the league's middle team would sit
   const arc = (r) => `M ${x0 + r} ${y0} A ${r} ${r} 0 0 0 ${x0} ${y0 - r}`;
   const last = teams[teams.length - 1];
-  const corner = { position: "absolute", display: "flex", fontSize: font - 2, letterSpacing: 2, lineHeight: 1 };
+  const corner = { position: "absolute", display: "flex", fontSize: font - 2, letterSpacing: 2, lineHeight: 1, background: C.panel, padding: "3px 4px" }; // the backing keeps the dashed lines from striking through
   const pad = Math.round(font * 0.9);
   return (
     <div style={{ display: "flex", position: "relative", width: w, height: h, background: C.panel, border: `2px solid ${C.rule}` }}>
@@ -493,8 +498,8 @@ function HorizonMap({ w, h, teams, font }) {
         <defs><clipPath id="hz-frame"><rect x="0" y="0" width={w - 4} height={h - 4} /></clipPath></defs>
         <g clipPath="url(#hz-frame)">
         {[1.0, 0.75, 0.5, 0.28].map((k, i) => <path key={k} d={arc(Math.min(pw, ph) * k)} fill="none" stroke={C.red} strokeOpacity={0.12 + i * 0.07} strokeWidth={1 + i * 0.5} />)}
-        <line x1={x0 + pw / 2} y1={y0} x2={x0 + pw / 2} y2={y0 - ph} stroke={C.rule} strokeWidth="1" strokeDasharray="4 6" />
-        <line x1={x0} y1={y0 - ph / 2} x2={x0 + pw} y2={y0 - ph / 2} stroke={C.rule} strokeWidth="1" strokeDasharray="4 6" />
+        <line x1={midX} y1={y0} x2={midX} y2={y0 - ph} stroke={C.steel} strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="7 5" />
+        <line x1={x0} y1={midY} x2={x0 + pw} y2={midY} stroke={C.steel} strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="7 5" />
         <line x1={x0} y1={y0} x2={x0 + pw} y2={y0} stroke={C.steel} strokeOpacity="0.5" strokeWidth="2" />
         <line x1={x0} y1={y0} x2={x0} y2={y0 - ph} stroke={C.steel} strokeOpacity="0.5" strokeWidth="2" />
         <circle cx={x0} cy={y0} r={hole * 1.9} fill={C.red} fillOpacity="0.12" />
@@ -508,6 +513,12 @@ function HorizonMap({ w, h, teams, font }) {
       <div style={{ ...corner, right: w - x0 - pw + pad, bottom: h - y0 + pad, color: C.star }}>LAST RIDE</div>
       <div style={{ ...corner, right: w - x0 - pw, bottom: Math.round((m - font) / 2), fontSize: font - 3, color: C.steel }}>NOW →</div>
       <div style={{ ...corner, left: x0, top: Math.round((m - font) / 2), fontSize: font - 3, color: C.steel }}>FUTURE ↑</div>
+      {/* names first, so a dot always sits on top of a neighbour's name backing */}
+      {teams.map((t) => (
+        <div key={`n${t.id}`} style={{ position: "absolute", display: "flex", left: px(t) + dot / 2 + Math.round(dot * 0.35) - 4, top: py(t) - nameFont * 0.62 - 2, fontSize: nameFont, lineHeight: 1, whiteSpace: "nowrap", background: C.panel, padding: "2px 4px", color: t === last ? C.red : C.star, fontWeight: t === last ? 700 : 400 }}>
+          {cut(t.name, nameChars)}
+        </div>
+      ))}
       {teams.map((t) => {
         const [, color] = QUAD[t.quadrant];
         const me = t === last;
@@ -528,7 +539,7 @@ function VerdictTable({ teams, width, height, tall }) {
   const head = tall ? 30 : 24;
   const rowH = Math.max(22, Math.min(tall ? 64 : 36, Math.floor((height - head) / n)));
   const font = Math.min(tall ? 22 : 17, Math.floor(rowH * (tall ? 0.36 : 0.55)));
-  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 196, labelW = tall ? 250 : 168;
+  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 178, labelW = tall ? 250 : 192;
   const col = (w, extra) => ({ display: "flex", width: w, flexShrink: 0, ...extra });
   const two = tall; // the tall card has room for the whole receipt under the verdict
   return (
@@ -553,7 +564,7 @@ function VerdictTable({ teams, width, height, tall }) {
             ) : (
               <>
                 <div style={col(labelW, { fontWeight: 700, fontSize: font - 2, letterSpacing: 1.5, textTransform: "uppercase", color, whiteSpace: "nowrap" })}>{v.label}</div>
-                <div style={{ display: "flex", fontSize: font - 4, color: C.steel, whiteSpace: "nowrap" }}>{v.short}</div>
+                <div style={col(width - rankW - teamW - labelW, { fontSize: font - 4, lineHeight: 1.1, color: C.steel })}>{v.short}</div>
               </>
             )}
           </div>
