@@ -15,6 +15,12 @@ export const metadata = {
 // a model changes, update its row in TRACK_RECORD.
 const TRACK_RECORD = [
   {
+    claim: "Weekly median",
+    aim: "Miss by as little as possible",
+    result: "Average miss per game: QB 6.1, RB 4.4, WR 4.5, TE 3.6 points",
+    tested: "22,505 real games, 2022 to 2026, each projected only from what was known before kickoff and from seasons the model was not fitted on",
+  },
+  {
     claim: "Weekly ceiling",
     aim: "About 1 game in 10 beats it",
     result: "10.0% to 10.2% of real games beat it; 8.7% to 11.5% on 2026 games it was not tuned on",
@@ -112,8 +118,9 @@ export default function HowItWorksPage() {
             <article className="doc-card">
               <h3>Weekly projections</h3>
               <p>
-                Each player&apos;s recent games, weighted toward the latest, give his scoring range. That&apos;s blended with Sleeper&apos;s weekly projection by position
-                (each position&apos;s blend was chosen by testing it on two full seasons). A game where he was on the field and touched nothing counts as a real 0.
+                The median comes from a model of how players like him score: his recent points and expected points, how much he&apos;s on the field,
+                his spot on the depth chart, his share of his team&apos;s work, injured teammates, the betting line and the defense he faces. His
+                own recent games, weighted toward the latest, give the floor and ceiling around it. A game where he was on the field and touched nothing counts as a real 0.
                 Injury designations and byes drop him to 0, and say why.
               </p>
             </article>
@@ -198,8 +205,8 @@ export default function HowItWorksPage() {
             <div>
               <h3 className="doc-h3">Where the data comes from</h3>
               <ul className="doc-list">
-                <li><strong>nflverse</strong>: the open NFL play-by-play and player statistics behind every model.</li>
-                <li><strong>Sleeper</strong>: your leagues, rosters and matchups (read only), and its weekly projections, blended into ours.</li>
+                <li><strong>nflverse</strong>: the open NFL play-by-play, player statistics, snap counts, depth charts, injury reports and betting lines behind every model.</li>
+                <li><strong>Sleeper</strong>: your leagues, rosters and matchups (read only).</li>
                 <li><strong>ESPN</strong>: live scores and plays on game days.</li>
               </ul>
               <p className="doc-dim">Not affiliated with the NFL, Sleeper or ESPN.</p>

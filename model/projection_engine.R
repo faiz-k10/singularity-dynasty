@@ -166,93 +166,25 @@ bank_band <- function(pos, stat, banked, rem, healthy, games_left, rem_full) {
     ceiling = max(round(banked + med + k$hi * hi_w), m))
 }
 
-# Sleeper-blend weekly median: blends OUR weighted-quantile median with
-# Sleeper's own published weekly projection, per position. Validated via
-# backtest_vs_sleeper.R -- real head-to-head, 7,853 player-weeks across
-# 2024-2025 (both completed seasons, weeks 3-17), scored by MAE against
-# real outcomes:
-#
-#   w (ours)   QB MAE   RB MAE   WR MAE   TE MAE   OVERALL
-#   0.0 (pure Sleeper)  6.655    4.406    4.530    3.664    4.530
-#   best per position   6.378    4.385    4.482    3.632      --
-#   1.0 (pure ours)     6.666    4.659    4.628    3.765    4.661
-#
-# Blending wins outright -- every weight from 0.1 to 0.7 beat pure
-# Sleeper on overall MAE, and pure Sleeper alone already beat pure "ours"
-# at every position. Best weight differs meaningfully by position (RB
-# wants very little of our own signal, QB nearly even), so this is
-# applied per position, not one flat constant.
-#
-# CAVEAT worth keeping honest: the backtest's "yours" is the pure
-# weighted-quantile median, NOT the actual currently-published median
-# (which already includes the 85/15 debias blend two paragraphs down).
-# The two corrections may partially overlap -- both exist to fix the
-# same right-skew low-bias problem, one by blending toward the mean, the
-# other by blending toward Sleeper's own (more expected-value-like)
-# numbers. This wasn't re-validated as a combined stack; it's the best
-# available real evidence, applied honestly, not a claim the exact
-# combined weight is itself optimal.
-SLEEPER_BLEND_WEIGHT <- c(QB = 0.5, RB = 0.2, WR = 0.4, TE = 0.4)  # weight on OUR OWN number
-APPLY_SLEEPER_BLEND <- TRUE  # unlike APPLY_MATCHUP_MULTIPLIER, this IS
-                              # walk-forward validated across two full
-                              # real seasons -- on by default.
+# Weekly median = the nflverse model in weekly_median.R (founder, Dec 6 2026: "dont use sleeper at all"). It replaced a
+# blend with Sleeper's published projection (QB .5 / RB .2 / WR .4 / TE .4 ours). Backtest (backtest_nflverse_weekly.R,
+# 22,505 player-weeks 2022-2026, MAE): QB 6.10 / RB 4.43 / WR 4.46 / TE 3.57 against Sleeper's 6.56 / 4.36 / 4.49 / 3.62 --
+# better than Sleeper except RB (accepted). Floor and ceiling are unchanged (quantiles of his own history, calibrated on
+# their own); the clamp below keeps them around the new median. A player the model can't project (fewer than 3 games in
+# its window, no team this week) keeps the engine's own median below. Fails safe: if the model can't run, every player
+# keeps the engine's own number.
+APPLY_NFV_MEDIAN <- TRUE
+tryCatch(source("weekly_median.R"), error = function(e) {
+  cat("weekly_median.R could not load (missing package?) -- the engine's own medians this run:", conditionMessage(e), "\n")
+  APPLY_NFV_MEDIAN <<- FALSE
+})
 
-# Sleeper omits its projection for any player it knows is out (inactive/
-# injured) -- checked against real 2026 data: of 45 players this model had
-# at >=5 pts that Sleeper had no projection for (Weeks 1-2), 44 recorded
-# zero snaps. The blend above silently fell back to 100% our own number for
-# them, which is how Nico Collins/Josh Jacobs/Kyler Murray etc. went out at
-# 13-17 pts in Week 2 while nflreadr's injury report (load_out_players)
-# missed them. This treats "Sleeper has no projection AND our own median is
-# >= SLEEPER_MISSING_OUT_MIN" as OUT too, same zero-projection/"OUT"-note
-# handling as an official designation. Guarded: needs a healthy Sleeper
-# payload (>= SLEEPER_MISSING_OUT_MIN_PAYLOAD entries) so a truncated fetch
-# can't zero out the whole slate. Set FALSE to disable.
-APPLY_SLEEPER_MISSING_OUT <- TRUE
-SLEEPER_MISSING_OUT_MIN <- 3
-SLEEPER_MISSING_OUT_MIN_PAYLOAD <- 150
-
-# Sleeper's join-name normalization -- their player dictionary drops name
-# suffixes ("Luther Burden" instead of "Luther Burden III"); this model's
-# own names (from nflreadr) keep them, same mismatch web/app/my-team/
-# actions.js's normalizeName() and backtest_vs_sleeper.R's
-# normalize_join_name() already handle on their own sides.
-normalize_sleeper_name <- function(name) {
-  tolower(gsub("\\s+(jr|sr|ii|iii|iv|v)$", "", gsub("\\.", "", name), ignore.case = TRUE))
-}
-
-# Fetches Sleeper's own published weekly PPR projection for every
-# QB/RB/WR/TE, keyed by "normalized name|position" so it joins the same
-# way every other cross-source lookup in this file does. jsonlite::
-# fromJSON() fetches directly from the URL -- no httr dependency needed,
-# same approach backtest_vs_sleeper.R validated this data source with.
-# Sleeper's projections payload embeds each entry's player name directly
-# (no separate 16MB player-dictionary fetch required). Returns NULL (not
-# an error) on any failure -- fails safe to "no blend this run" exactly
-# like compute_matchup_multipliers() does.
-fetch_sleeper_median_projections <- function(season, week) {
-  positions <- c("QB", "RB", "WR", "TE")
-  params <- paste(sapply(positions, function(p) paste0("position[]=", p)), collapse = "&")
-  url <- sprintf("https://api.sleeper.app/projections/nfl/%d/%d?season_type=regular&%s", season, week, params)
-  data <- tryCatch(jsonlite::fromJSON(url, simplifyDataFrame = FALSE), error = function(e) NULL)
-  if (is.null(data) || length(data) == 0) return(NULL)
-  out <- lapply(data, function(e) {
-    # The entry's own top-level `position` field is blank on these
-    # payloads (confirmed by hand against live data) -- the real
-    # position lives under `player$position`. Caught by testing this
-    # function against live Week 2 2026 data before trusting it: the
-    # top-level field silently produced zero matches even though the
-    # payload had real projections for every player.
-    pos <- e$player$position
-    if (is.null(e$player) || is.null(pos) || is.null(e$stats) || is.null(e$stats$pts_ppr)) return(NULL)
-    if (!(pos %in% positions)) return(NULL)
-    name <- paste(e$player$first_name, e$player$last_name)
-    list(key = paste0(normalize_sleeper_name(name), "|", pos), pts_ppr = e$stats$pts_ppr)
-  })
-  out <- out[!sapply(out, is.null)]
-  if (length(out) == 0) return(NULL)
-  setNames(sapply(out, `[[`, "pts_ppr"), sapply(out, `[[`, "key"))
-}
+# A player whose weekly roster status is not active (IR / reserve, practice squad, inactive, suspended) is OUT this week
+# even when the injury report doesn't list him -- the injury report misses players already on IR (Nico Collins, Josh
+# Jacobs, Kyler Murray, week 2 2026). This replaced the "Sleeper has no projection" check that caught them before.
+# Only players our median has at NOT_ACTIVE_OUT_MIN+ points are affected (the rest are effectively 0 anyway).
+APPLY_NOT_ACTIVE_OUT <- TRUE
+NOT_ACTIVE_OUT_MIN <- 3
 
 # RB/WR/TE weekly median (Redraft) point estimate: 85% weighted quantile-
 # median + 15% weighted mean, instead of the pure quantile-median.
@@ -1237,23 +1169,13 @@ project_all <- function(seasons = history_seasons(), n_sims = 30000, seed = 42,
     NULL
   })
 
-  # Sleeper's own weekly median projection for this exact (target_season,
-  # publish_week) -- fetched once per run, same as matchup_mult above.
-  # See SLEEPER_BLEND_WEIGHT's comment for the validation. Fails safe: a
-  # NULL here just means every player's `sleeper_med` lookup below comes
-  # back NA, which the per-player loop already treats as "no blend this
-  # player" (falls back to our own number alone).
-  sleeper_med <- if (APPLY_SLEEPER_BLEND) {
-    tryCatch(fetch_sleeper_median_projections(target_season, publish_week), error = function(e) {
-      cat("Sleeper projections unavailable this run -- skipping the blend:", conditionMessage(e), "\n")
+  # This week's nflverse median for every eligible player (weekly_median.R); NULL = everyone keeps the engine's own number.
+  nfv_med <- if (APPLY_NFV_MEDIAN) {
+    tryCatch({ m <- wm_weekly_medians(target_season, publish_week, unname(id_by_name)); setNames(m$median, m$player_id) }, error = function(e) {
+      cat("nflverse weekly median unavailable this run -- keeping the engine's own medians:", conditionMessage(e), "\n")
       NULL
     })
-  } else {
-    NULL
-  }
-  if (APPLY_SLEEPER_BLEND) {
-    cat("Sleeper projections matched:", if (is.null(sleeper_med)) 0 else length(sleeper_med), "\n")
-  }
+  } else NULL
 
   # YAC Above Expectation (WR/TE stat_ranges, added below) -- real Next Gen
   # Stats PER-GAME history (week != 0; week == 0 is NGS's own season-
@@ -1632,21 +1554,10 @@ project_all <- function(seasons = history_seasons(), n_sims = 30000, seed = 42,
       cei <- weighted_quantile(x, wc, CEIL_Q[pos])
     }
 
-    # Sleeper blend -- median (point estimate) ONLY, same "the swept
-    # harness only tested the median" discipline as MED_MEAN_BLEND_SHARE
-    # two blocks up. Floor/ceiling are calibrated internal quantiles of
-    # OUR OWN distribution (FLOOR_Q/CEIL_Q) -- Sleeper doesn't publish a
-    # range to blend those against, and blending only the single point
-    # estimate is exactly what backtest_vs_sleeper.R validated. Silently
-    # falls back to 100% our own number (blend weight effectively 1) for
-    # any player Sleeper doesn't have a projection for -- a real gap
-    # (deep bench, practice-squad-adjacent players), not an error.
-    if (!is.null(sleeper_med)) {
-      skey <- paste0(normalize_sleeper_name(p), "|", pos)
-      if (skey %in% names(sleeper_med)) {
-        w_own <- SLEEPER_BLEND_WEIGHT[[pos]]
-        med <- w_own * med + (1 - w_own) * sleeper_med[[skey]]
-      }
+    # The nflverse weekly median replaces the engine's own (see APPLY_NFV_MEDIAN); floor / ceiling stay as computed above.
+    if (!is.null(nfv_med)) {
+      pid <- id_by_name[p]
+      if (length(pid) == 1 && !is.na(pid) && pid %in% names(nfv_med)) med <- nfv_med[[pid]]
     }
 
     # Objective, unblended sample-confidence flag -- purely a game-count
@@ -1921,7 +1832,7 @@ export_for_supabase <- function(df, target_season = TARGET_SEASON, week = NULL) 
   # it's a weeks-15-17 figure, unrelated to this week's status.
   # Teams on a BYE have no opponent this week. Their players score 0 (no game) but are NOT "out" -- the site says BYE WEEK for
   # them, and an OUT note made My Team's feed tell people a healthy player on a bye was "Listed OUT" (Christian McCaffrey,
-  # week 8 2026). Sleeper publishes no projection for a bye, so the no-projection OUT check below must skip them too.
+  # week 8 2026). The not-active OUT check below skips them too.
   # Guard: at most 6 of 32 teams are ever on a bye, so a blank opponent for 35%+ of players means the schedule didn't load --
   # then nobody is treated as on a bye (and the old behaviour stands).
   on_bye <- is.na(df$opponent) | toupper(df$opponent) == "NA"
@@ -1935,18 +1846,13 @@ export_for_supabase <- function(df, target_season = TARGET_SEASON, week = NULL) 
     cat("Injury report unavailable this run -- skipping OUT overrides:", conditionMessage(e), "\n")
     character(0)
   })
-  if (APPLY_SLEEPER_MISSING_OUT) {
-    sm <- tryCatch(fetch_sleeper_median_projections(season, week), error = function(e) NULL)
-    if (!is.null(sm) && length(sm) >= SLEEPER_MISSING_OUT_MIN_PAYLOAD) {
-      keys <- paste0(normalize_sleeper_name(df$player_name), "|", df$position)
-      ghost <- !(keys %in% names(sm)) & df$median >= SLEEPER_MISSING_OUT_MIN & !(df$player_name %in% out_players) & !on_bye
-      if (any(ghost)) {
-        cat("No Sleeper projection + our median >=", SLEEPER_MISSING_OUT_MIN, "-> treated as OUT:", sum(ghost), "player(s) -",
-            paste(sprintf("%s (%.1f)", df$player_name[ghost], df$median[ghost]), collapse = ", "), "\n")
-        out_players <- c(out_players, df$player_name[ghost])
-      }
-    } else {
-      cat("Sleeper payload unavailable/too small -- skipping the no-projection OUT check\n")
+  if (APPLY_NOT_ACTIVE_OUT) {
+    na_names <- tryCatch(wm_not_active(season, week), error = function(e) { cat("Weekly roster unavailable -- skipping the not-active OUT check:", conditionMessage(e), "\n"); character(0) })
+    ghost <- df$player_name %in% na_names & df$median >= NOT_ACTIVE_OUT_MIN & !(df$player_name %in% out_players) & !on_bye
+    if (any(ghost)) {
+      cat("Not active on the weekly roster + our median >=", NOT_ACTIVE_OUT_MIN, "-> treated as OUT:", sum(ghost), "player(s) -",
+          paste(sprintf("%s (%.1f)", df$player_name[ghost], df$median[ghost]), collapse = ", "), "\n")
+      out_players <- c(out_players, df$player_name[ghost])
     }
   }
   out_players <- setdiff(out_players, df$player_name[on_bye]) # a bye is never an OUT, whatever a report says
@@ -1971,7 +1877,7 @@ export_for_supabase <- function(df, target_season = TARGET_SEASON, week = NULL) 
   # season median, if it beats the healthy starter's -- so he keeps his OUT
   # row here and his season simulation (Jalen Hurts, PHI Week 6 2026, was
   # listed QB4 while hurt and briefly vanished from both tables). Not every
-  # OUT QB: backups with no Sleeper projection are flagged OUT above, and
+  # OUT QB: inactive backups are flagged OUT above, and
   # keeping them published a dozen idle backups. Uses the whole chart, not
   # just its top 2, for the same reason.
   qb_depth <- tryCatch(select_team_qbs(season, df$player_name[df$position == "QB"], n = Inf),

@@ -125,10 +125,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.R_LIBS_USER }}
-          key: r-${{ runner.os }}-nflreadr-jsonlite-v1
+          key: r-${{ runner.os }}-nflreadr-jsonlite-quantreg-xgboost-v2
 
       - name: Install R packages
-        run: Rscript -e 'for (p in c("nflreadr", "jsonlite")) if (!requireNamespace(p, quietly = TRUE)) install.packages(p)'
+        run: Rscript -e 'for (p in c("nflreadr", "jsonlite", "data.table", "quantreg", "xgboost")) if (!requireNamespace(p, quietly = TRUE)) install.packages(p)'
 
       - name: Write the environment file
         working-directory: web
