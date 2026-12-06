@@ -481,7 +481,7 @@ function HorizonMap({ w, h, teams, font }) {
   const hole = Math.min(pw, ph) * 0.11;
   const dot = Math.round(font * 1.75);
   const inset = 0.2, room = 1 - inset - 0.13; // keep dots clear of the hole and of the corner labels
-  // every team's name sits to the RIGHT of its dot, always (Dec 6 2026, founder: names back "in an elegant and intuitive manner"); the dots
+  // every team's name sits to the RIGHT of its dot, always, as long as the room to the frame's edge allows (cut with … only past that) (Dec 6 2026, founder: names back "in an elegant and intuitive manner"); the dots
   // use the plot minus a strip on the right, so the longest name still ends inside the frame. Teams have distinct heights (rank-based), so
   // two names can never sit on the same line.
   const nameFont = Math.round(font * 0.8), nameChars = font >= 17 ? 22 : 15, gutter = Math.round(nameChars * nameFont * 0.62 + dot * 0.6);
@@ -516,7 +516,7 @@ function HorizonMap({ w, h, teams, font }) {
       {/* names first, so a dot always sits on top of a neighbour's name backing */}
       {teams.map((t) => (
         <div key={`n${t.id}`} style={{ position: "absolute", display: "flex", left: px(t) + dot / 2 + Math.round(dot * 0.35) - 4, top: py(t) - nameFont * 0.62 - 2, fontSize: nameFont, lineHeight: 1, whiteSpace: "nowrap", background: C.panel, padding: "2px 4px", color: t === last ? C.red : C.star, fontWeight: t === last ? 700 : 400 }}>
-          {cut(t.name, nameChars)}
+          {cut(t.name, Math.max(nameChars, Math.floor((w - 10 - (px(t) + dot / 2 + Math.round(dot * 0.35))) / (nameFont * 0.64))))}
         </div>
       ))}
       {teams.map((t) => {
@@ -539,7 +539,7 @@ function VerdictTable({ teams, width, height, tall }) {
   const head = tall ? 30 : 24;
   const rowH = Math.max(22, Math.min(tall ? 64 : 36, Math.floor((height - head) / n)));
   const font = Math.min(tall ? 22 : 17, Math.floor(rowH * (tall ? 0.36 : 0.55)));
-  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 178, labelW = tall ? 250 : 192;
+  const rankW = tall ? 46 : 32, teamW = tall ? 330 : 222, labelW = tall ? 250 : 150;
   const col = (w, extra) => ({ display: "flex", width: w, flexShrink: 0, ...extra });
   const two = tall; // the tall card has room for the whole receipt under the verdict
   return (
@@ -555,7 +555,7 @@ function VerdictTable({ teams, width, height, tall }) {
         return (
           <div key={t.id} style={{ display: "flex", alignItems: "center", height: rowH, borderBottom: `1px solid ${C.rule}`, background: isLast ? "rgba(232,100,63,0.12)" : "transparent" }}>
             <div style={col(rankW, { fontSize: font, color: QUAD[t.quadrant][1], fontWeight: 700 })}>{t.rank}</div>
-            <div style={col(teamW, { fontFamily: DISPLAY, fontWeight: 800, fontSize: font + 5, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: isLast ? C.red : C.star })}>{cut(t.name, Math.floor(teamW / ((font + 5) * 0.6)))}</div>
+            <div style={col(teamW, { fontFamily: DISPLAY, fontWeight: 800, fontSize: font + 5, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textTransform: "uppercase", letterSpacing: 1, color: isLast ? C.red : C.star })}>{cut(t.name, Math.floor((teamW - 8) / ((font + 5) * 0.48)))}</div>
             {two ? (
               <div style={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
                 <div style={{ display: "flex", fontWeight: 700, fontSize: font, letterSpacing: 2, textTransform: "uppercase", color }}>{v.label}</div>
