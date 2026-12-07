@@ -630,7 +630,7 @@ function Plans() {
             </div>
           ))}
         </div>
-        <p className="ehp-fine">{yearly ? "Billed yearly: Explorer $84, Singularity $240." : "Billed monthly."} 14-day refund, cancel any time.</p>
+        <p className="ehp-fine">14-day refund, cancel any time.</p>
         <TeamCounter yearly={yearly} busy={busy} choose={choose} onPick={setOn} />
       </div>
       {/* the orbits and, under them, everything the hovered (or focused) plan includes (founder, Nov 22 2026: the rows stay short, the
