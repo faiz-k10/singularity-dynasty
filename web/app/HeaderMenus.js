@@ -17,7 +17,7 @@ export const PLANS = [
       "Season Simulations for every player, with pace, charts and player comps",
       "Full access to The Observatory",
       "Compare 4 players side by side",
-      "Bonus prospect data",
+      "Bonus prospect data (coming soon)",
       "Your founding price, locked while you stay",
       "Priority Discord",
     ],
@@ -30,7 +30,7 @@ export const PLANS = [
       "Every player in the Weekly Projection Rankings and the full Dynasty Board",
       "Full My Team functionality",
       "Compare 3 players side by side",
-      "Prospect deep dives",
+      "Prospect deep dives (coming soon)",
     ],
   },
   {
