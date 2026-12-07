@@ -16,13 +16,14 @@ const fonts = [
 ];
 
 const M = 760; // the mark's box
-const mark = h("svg", { width: M, height: M, viewBox: "0 0 40 40" },
-  h("path", { d: MARK_SPIRAL, fill: "none", stroke: C.cobalt, strokeWidth: MARK_STROKE * 0.6, strokeLinecap: "round" }),
+const markSvg = (M, weight = 0.6) => h("svg", { width: M, height: M, viewBox: "0 0 40 40" },
+  h("path", { d: MARK_SPIRAL, fill: "none", stroke: C.cobalt, strokeWidth: MARK_STROKE * weight, strokeLinecap: "round" }),
   h("circle", { cx: MARK_DISC.cx, cy: MARK_DISC.cy, r: MARK_DISC.r, fill: C.bone }),
   h("path", { d: MARK_DS, transform: MARK_DISC_DS.transform, fill: C.void }),
   h("g", { transform: MARK_BALL.transform },
     h("path", { d: MARK_BALL.d, fill: C.cobalt }),
     h("path", { d: MARK_BALL.laces, stroke: C.void, strokeWidth: 0.16, strokeLinecap: "round", fill: "none" })));
+const mark = markSvg(M);
 
 const text = (s, style) => h("div", { style: { display: "flex", ...style } }, s);
 const card = h("div", { style: { width: W, height: H, display: "flex", alignItems: "center", background: C.void, padding: "0 150px", gap: 110, borderTop: `12px solid ${C.ember}` } },
@@ -39,3 +40,19 @@ const buf = Buffer.from(await new ImageResponse(card, { width: W, height: H, fon
 await writeFile("../brand/singularity-drive-2400x1260.png", buf);
 await sharp(buf).resize(1200, 630, { kernel: "lanczos3" }).png().toFile("../brand/singularity-drive-1200x630.png");
 console.log("brand/singularity-drive-1200x630.png and -2400x1260.png");
+
+// The square version (founder, Dec 6 2026): the words stacked, the logo smaller beside DRIVE. 2048 x 2048, plus 1080.
+const S = 2048, BIG = 300;
+const square = h("div", { style: { width: S, height: S, display: "flex", flexDirection: "column", justifyContent: "center", background: C.void, padding: "0 170px", borderTop: `20px solid ${C.ember}` } },
+  text("DYNASTY SINGULARITY · EVERY TUESDAY", { fontFamily: "MM", fontSize: 50, letterSpacing: 6, color: C.ember, marginBottom: 60 }),
+  text("THE", { fontFamily: "BS", fontWeight: 800, fontSize: 210, lineHeight: 0.9, color: C.bone, letterSpacing: 8 }),
+  text("SINGULARITY", { fontFamily: "BS", fontWeight: 800, fontSize: BIG, lineHeight: 0.9, color: C.bone, letterSpacing: 6 }),
+  h("div", { style: { display: "flex", alignItems: "center", gap: 56 } },
+    text("DRIVE", { fontFamily: "BS", fontWeight: 800, fontSize: BIG, lineHeight: 0.9, color: C.bone, letterSpacing: 6 }),
+    markSvg(330, 1)),
+  h("div", { style: { display: "flex", width: 380, height: 6, background: C.rule, margin: "80px 0 60px" } }),
+  text("Journey into your Dynasty Singularity!", { fontFamily: "MM", fontSize: 56, lineHeight: 1.5, color: C.dim }));
+const sq = Buffer.from(await new ImageResponse(square, { width: S, height: S, fonts }).arrayBuffer());
+await writeFile("../brand/singularity-drive-square-2048.png", sq);
+await sharp(sq).resize(1080, 1080, { kernel: "lanczos3" }).png().toFile("../brand/singularity-drive-square-1080.png");
+console.log("brand/singularity-drive-square-2048.png and -1080.png");
