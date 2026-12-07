@@ -54,4 +54,4 @@ if (existing) {
   console.log(`Created webhook endpoint ${created.id} -> ${url}`);
   console.log(`\nSet this in Vercel (Production):\nSTRIPE_WEBHOOK_SECRET=${created.secret}`);
 }
-console.log("\nAlso set in Vercel (Production): STRIPE_SECRET_KEY (live), NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_live_...) and the four STRIPE_PRICE_* lines printed above. Then redeploy.");
+console.log("\nAlso set in Vercel (Production): STRIPE_SECRET_KEY (live), NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (pk_live_...) and the five STRIPE_PRICE_* lines printed above. Then redeploy.");

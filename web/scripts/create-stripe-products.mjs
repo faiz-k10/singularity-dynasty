@@ -23,6 +23,7 @@ const PLANS = [
     description: "Everything in Explorer, plus every player's season simulations, the full Observatory and unlimited saved leagues.",
     monthly: 3000, // $30.00 (Nov 22 2026: yearly is "save 33%")
     annual: 24000, // $20/mo billed annually ($240/yr)
+    founding: 2500, // $25/mo, the founding price for the first 25 monthly members (lib/founding.js, Dec 6 2026)
   },
 ];
 
@@ -83,9 +84,21 @@ async function main() {
       console.log(`  Reusing annual price ${annualPrice.id}`);
     }
 
+    let foundingPrice = null;
+    if (plan.founding) {
+      foundingPrice = existingPrices.data.find((p) => p.recurring?.interval === "month" && p.unit_amount === plan.founding);
+      if (!foundingPrice) {
+        foundingPrice = await stripe.prices.create({ product: product.id, currency: "usd", unit_amount: plan.founding, recurring: { interval: "month" }, nickname: "Founding" });
+        console.log(`  Created founding price ${foundingPrice.id} ($${plan.founding / 100}/mo)`);
+      } else {
+        console.log(`  Reusing founding price ${foundingPrice.id}`);
+      }
+    }
+
     result[plan.name.toUpperCase()] = {
       monthly: monthlyPrice.id,
       annual: annualPrice.id,
+      founding: foundingPrice?.id,
     };
   }
 
@@ -94,6 +107,7 @@ async function main() {
   console.log(`STRIPE_PRICE_EXPLORER_ANNUAL=${result.EXPLORER.annual}`);
   console.log(`STRIPE_PRICE_SINGULARITY_MONTHLY=${result.SINGULARITY.monthly}`);
   console.log(`STRIPE_PRICE_SINGULARITY_ANNUAL=${result.SINGULARITY.annual}`);
+  console.log(`STRIPE_PRICE_SINGULARITY_FOUNDING=${result.SINGULARITY.founding}`);
 }
 
 main().catch((err) => {
