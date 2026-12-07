@@ -1058,12 +1058,19 @@ export default function EventHorizon({ signedIn, tier, member, invited, discount
                 {posts.map((p) => (
                   <li key={p.id}>
                     <a href={p.url}>
-                      <span>{p.title}</span>
-                      <em>{new Date(p.published_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</em>
+                      <span>
+                        {p.title}
+                        {p.subtitle && <small>{p.subtitle}</small>}
+                      </span>
+                      <em>{new Date(p.published_at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</em>
                     </a>
                   </li>
                 ))}
               </ul>
+            )}
+            {/* every issue lives on beehiiv's web pages (the newsletter's own address); link to its front page */}
+            {posts?.[0]?.from === "beehiiv" && (
+              <a className="ehp-nl-go ehp-posts-all" href={new URL(posts[0].url).origin}>Read every issue →</a>
             )}
           </div>
           <ManagerQuiz source="home" />

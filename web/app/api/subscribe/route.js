@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { pushSubscriber } from "@/lib/beehiiv";
 import { addSubscriber } from "@/lib/emailList";
 import { cleanName, cleanQuizAnswers } from "@/lib/emailRules";
 import { GM_ARCHETYPE_QUESTIONS, scoreGmArchetype } from "@/lib/insights/gmArchetype";
@@ -38,6 +39,8 @@ export async function POST(request) {
   try {
     const res = await addSubscriber(body.email, String(body.source || "quiz").replace(/[^a-z-]/g, "").slice(0, 20) || "quiz", extra);
     if (!res.ok) return NextResponse.json({ ok: false, error: "That doesn't look like an email address." }, { status: 400 });
+    // hand them to beehiiv (where the newsletter is sent) after answering, so beehiiv's speed never slows the quiz
+    after(() => pushSubscriber({ email: body.email, first, last, type: result.label, source: "quiz" }));
     return NextResponse.json({ ok: true, result: { label: result.label, blurb: result.blurb, key: result.key } });
   } catch (e) {
     console.error("[subscribe]", e.message);

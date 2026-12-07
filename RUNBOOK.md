@@ -126,6 +126,14 @@ Attacks, breakdowns and what to do about each (leaked key, hacked account, data 
    5. **Prove it with your own card.** On the live site, sign in, buy Explorer monthly. Your account page should show Explorer within seconds. Then Stripe → Payments → refund it, and Customers → you → subscription → **Cancel now**; your account should go back to Stargazer.
    6. **Sales tax:** whether you must collect it depends on where your customers live; ask an accountant. Stripe Tax can do it automatically if needed.
 
+8. **Connect beehiiv (The Singularity Drive).** You write and send the newsletter in beehiiv; the site shows the newest three issues on the home page and hands every new subscriber to beehiiv.
+   1. **Custom fields.** beehiiv → Audience → Custom fields → create three text fields named exactly `First Name`, `Last Name`, `Manager Type` (the quiz fills them, so you can segment by manager type). Without them subscribers still arrive, just without those details.
+   2. **Your address.** beehiiv → Settings → Domains → add a web domain such as `letter.dynastysingularity.com`; it shows a DNS record to add at Cloudflare (DNS only, grey cloud).
+   3. **Keys.** beehiiv → Settings → API → create an API key; the publication ID (`pub_...`) is on the same page. Add both to `web/.env.local` and to Vercel (all three environments), then Redeploy:
+      `BEEHIIV_API_KEY=...` and `BEEHIIV_PUBLICATION_ID=pub_...` -- never paste the key into chat.
+   4. **Bring over the people already on the list (once).** In the Terminal panel, from the `web` folder: `node --env-file=.env.local scripts/sync-beehiiv.mjs` (a dry run: it only counts), then the same with `--send`. It leaves out anyone who unsubscribed and the accounts that were added automatically at sign-up before Dec 6 2026 (they never chose the newsletter; beehiiv only accepts people who did). `--include-signups` adds them too if you decide to.
+   5. From then on nothing to do: issues appear on the home page within 10 minutes of sending, and new subscribers (the quiz, and sign-ups that leave the newsletter box ticked) reach beehiiv on their own. The `/admin` "post a drop" list is only a fallback for when beehiiv isn't connected. An unsubscribe happens in beehiiv; our own list doesn't hear about it (it is no longer used to send).
+
 ### The Dynasty Board
 It is rebuilt every Tuesday with the rest (through the newest week whose games are all final) and published to Supabase Storage (bucket `dynasty`). If the Tuesday log says "SKIPPED: dynasty ...", the board just stays on last week's numbers. To redo it by hand (works from any folder):
 

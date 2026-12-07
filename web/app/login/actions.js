@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { authErrorCode, safeNext } from "@/lib/authMessages";
 import { siteOrigin } from "@/lib/siteOrigin";
@@ -9,6 +10,7 @@ import { cookies, headers } from "next/headers";
 import { allowHit, clientIp } from "@/lib/rateLimit";
 import { recordReferral } from "@/lib/referrals";
 import { addSubscriber } from "@/lib/emailList";
+import { pushSubscriber } from "@/lib/beehiiv";
 import { startTrial } from "@/lib/trial";
 import { fetchSleeperUser } from "@/lib/sleeper";
 import { REF_COOKIE } from "@/lib/referralRules";
@@ -90,8 +92,12 @@ export async function signup(formData) {
   const isNew = Boolean(data?.user?.id && data.user.identities?.length);
   if (ref && isNew) await recordReferral(data.user.id, ref);
   if (isNew) {
-    // Every new account joins The Singularity Drive Newsletter (founder, Nov 22 2026). Can't stop the sign-up.
-    await addSubscriber(email, "signup").catch((e) => console.error("[signup] newsletter:", e?.message || e));
+    // The Singularity Drive Newsletter: a box at sign-up, ticked to start (Dec 6 2026, founder: replaced joining every account
+    // automatically, because beehiiv, which sends it, only accepts people who chose it). Can't stop the sign-up.
+    if (formData.get("newsletter") === "on") {
+      await addSubscriber(email, "signup").catch((e) => console.error("[signup] newsletter:", e?.message || e));
+      after(() => pushSubscriber({ email, source: "signup" }));
+    }
     const trial = await startTrial(data.user.id, sleeper);
     if (trial.trial === "used") back("/login", "message", "check-email-trial-used", next, "signin");
   }

@@ -12,7 +12,8 @@ import { expectedWins, weekRows } from "@/lib/briefing";
 import { formatWin } from "@/lib/standing";
 import { createClient } from "@/lib/supabase/server";
 import { resolveTier } from "@/lib/tier";
-import { must } from "@/lib/fetchAllRows";
+import { cachedOrElse, must } from "@/lib/fetchAllRows";
+import { beehiivReady, latestIssues } from "@/lib/beehiiv";
 import { createPublicClient } from "@/lib/supabase/public";
 
 // The home page is the Event Horizon landing page (app/EventHorizon.js) for everyone (founder, Nov 9 2026). The design before
@@ -48,13 +49,30 @@ const getCachedHomeData = unstable_cache(
   { revalidate: 3600, tags: ["model-data"] }
 );
 
+// The Singularity Drive's newest issues straight from beehiiv (lib/beehiiv.js), checked every 10 minutes so a new issue shows
+// soon after it is sent. A beehiiv failure throws inside the cache (keeps the last good copy) and, with nothing cached, falls
+// back to the hand-added `posts` table (getCachedHomeData).
+const getCachedIssues = cachedOrElse(
+  async () => {
+    if (!beehiivReady()) return []; // not set up yet: quietly use the posts table
+    const issues = await latestIssues(3);
+    if (!issues) throw new Error("beehiiv unavailable");
+    return issues;
+  },
+  ["beehiiv-issues-v1"],
+  { revalidate: 600 },
+  null
+);
+
 export default async function Home() {
   const supabase = await createClient();
-  const [{ posts, weekly }, { user, tier }, states] = await Promise.all([
+  const [{ posts: handPosts, weekly }, issues, { user, tier }, states] = await Promise.all([
     getCachedHomeData(),
+    getCachedIssues(),
     resolveTier(supabase),
     Promise.race([fetchGameStates().catch(() => null), new Promise((r) => setTimeout(() => r(null), 1500))]),
   ]);
+  const posts = issues?.length ? issues : handPosts;
   // A member with saved leagues: the hole shows their week (leagues, wins to expect) instead of the lookup box.
   const week = user ? await loadYourWeek(supabase, user).catch(() => null) : null;
   let member = null;

@@ -63,6 +63,9 @@ const ARCHETYPES = [
   { max: Infinity, key: "boom_bust_gambler", label: "The Boom/Bust Gambler", blurb: "You'd rather swing for a title than play it safe for a playoff berth." },
 ];
 
+// A stored archetype key -> its name (the beehiiv sync, scripts/sync-beehiiv.mjs).
+export const archetypeLabel = (key) => ARCHETYPES.find((a) => a.key === key)?.label || null;
+
 export function scoreGmArchetype(answers) {
   const total = GM_ARCHETYPE_QUESTIONS.reduce((sum, q) => sum + (Number(answers?.[q.key]) || 0), 0);
   const archetype = ARCHETYPES.find((a) => total <= a.max);

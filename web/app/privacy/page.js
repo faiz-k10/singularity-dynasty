@@ -56,12 +56,15 @@ export default function PrivacyPage() {
             <li>To communicate service-related updates to you.</li>
           </ul>
           <p>
-            Creating an account subscribes you to our newsletter, The Singularity
-            Drive. If you subscribe, or create an account, we store your email address,
-            when you signed up and where (for example, the home page), and use
-            it only to send the newsletter. Every newsletter has a link to
-            unsubscribe in one click; we keep a record that you unsubscribed so
-            you aren&apos;t added again by mistake.
+            When you create an account you can choose to receive our newsletter,
+            The Singularity Drive (the box is ticked to start), or sign up through
+            the Dynasty Manager quiz. If you subscribe we store your email address,
+            your name and quiz result if you gave them, when you signed up and where
+            (for example, the home page), and use them only to send the newsletter.
+            The newsletter is sent through beehiiv, our email provider, which receives
+            those details for that purpose. Every newsletter has a link to unsubscribe
+            in one click; we keep a record that you unsubscribed so you aren&apos;t
+            added again by mistake.
           </p>
           <p>
             If you arrive through a member&apos;s referral link, we remember

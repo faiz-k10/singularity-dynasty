@@ -7120,3 +7120,12 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 .sky-tasks-inline .sky-tasks-panel{display:block;}
 /* the landing bar on a touch screen: no hover, so the link just opens the Night Sky */
 @media (hover:none){ .ehp .sky-tasks .ehp-pm-panel{display:none;} }
+
+/* The Singularity Drive issues from beehiiv on the landing page: a one-line summary under each title */
+.ehp-posts a > span{display:grid;gap:3px;}
+.ehp-posts small{font-size:13px;color:var(--ehp-faint);line-height:1.4;}
+.ehp-posts-all{margin-top:14px;}
+
+/* sign-up: the newsletter box (ticked to start) */
+.auth-form .auth-check{display:flex;align-items:flex-start;gap:10px;margin:16px 0 4px;font:12px/1.5 var(--font-mono), monospace;color:var(--star-dim);cursor:pointer;}
+.auth-form .auth-check input{margin:2px 0 0;width:16px;height:16px;flex:none;accent-color:var(--ember);}
