@@ -1,0 +1,41 @@
+// The Singularity Drive's link-preview picture (beehiiv's "Default thumbnail preview", 1200 x 630; also saved at 2x).
+// Dark site palette, the DS mark, the newsletter's name. Run from web/: node scripts/make-newsletter-card.mjs -> brand/
+import { ImageResponse } from "next/og.js";
+import { createElement as h } from "react";
+import { readFile, writeFile } from "node:fs/promises";
+import sharp from "sharp";
+import { MARK_DISC, MARK_SPIRAL, MARK_BALL, MARK_DS, MARK_DISC_DS, MARK_STROKE } from "../lib/brandMark.js";
+
+const W = 2400, H = 1260; // drawn at 2x, then scaled down for the 1200 x 630 file
+const C = { void: "#0B0B0B", bone: "#ECE7DC", dim: "#A39E92", ember: "#E8643F", cobalt: "#4C7DF0", rule: "#27251F" };
+const font = (f) => readFile(`assets/og-fonts/${f}`);
+const fonts = [
+  { name: "BS", data: await font("BigShoulders-800.ttf"), weight: 800 },
+  { name: "BS", data: await font("BigShoulders-600.ttf"), weight: 600 },
+  { name: "MM", data: await font("MartianMono-400.ttf"), weight: 400 },
+];
+
+const M = 760; // the mark's box
+const mark = h("svg", { width: M, height: M, viewBox: "0 0 40 40" },
+  h("path", { d: MARK_SPIRAL, fill: "none", stroke: C.cobalt, strokeWidth: MARK_STROKE * 0.6, strokeLinecap: "round" }),
+  h("circle", { cx: MARK_DISC.cx, cy: MARK_DISC.cy, r: MARK_DISC.r, fill: C.bone }),
+  h("path", { d: MARK_DS, transform: MARK_DISC_DS.transform, fill: C.void }),
+  h("g", { transform: MARK_BALL.transform },
+    h("path", { d: MARK_BALL.d, fill: C.cobalt }),
+    h("path", { d: MARK_BALL.laces, stroke: C.void, strokeWidth: 0.16, strokeLinecap: "round", fill: "none" })));
+
+const text = (s, style) => h("div", { style: { display: "flex", ...style } }, s);
+const card = h("div", { style: { width: W, height: H, display: "flex", alignItems: "center", background: C.void, padding: "0 150px", gap: 110, borderTop: `12px solid ${C.ember}` } },
+  mark,
+  h("div", { style: { display: "flex", flexDirection: "column", flex: 1 } },
+    text("DYNASTY SINGULARITY · EVERY TUESDAY", { fontFamily: "MM", fontSize: 34, letterSpacing: 4, color: C.ember, marginBottom: 40 }),
+    text("THE", { fontFamily: "BS", fontWeight: 800, fontSize: 150, lineHeight: 0.9, color: C.bone, letterSpacing: 6 }),
+    text("SINGULARITY", { fontFamily: "BS", fontWeight: 800, fontSize: 210, lineHeight: 0.9, color: C.bone, letterSpacing: 4 }),
+    text("DRIVE", { fontFamily: "BS", fontWeight: 800, fontSize: 210, lineHeight: 0.9, color: C.bone, letterSpacing: 4 }),
+    h("div", { style: { display: "flex", width: 260, height: 4, background: C.rule, margin: "52px 0 40px" } }),
+    text("The dynasty and weekly moves the numbers point to.", { fontFamily: "MM", fontSize: 38, lineHeight: 1.5, color: C.dim, maxWidth: 1000 })));
+
+const buf = Buffer.from(await new ImageResponse(card, { width: W, height: H, fonts }).arrayBuffer());
+await writeFile("../brand/singularity-drive-2400x1260.png", buf);
+await sharp(buf).resize(1200, 630, { kernel: "lanczos3" }).png().toFile("../brand/singularity-drive-1200x630.png");
+console.log("brand/singularity-drive-1200x630.png and -2400x1260.png");
