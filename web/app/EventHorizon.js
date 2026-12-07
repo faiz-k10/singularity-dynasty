@@ -560,6 +560,42 @@ function HeaderTools({ tier }) {
   );
 }
 
+// "How many leagues do you play?" under the plans (founder, Dec 7 2026): the plan that fits that many leagues and what it costs per league
+// a month, at the billing the toggle shows. Stargazer saves 1 league, Explorer up to 10, Singularity any number (savedTeamLimit).
+const TEAMS_MAX = 30;
+function fitFor(n) { return n <= 1 ? "stargazer" : n <= 10 ? "explorer" : "singularity"; }
+function TeamCounter({ yearly, busy, choose, onPick }) {
+  const [n, setN] = useState(3);
+  const i = PLANS.findIndex((p) => p.id === fitFor(n));
+  const p = PLANS[i];
+  const price = yearly ? p.year : p.month;
+  const set = (v) => { const k = Math.max(1, Math.min(TEAMS_MAX, v)); setN(k); onPick(PLANS.findIndex((q) => q.id === fitFor(k))); };
+  return (
+    <div className="ehp-teams">
+      <div className="ehp-teams-q">
+        <span>How many leagues do you play in?</span>
+        <div className="ehp-teams-step" role="group" aria-label="Number of leagues">
+          <button type="button" onClick={() => set(n - 1)} disabled={n <= 1} aria-label="One fewer league">−</button>
+          <output aria-live="polite">{n}</output>
+          <button type="button" onClick={() => set(n + 1)} disabled={n >= TEAMS_MAX} aria-label="One more league">+</button>
+        </div>
+      </div>
+      <div className="ehp-teams-fit">
+        <span className="ehp-teams-k">Best fit</span>
+        <b>{p.name}</b>
+        <span className="ehp-teams-math">
+          {price
+            ? <>${price} a month ÷ {n} leagues = <strong>${(price / n).toFixed(2)}</strong> per league a month</>
+            : <>Free for your one league. Add a second and Explorer covers up to 10.</>}
+        </span>
+        <button type="button" onClick={() => choose(p.id)} disabled={busy === p.id}>
+          {busy === p.id ? "…" : p.month ? `Choose ${p.name} →` : "Start free →"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Plans() {
   const [on, setOn] = useState(1);
   const [yearly, setYearly] = useState(true);
@@ -599,6 +635,7 @@ function Plans() {
           ))}
         </div>
         <p className="ehp-fine">{yearly ? "Billed yearly: Explorer $84, Singularity $240." : "Billed monthly."} 14-day refund, cancel any time.</p>
+        <TeamCounter yearly={yearly} busy={busy} choose={choose} onPick={setOn} />
       </div>
       {/* the orbits and, under them, everything the hovered (or focused) plan includes (founder, Nov 22 2026: the rows stay short, the
           full feature set lives here) */}
