@@ -33,7 +33,7 @@ const card = h("div", { style: { width: W, height: H, display: "flex", alignItem
     text("SINGULARITY", { fontFamily: "BS", fontWeight: 800, fontSize: 210, lineHeight: 0.9, color: C.bone, letterSpacing: 4 }),
     text("DRIVE", { fontFamily: "BS", fontWeight: 800, fontSize: 210, lineHeight: 0.9, color: C.bone, letterSpacing: 4 }),
     h("div", { style: { display: "flex", width: 260, height: 4, background: C.rule, margin: "52px 0 40px" } }),
-    text("Journey into your Dynasty Singularity", { fontFamily: "MM", fontSize: 38, lineHeight: 1.5, color: C.dim, maxWidth: 1000 })));
+    text("Journey into your Dynasty Singularity!", { fontFamily: "MM", fontSize: 38, lineHeight: 1.5, color: C.dim, maxWidth: 1000 })));
 
 const buf = Buffer.from(await new ImageResponse(card, { width: W, height: H, fonts }).arrayBuffer());
 await writeFile("../brand/singularity-drive-2400x1260.png", buf);
