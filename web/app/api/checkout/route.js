@@ -3,7 +3,8 @@ import { siteOrigin } from "@/lib/siteOrigin";
 import { allowHit } from "@/lib/rateLimit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { stripe, PRICE_IDS, liveSubscriptions } from "@/lib/billing";
+import { stripe, PRICE_IDS, TIER_BY_PRICE, liveSubscriptions, singularityMembers } from "@/lib/billing";
+import { SINGULARITY_CAP } from "@/lib/tierLimits";
 import { referralOf, recordReferral, ensureReferralCoupon } from "@/lib/referrals";
 import { REF_COOKIE, referralApplies } from "@/lib/referralRules";
 
@@ -18,6 +19,7 @@ import { REF_COOKIE, referralApplies } from "@/lib/referralRules";
 //     page is closed, so paying in two tabs can't start two subscriptions (security pass, Nov 17 2026)
 //   - 10 checkout starts per account per 10 minutes, so a script can't fill the Stripe account with sessions
 //   - return links only ever point at this site (lib/siteOrigin.js)
+//   - Singularity is capped at SINGULARITY_CAP running members (lib/tierLimits.js); past it a new buyer gets 409 "full"
 //   - a first-time subscriber who came through a friend's link (lib/referrals.js) gets the friend discount; the friend's
 //     reward is paid when this subscription is (lib/billing.js provisionFromCheckout)
 const hits = new Map();
@@ -64,7 +66,14 @@ export async function POST(request) {
       const { data: again } = await admin.from("profiles").select("stripe_customer_id").eq("id", user.id).single();
       customer = again?.stripe_customer_id || customer; // another request may have saved its customer first
     }
-    if ((await liveSubscriptions(customer)).length) {
+    // Singularity is capped (lib/tierLimits.js SINGULARITY_CAP): once it is full, nobody new gets it -- a current Singularity
+    // member still reaches the billing portal below
+    const live = await liveSubscriptions(customer);
+    const onSingularity = live.some((s) => s.items?.data?.some((i) => TIER_BY_PRICE[i.price?.id] === "singularity"));
+    if (plan === "singularity" && !onSingularity && (await singularityMembers()) >= SINGULARITY_CAP) {
+      return NextResponse.json({ error: `Singularity is full: all ${SINGULARITY_CAP} founding spots are taken. Explorer is open.`, full: true }, { status: 409 });
+    }
+    if (live.length) {
       const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${site}/account` });
       return NextResponse.json({ url: portal.url, portal: true });
     }

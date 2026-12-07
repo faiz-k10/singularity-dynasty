@@ -24,3 +24,8 @@ export function savedTeamLimit(tier) {
 // (a bonus tier, profiles.bonus_tier / bonus_until, read by lib/tier.js tierOf). Leagues past Stargazer's one are then paused, not deleted.
 export const TRIAL_TIER = "explorer";
 export const TRIAL_DAYS = 14;
+
+// Singularity is capped at this many members at once (founder, Dec 6 2026: "Founding price, first 15 only"). Counted from Stripe
+// (lib/billing.js singularityMembers: running Singularity subscriptions, monthly + yearly); checkout refuses a new one once it is
+// reached, and a spot opens again when a member cancels.
+export const SINGULARITY_CAP = 15;

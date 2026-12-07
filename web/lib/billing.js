@@ -84,10 +84,28 @@ export async function provisionFromCheckout(sessionOrId, { expectedUserId = null
 // The account's subscriptions in Stripe that are still running (the profile could be out of date). Used to stop a second
 // subscription: those customers manage or switch plans in the billing portal. An "incomplete" one (first payment failed)
 // doesn't count -- it expires by itself and the buyer should be able to try again.
+// How many members hold a running Singularity subscription right now (monthly + yearly), for the cap in lib/tierLimits.js.
+// Reads every subscription on the two Singularity prices from Stripe, page by page; throws if Stripe can't be read, so checkout
+// fails safe instead of selling past the cap.
+const RUNNING = ["active", "trialing", "past_due", "unpaid"];
+export async function singularityMembers() {
+  let n = 0;
+  for (const price of [PRICE_IDS.singularity.monthly, PRICE_IDS.singularity.annual].filter(Boolean)) {
+    let after;
+    for (;;) {
+      const page = await stripe.subscriptions.list({ price, status: "all", limit: 100, ...(after ? { starting_after: after } : {}) });
+      n += page.data.filter((s) => RUNNING.includes(s.status)).length;
+      if (!page.has_more || !page.data.length) break;
+      after = page.data[page.data.length - 1].id;
+    }
+  }
+  return n;
+}
+
 export async function liveSubscriptions(customerId) {
   if (!customerId) return [];
   const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 20 });
-  return data.filter((s) => ["active", "trialing", "past_due", "unpaid"].includes(s.status));
+  return data.filter((s) => RUNNING.includes(s.status));
 }
 
 // What the account page shows about billing, straight from Stripe: the running subscription's plan, price, status, renewal

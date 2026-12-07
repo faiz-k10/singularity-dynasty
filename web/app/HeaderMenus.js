@@ -67,8 +67,8 @@ export function HeaderPlans() {
     setBusy(id);
     try {
       await startCheckout(id, yearly ? "annual" : "monthly");
-    } catch {
-      alert("Something went wrong starting checkout. Please try again.");
+    } catch (err) {
+      alert(err?.message && err.message !== "Checkout failed" ? err.message : "Something went wrong starting checkout. Please try again.");
       setBusy(null);
     }
   }
