@@ -9,7 +9,7 @@ export const SUMMARY = [
   ["The Singularity Drive", "Leave your league in the dust with The Singularity Drive Newsletter.", "Inbox", "/newsletter"],
   ["The Game Board", "Your ideal gameday companion for every matchup.", "Game day", "/my-team"],
   ["The Observatory", "Stats, players, charts. The football universe is yours.", "Anytime", "/tools/lab"],
-  ["Compare Players", "Compare up to four players side by side. Every number lined up, the edge marked.", "Start / sit", "/tools/compare-players"],
+  ["Compare Players", "Compare up to four players side by side in any metric.", "Start / sit", "/tools/compare-players"],
   ["The Night Sky", "Members only. Explore the galaxy, find your stars, fill your sky.", "Daily", "/account/sky"],
 ];
 
