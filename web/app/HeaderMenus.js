@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { monthFor, FOUNDING_SPOTS } from "@/lib/founding";
+import { useState } from "react";
 import { startCheckout } from "@/lib/startCheckout";
 
 // The Plans and Newsletter dropdowns, shared by the landing page's bar (EventHorizon.js) and the site header on every other page
@@ -11,7 +10,7 @@ import { startCheckout } from "@/lib/startCheckout";
 // sensible middle beside $240; Explorer is marked Most popular. `feats` lists only features that are live, each plan "plus" the one below.
 export const PLANS = [
   {
-    id: "singularity", name: "Singularity", r: 76, say: "The research edge: every simulation, every league.", month: 30, year: 20, tag: ["Founding price", `First ${FOUNDING_SPOTS} only`], founding: true, // one line each, so the box hugs the text (a wrapped line kept the box full width)
+    id: "singularity", name: "Singularity", r: 76, say: "The research edge: every simulation, every league.", month: 30, year: 20, tag: ["Founding price", "First 50 only"], // one line each, so the box hugs the text (a wrapped line kept the box full width)
     plus: "Everything in Explorer, plus",
     feats: [
       "Season simulations for every player, with pace, shapes and comparisons",
@@ -61,28 +60,7 @@ export function HeaderLetter() {
   );
 }
 
-// Singularity founding spots left (lib/founding.js), read once per page from /api/founding. Until it answers -- and if it fails --
-// the plans show the founding price only when the last answer said spots were left (null = still asking: show it, so the
-// price doesn't flicker from $30 to $25 on every page; checkout charges whatever the server's own count says).
-let foundingSeen = null;
-export function useFounding() {
-  const [left, setLeft] = useState(foundingSeen);
-  useEffect(() => {
-    let live = true;
-    fetch("/api/founding").then((r) => r.json()).then((j) => { foundingSeen = j.left; if (live) setLeft(j.left); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  return left == null ? FOUNDING_SPOTS : left;
-}
-
-// A plan as shown right now: the founding month and tag only while spots are left; "locked while you stay" only then too.
-export function shownPlan(p, left) {
-  if (!p.founding || left > 0) return { ...p, month: monthFor(p, left), full: p.month };
-  return { ...p, tag: undefined, feats: p.feats.filter((f) => !/founding/i.test(f)), full: p.month };
-}
-
 export function HeaderPlans() {
-  const left = useFounding();
   const [yearly, setYearly] = useState(true);
   const [busy, setBusy] = useState(null);
   async function choose(id) {
@@ -102,7 +80,7 @@ export function HeaderPlans() {
           <button type="button" className={yearly ? "" : "on"} onClick={() => setYearly(false)} aria-pressed={!yearly}>Monthly</button>
           <button type="button" className={yearly ? "on" : ""} onClick={() => setYearly(true)} aria-pressed={yearly}>Yearly</button>
         </div>
-        {PLANS.map((q) => shownPlan(q, left)).map((p) => (
+        {PLANS.map((p) => (
           <div key={p.id} className={`ehp-pm-row${p.id === "explorer" ? " is-pick" : ""}`}>
             <b>{p.name}</b>
             <em>{p.month ? `$${yearly ? p.year : p.month} / mo` : "Free"}</em>

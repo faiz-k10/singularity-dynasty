@@ -10,8 +10,7 @@ import SkyTasks from "./SkyTasks";
 import ArcGauge from "./ArcGauge";
 import ManagerQuiz from "./ManagerQuiz";
 import { SUMMARY, WHY, WEEK } from "@/lib/landingCopy";
-import { HeaderPlans, HeaderLetter, PLANS, useFounding, shownPlan } from "./HeaderMenus";
-import { FOUNDING_SPOTS } from "@/lib/founding";
+import { HeaderPlans, HeaderLetter, PLANS } from "./HeaderMenus";
 import { lookupSleeperTeams } from "./my-team/actions";
 import { summarizeLeagues } from "@/lib/heroLookup";
 import { startCheckout } from "@/lib/startCheckout";
@@ -565,8 +564,6 @@ function Plans() {
   const [on, setOn] = useState(1);
   const [yearly, setYearly] = useState(true);
   const [busy, setBusy] = useState(null);
-  const left = useFounding();
-  const plans = PLANS.map((q) => shownPlan(q, left));
   async function choose(id) {
     setBusy(id);
     try {
@@ -588,7 +585,7 @@ function Plans() {
           <button type="button" className={yearly ? "on" : ""} onClick={() => setYearly(true)} aria-pressed={yearly}>Yearly · save up to 40+%</button>
         </div>
         <div className="ehp-pd">
-          {plans.map((p, i) => (
+          {PLANS.map((p, i) => (
             <div key={p.id} className={i === on ? "on" : ""} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}>
               <b>{p.name}{p.tag && <i className="ehp-pd-tag">{[].concat(p.tag).map((t) => <span key={t}>{t}</span>)}</i>}</b>
               <span>{p.say}</span>
@@ -601,7 +598,7 @@ function Plans() {
             </div>
           ))}
         </div>
-        <p className="ehp-fine">{yearly ? "Billed yearly: Explorer $84, Singularity $240." : `Billed monthly.${left > 0 ? ` Singularity founding price: ${left} of ${FOUNDING_SPOTS} spots left.` : ""}`} 14-day refund, cancel any time.</p>
+        <p className="ehp-fine">{yearly ? "Billed yearly: Explorer $84, Singularity $240." : "Billed monthly."} 14-day refund, cancel any time.</p>
       </div>
       {/* the orbits and, under them, everything the hovered (or focused) plan includes (founder, Nov 22 2026: the rows stay short, the
           full feature set lives here) */}
@@ -609,7 +606,7 @@ function Plans() {
       <svg className="ehp-planorbits" viewBox="-280 -280 560 560" aria-hidden="true">
         {/* the DS-initials logo in the middle (founder, Nov 11 2026: the alternate logo, just the letters DS in the disc): scaled so its disc is exactly the old centre circle (radius 34), its line and football around it */}
         <g transform="translate(-54.4 -54.4) scale(2.72)"><BrandMark className="ehp-planmark" initials width="40" height="40" /></g>
-        {plans.map((p, i) => {
+        {PLANS.map((p, i) => {
           const hot = i === on, a = -2.5 + i * 0.36, x = +(p.r * Math.cos(a)).toFixed(1), y = +(p.r * Math.sin(a)).toFixed(1);
           return (
             <g key={p.id} className="tier" onMouseEnter={() => setOn(i)}>
@@ -637,12 +634,12 @@ function Plans() {
           );
         })}
         {/* the highlighted plan's name sits at the bottom of the graphic, as wide as the rings themselves (460 units: textLength spreads the letters to fit, so every name spans the visual; founder, Nov 11 2026) */}
-        <text className="ehp-planname" x="-230" y="330" textAnchor="start" textLength="460" lengthAdjust="spacing" fill="var(--ehp-mark)">{plans[on].name.toUpperCase()}</text>
+        <text className="ehp-planname" x="-230" y="330" textAnchor="start" textLength="460" lengthAdjust="spacing" fill="var(--ehp-mark)">{PLANS[on].name.toUpperCase()}</text>
       </svg>
       {/* all three lists sit in the same cell, so the box is always as tall as the longest and nothing around it moves (founder,
           Nov 22 2026); only the hovered plan's list is shown */}
       <div className="ehp-plan-feats">
-        {plans.map((p, i) => (
+        {PLANS.map((p, i) => (
           <div key={p.id} className={i === on ? "on" : ""} aria-hidden={i !== on}>
             {p.plus && <p className="ehp-feats-plus">{p.plus}</p>}
             <ul className="ehp-feats">

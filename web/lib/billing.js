@@ -14,32 +14,8 @@ export { stripe };
 
 export const PRICE_IDS = {
   explorer: { monthly: process.env.STRIPE_PRICE_EXPLORER_MONTHLY, annual: process.env.STRIPE_PRICE_EXPLORER_ANNUAL },
-  singularity: { monthly: process.env.STRIPE_PRICE_SINGULARITY_MONTHLY, annual: process.env.STRIPE_PRICE_SINGULARITY_ANNUAL, founding: process.env.STRIPE_PRICE_SINGULARITY_FOUNDING },
+  singularity: { monthly: process.env.STRIPE_PRICE_SINGULARITY_MONTHLY, annual: process.env.STRIPE_PRICE_SINGULARITY_ANNUAL },
 };
-
-// How many founding spots are taken (lib/founding.js): every subscription ever started on the founding price, any status.
-// Kept 60 seconds per server instance. null when the price isn't set up or Stripe can't be read -- the site then offers no
-// founding price rather than one it can't count.
-let foundingCache = { at: 0, value: null };
-export async function foundingTaken() {
-  const price = PRICE_IDS.singularity.founding;
-  if (!price) return null;
-  if (Date.now() - foundingCache.at < 60_000 && foundingCache.value != null) return foundingCache.value;
-  try {
-    let n = 0, after;
-    for (;;) {
-      const page = await stripe.subscriptions.list({ price, status: "all", limit: 100, ...(after ? { starting_after: after } : {}) });
-      n += page.data.length;
-      if (!page.has_more || !page.data.length) break;
-      after = page.data[page.data.length - 1].id;
-    }
-    foundingCache = { at: Date.now(), value: n };
-    return n;
-  } catch (err) {
-    console.error("[billing] founding count failed:", err?.message);
-    return null;
-  }
-}
 export const TIER_BY_PRICE = Object.fromEntries(
   Object.entries(PRICE_IDS).flatMap(([tier, byBilling]) => Object.values(byBilling).filter(Boolean).map((id) => [id, tier]))
 );
