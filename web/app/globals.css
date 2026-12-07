@@ -6073,7 +6073,8 @@ body:has(.ehp){--ehp-bg:#0B0B0B;--ehp-ink:#ECE7DC;--ehp-dim:#A39E92;--ehp-faint:
 @media (min-width:901px){
   .ehp-header{top:-13px;} /* the page sits under the body's 38px top padding; this puts the bar right at the ticker's bottom edge (25px) */
   .ehp-bar{grid-template-rows:auto auto;height:auto;row-gap:10px;padding-top:12px;}
-  .ehp-bar .ehp-brand{grid-column:1 / -1;grid-row:1;justify-self:center;top:0;}
+  .ehp-bar .ehp-brand{grid-column:1 / -1;grid-row:1;justify-self:center;top:0;margin-right:-.34em;} /* the name alone is centred: the trailing letter-spacing is taken back... */
+  .ehp-bar .ehp-dock{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:14px;} /* ...and the logo hangs off its left edge */
   .ehp-bar nav{grid-column:1;grid-row:2;}
   .ehp-bar .ehp-r{grid-column:3;grid-row:2;}
 }
