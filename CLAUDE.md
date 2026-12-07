@@ -743,4 +743,4 @@ Sleeper has no "compose a post" link, so the share pop-up's league card puts the
 
 
 ## Singularity stays $30 a month (Dec 6 2026, founder)
-A $25 founding price for the first 25 monthly members was built and taken back out the same day (founder: "keep it at 30"); it lives in git history (commit 3ffdd19e) if wanted again. Explorer stays $12 / $7 (founder asked about $11 and $9 and kept them). The "Founding price / First 50 only" tag on Singularity is still only wording: nothing counts or enforces 50 spots.
+A $25 founding price for the first 25 monthly members was built and taken back out the same day (founder: "keep it at 30"); it lives in git history (commit 3ffdd19e) if wanted again. Explorer stays $12 / $7 (founder asked about $11 and $9 and kept them). The "Founding price / First 30 only" tag (was First 50 until Dec 6 2026) on Singularity is still only wording: nothing counts or enforces 30 spots.
