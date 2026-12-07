@@ -6,7 +6,13 @@
 // Usage (test or live, whichever key it is given; scripts/stripe-go-live.mjs runs it for live):
 //   node --env-file=.env.local scripts/setup-billing-portal.mjs
 //
-// Safe to re-run: it updates the existing default configuration in place, or creates one if there is none.
+// Safe to re-run: it updates the existing configurations in place, or creates them.
+//
+// TWO configurations (Dec 6 2026, Singularity is capped at 15 members, lib/tierLimits.js):
+//   - the DEFAULT one lets a member switch only between the Explorer prices, so nobody can move onto Singularity here and skip
+//     the cap
+//   - the FULL one (metadata sd_portal=full) lists every price; lib/billing.js portalSession() gives it to Singularity members
+//     and to the upgrade screen checkout opens once it has checked a spot is free
 
 import Stripe from "stripe";
 
@@ -26,7 +32,7 @@ async function main() {
     byProduct.set(product, [...(byProduct.get(product) || []), price.id]);
   }
 
-  const settings = {
+  const settingsFor = (products) => ({
     business_profile: { headline: "Dynasty Singularity subscription management" },
     features: {
       customer_update: { enabled: true, allowed_updates: ["email"] },
@@ -37,19 +43,30 @@ async function main() {
         enabled: true,
         default_allowed_updates: ["price"],
         proration_behavior: "create_prorations",
-        products: [...byProduct].map(([product, prices]) => ({ product, prices })),
+        products,
       },
     },
-  };
+  });
+  const all = [...byProduct].map(([product, prices]) => ({ product, prices }));
+  const explorerProduct = (await stripe.prices.retrieve(process.env.STRIPE_PRICE_EXPLORER_MONTHLY)).product;
+  const explorerOnly = all.filter((p) => p.product === (typeof explorerProduct === "string" ? explorerProduct : explorerProduct.id));
 
   const existing = await stripe.billingPortal.configurations.list({ limit: 100 });
-  const current = existing.data.find((c) => c.is_default) || existing.data.find((c) => c.active);
+  const full = existing.data.find((c) => c.active && c.metadata?.sd_portal === "full");
+  const current = existing.data.find((c) => c.is_default) || existing.data.find((c) => c.active && c.id !== full?.id);
   if (current) {
-    await stripe.billingPortal.configurations.update(current.id, settings);
-    console.log(`Updated billing portal configuration ${current.id} (plan switching on, ${byProduct.size} products).`);
+    await stripe.billingPortal.configurations.update(current.id, settingsFor(explorerOnly));
+    console.log(`Updated default billing portal configuration ${current.id} (switching between Explorer prices only).`);
   } else {
-    const config = await stripe.billingPortal.configurations.create(settings);
-    console.log(`Created billing portal configuration: ${config.id}`);
+    const config = await stripe.billingPortal.configurations.create(settingsFor(explorerOnly));
+    console.log(`Created default billing portal configuration: ${config.id}`);
+  }
+  if (full) {
+    await stripe.billingPortal.configurations.update(full.id, settingsFor(all));
+    console.log(`Updated full billing portal configuration ${full.id} (every plan).`);
+  } else {
+    const config = await stripe.billingPortal.configurations.create({ ...settingsFor(all), metadata: { sd_portal: "full" } });
+    console.log(`Created full billing portal configuration: ${config.id}`);
   }
 }
 

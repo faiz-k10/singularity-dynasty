@@ -102,6 +102,33 @@ export async function singularityMembers() {
   return n;
 }
 
+// A Stripe billing portal session (Manage Billing, and checkout's redirect for anyone already subscribed). Two portal setups
+// exist (scripts/setup-billing-portal.mjs): the default one only switches between Explorer prices, so nobody can move onto
+// Singularity there and skip the cap; the FULL one (metadata sd_portal=full) lists every plan and is used for Singularity
+// members and for `upgrade`, the confirm screen checkout opens after it has checked a Singularity spot is free:
+// upgrade = { subscription, item, price } moves that subscription item to that price.
+let fullConfig = null;
+async function fullPortalConfig() {
+  if (fullConfig) return fullConfig;
+  const { data } = await stripe.billingPortal.configurations.list({ active: true, limit: 100 });
+  fullConfig = data.find((c) => c.metadata?.sd_portal === "full")?.id || null;
+  return fullConfig;
+}
+export async function portalSession(customer, returnUrl, { upgrade = null } = {}) {
+  const live = await liveSubscriptions(customer);
+  const onSingularity = live.some((s) => s.items?.data?.some((i) => TIER_BY_PRICE[i.price?.id] === "singularity"));
+  const configuration = upgrade || onSingularity ? await fullPortalConfig() : null;
+  if (upgrade && !configuration) throw new Error("The full billing portal configuration is missing: run scripts/setup-billing-portal.mjs");
+  return stripe.billingPortal.sessions.create({
+    customer,
+    return_url: returnUrl,
+    ...(configuration ? { configuration } : {}),
+    ...(upgrade
+      ? { flow_data: { type: "subscription_update_confirm", subscription_update_confirm: { subscription: upgrade.subscription, items: [{ id: upgrade.item, price: upgrade.price, quantity: 1 }] }, after_completion: { type: "redirect", redirect: { return_url: returnUrl } } } }
+      : {}),
+  });
+}
+
 export async function liveSubscriptions(customerId) {
   if (!customerId) return [];
   const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 20 });

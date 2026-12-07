@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { stripe, cancelAllNow } from "@/lib/billing";
+import { stripe, cancelAllNow, portalSession } from "@/lib/billing";
 import { normalizeEmail } from "@/lib/emailRules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteOrigin } from "@/lib/siteOrigin";
@@ -27,10 +27,8 @@ export async function openBillingPortal() {
     redirect("/account?notice=no-billing");
   }
 
-  const session = await stripe.billingPortal.sessions.create({
-    customer: profile.stripe_customer_id,
-    return_url: `${await siteOrigin()}/account`,
-  });
+  // the right portal setup for this member (lib/billing.js): only Singularity members get the one that lists Singularity
+  const session = await portalSession(profile.stripe_customer_id, `${await siteOrigin()}/account`);
 
   redirect(session.url);
 }

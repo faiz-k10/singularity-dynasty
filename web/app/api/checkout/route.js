@@ -3,7 +3,7 @@ import { siteOrigin } from "@/lib/siteOrigin";
 import { allowHit } from "@/lib/rateLimit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { stripe, PRICE_IDS, TIER_BY_PRICE, liveSubscriptions, singularityMembers } from "@/lib/billing";
+import { stripe, PRICE_IDS, TIER_BY_PRICE, liveSubscriptions, singularityMembers, portalSession } from "@/lib/billing";
 import { SINGULARITY_CAP } from "@/lib/tierLimits";
 import { referralOf, recordReferral, ensureReferralCoupon } from "@/lib/referrals";
 import { REF_COOKIE, referralApplies } from "@/lib/referralRules";
@@ -74,7 +74,12 @@ export async function POST(request) {
       return NextResponse.json({ error: `Singularity is full: all ${SINGULARITY_CAP} founding spots are taken. Explorer is open.`, full: true }, { status: 409 });
     }
     if (live.length) {
-      const portal = await stripe.billingPortal.sessions.create({ customer, return_url: `${site}/account` });
+      // An Explorer member choosing Singularity (a spot is free, checked above): the portal's confirm screen for exactly that
+      // switch. Anything else: the plain portal (which can't move anyone onto Singularity).
+      const sub = live[0];
+      const item = sub.items?.data?.[0];
+      const upgrade = plan === "singularity" && !onSingularity && item ? { subscription: sub.id, item: item.id, price: priceId } : null;
+      const portal = await portalSession(customer, `${site}/account`, { upgrade });
       return NextResponse.json({ url: portal.url, portal: true });
     }
 
