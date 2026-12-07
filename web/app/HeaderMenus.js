@@ -26,9 +26,8 @@ export const PLANS = [
     id: "explorer", name: "Explorer", r: 150, say: "Immerse yourself with all the tools you need to dominate your leagues.", month: 12, year: 7, tag: "Most popular",
     plus: "Everything in Stargazer, plus",
     feats: [
-      "Up to 10 leagues, all live on the Game Board",
+      "Up to 10 leagues with the full Game Board",
       "Every player in the Weekly Projection Rankings and the full Dynasty Board",
-      "Start / sit swaps and playoff odds in every league",
       "Your exposure across leagues, plus desktop alerts",
       "Compare 3 players at once",
       "Prospect deep dives",
