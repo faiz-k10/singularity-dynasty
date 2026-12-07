@@ -28,7 +28,7 @@ export const PLANS = [
     feats: [
       "Up to 10 leagues with the full Game Board",
       "Every player in the Weekly Projection Rankings and the full Dynasty Board",
-      "Your exposure across leagues, plus desktop alerts",
+      "Full My Team functionality",
       "Compare 3 players at once",
       "Prospect deep dives",
     ],
