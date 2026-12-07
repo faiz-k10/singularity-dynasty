@@ -10,7 +10,7 @@ import { startCheckout } from "@/lib/startCheckout";
 // sensible middle beside $240; Explorer is marked Most popular. `feats` lists only features that are live, each plan "plus" the one below.
 export const PLANS = [
   {
-    id: "singularity", name: "Singularity", r: 76, say: "The research edge: every simulation, every league.", month: 30, year: 20, tag: ["Founding price", "First 15 only"], // one line each, so the box hugs the text (a wrapped line kept the box full width)
+    id: "singularity", name: "Singularity", r: 76, say: "Step into the void with the best cutting-edge tools on the market.", month: 30, year: 20, tag: ["Founding price", "First 15 only"], // one line each, so the box hugs the text (a wrapped line kept the box full width)
     plus: "Everything in Explorer, plus",
     feats: [
       "Season simulations for every player, with pace, shapes and comparisons",
@@ -23,7 +23,7 @@ export const PLANS = [
     ],
   },
   {
-    id: "explorer", name: "Explorer", r: 150, say: "Run every league from one board.", month: 12, year: 7, tag: "Most popular",
+    id: "explorer", name: "Explorer", r: 150, say: "Immerse yourself with all the tools you need to dominate your leagues.", month: 12, year: 7, tag: "Most popular",
     plus: "Everything in Stargazer, plus",
     feats: [
       "Up to 10 leagues, live on the Game Board",
@@ -35,7 +35,7 @@ export const PLANS = [
     ],
   },
   {
-    id: "stargazer", name: "Stargazer", r: 230, say: "One league, live every Sunday. Free.", month: 0, year: 0,
+    id: "stargazer", name: "Stargazer", r: 230, say: "A peek at what the Singularity universe has to offer.", month: 0, year: 0,
     feats: [
       "1 league live on the Game Board, with lineup alerts",
       "The top 50 weekly, top 20 dynasty and top 10 season sims",
