@@ -583,11 +583,7 @@ function TeamCounter({ yearly, busy, choose, onPick }) {
       <div className="ehp-teams-fit">
         <span className="ehp-teams-k">Best fit</span>
         <b>{p.name}</b>
-        <span className="ehp-teams-math">
-          {price
-            ? <>${price} a month ÷ {n} leagues = <strong>${(price / n).toFixed(2)}</strong> per league a month</>
-            : <>Free for your one league. Add a second and Explorer covers up to 10.</>}
-        </span>
+        {price > 0 && <span className="ehp-teams-math"><strong>${(price / n).toFixed(2)}</strong> per league a month</span>}
         <button type="button" onClick={() => choose(p.id)} disabled={busy === p.id}>
           {busy === p.id ? "…" : p.month ? `Choose ${p.name} →` : "Start free →"}
         </button>
