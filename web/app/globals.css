@@ -6069,6 +6069,14 @@ body:has(.ehp){--ehp-bg:#0B0B0B;--ehp-ink:#ECE7DC;--ehp-dim:#A39E92;--ehp-faint:
 .ehp-brand{display:flex;align-items:center;position:relative;top:-8px;font:600 clamp(22px, 2.1vw, 30px) var(--font-display), sans-serif;letter-spacing:.34em;text-transform:uppercase;color:var(--ehp-ink) !important;} /* raised above the nav line and scaled with the window (founder, Dec 7 2026) */
 .ehp-dock{margin-right:12px;width:clamp(34px, 3.2vw, 46px) !important;height:clamp(34px, 3.2vw, 46px) !important;}
 .ehp-r{display:flex;justify-content:flex-end;align-items:center;gap:30px;}
+/* wide screens: the name on its own row right under the ticker, the links on the row below it (founder, Dec 7 2026) */
+@media (min-width:901px){
+  .ehp-header{top:-13px;} /* the page sits under the body's 38px top padding; this puts the bar right at the ticker's bottom edge (25px) */
+  .ehp-bar{grid-template-rows:auto auto;height:auto;row-gap:10px;padding-top:12px;}
+  .ehp-bar .ehp-brand{grid-column:1 / -1;grid-row:1;justify-self:center;top:0;}
+  .ehp-bar nav{grid-column:1;grid-row:2;}
+  .ehp-bar .ehp-r{grid-column:3;grid-row:2;}
+}
 .ehp-in{color:var(--ehp-ink);border-bottom:1px solid var(--ehp-mark);padding-bottom:1px;}
 .ehp .theme-toggle{height:26px;border-radius:13px;background:none;border:1px solid var(--ehp-rule);color:var(--ehp-dim);overflow:hidden;}
 .ehp .theme-toggle .tt-cell{width:24px;height:24px;border-radius:50%;background:none !important;color:inherit !important;opacity:.45;}
