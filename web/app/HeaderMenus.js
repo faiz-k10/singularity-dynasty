@@ -39,7 +39,7 @@ export const PLANS = [
     feats: [
       "1 league, live on the Game Board with lineup alerts",
       "Top 50 weekly rankings, top 20 Dynasty Board, top 10 Season Simulations",
-      "Every prospect ranking",
+      "Top 5 prospects at each position",
       "The Night Sky and share cards",
       "14 days of Explorer free when you join, no card needed",
     ],
