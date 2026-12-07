@@ -41,6 +41,11 @@ import { getAcquisitions } from "@/lib/leagueAcquisition";
 import { scoringFrom } from "@/lib/playScoring";
 import { fetchInjuryFeed } from "@/lib/injuryFeed";
 import { nflSeason } from "@/lib/season";
+import { after } from "next/server";
+import { cleanQuizAnswers } from "@/lib/emailRules";
+import { GM_ARCHETYPE_QUESTIONS } from "@/lib/insights/gmArchetype";
+import { setSubscriberQuiz } from "@/lib/emailList";
+import { setManagerType } from "@/lib/beehiiv";
 
 // Sleeper's own player dictionary drops name suffixes ("Luther Burden"
 // instead of "Luther Burden III"), but our hand-published
@@ -927,6 +932,16 @@ export async function submitGmArchetypeQuiz(answers) {
   } catch (e) {
     console.error("[submitGmArchetypeQuiz] insight save failed:", e.message);
     return { error: "Couldn't save your result — try again in a moment." };
+  }
+
+  // A retake updates their Manager Type on the newsletter (our list and beehiiv), if they're on it (founder, Dec 6 2026)
+  const email = user.email;
+  const clean = cleanQuizAnswers(answers, GM_ARCHETYPE_QUESTIONS);
+  if (email && value?.key && clean) {
+    after(async () => {
+      await setSubscriberQuiz(email, value.key, clean);
+      await setManagerType(email, value.label);
+    });
   }
 
   revalidatePath("/my-team");

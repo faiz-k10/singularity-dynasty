@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { issueFromPost, issuesFrom, subscriptionBody, validPublication } from "../lib/beehiivRules.js";
+import { issueFromPost, issuesFrom, managerTypeBody, subscriptionBody, validPublication } from "../lib/beehiivRules.js";
 
 const post = (o = {}) => ({ id: "post_1", title: "Week 14: buy the dip", subtitle: "Three names", web_url: "https://letter.example.com/p/week-14", publish_date: 1765000000, status: "confirmed", ...o });
 
@@ -37,4 +37,10 @@ test("subscription body: lower-cased email, custom fields only when filled, neve
 test("publication id shape", () => {
   assert.equal(validPublication("pub_00000000-0000-0000-0000-000000000000"), true);
   assert.equal(validPublication("abc"), false);
+});
+
+test("a retaken quiz changes only Manager Type", () => {
+  assert.deepEqual(managerTypeBody(" The Steady Hand "), { custom_fields: [{ name: "Manager Type", value: "The Steady Hand" }] });
+  assert.equal(managerTypeBody(""), null);
+  assert.equal(managerTypeBody(null), null);
 });

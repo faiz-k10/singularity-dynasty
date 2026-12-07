@@ -43,3 +43,9 @@ export function subscriptionBody({ email, first, last, type, source }, { fields 
 
 // A publication id looks like pub_<uuid>.
 export const validPublication = (id) => /^pub_[0-9a-f-]{20,}$/i.test(String(id || ""));
+
+// The body that changes only Manager Type on someone already subscribed (a retaken quiz, founder Dec 6 2026). Null with no type.
+export function managerTypeBody(type) {
+  const v = typeof type === "string" ? type.trim().slice(0, 100) : "";
+  return v ? { custom_fields: [{ name: FIELDS.type, value: v }] } : null;
+}
