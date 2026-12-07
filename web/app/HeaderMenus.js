@@ -40,7 +40,7 @@ export const PLANS = [
       "1 league, live on the Game Board with lineup alerts",
       "Top 50 weekly rankings, top 20 Dynasty Board, top 10 Season Simulations",
       "Top 5 prospects at each position",
-      "The Night Sky and share cards",
+      "The Night Sky",
       "14 days of Explorer free when you join, no card needed",
     ],
   },
