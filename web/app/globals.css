@@ -6157,13 +6157,13 @@ body:has(.ehp){--ehp-bg:#0B0B0B;--ehp-ink:#ECE7DC;--ehp-dim:#A39E92;--ehp-faint:
 /* leagues counter under the plans: best-fit plan + its price per league a month */
 .ehp-teams{margin-top:26px;border-top:1px solid var(--ehp-ink);border-bottom:1px solid var(--ehp-rule);padding:16px 0;display:grid;grid-template-columns:1fr auto;grid-template-areas:"q go" "step math";align-items:center;gap:12px 24px;} /* two rows that line up: question | best fit, stepper | price */
 .ehp-teams-q,.ehp-teams-fit{display:contents;}
-.ehp-teams-q>span{grid-area:q;font-size:15px;color:var(--ehp-ink);}
+.ehp-teams-q>span{grid-area:q;align-self:baseline;font-size:15px;line-height:1.2;color:var(--ehp-ink);}
 .ehp-teams-step{grid-area:step;justify-self:start;display:inline-flex;align-items:stretch;border:1px solid var(--ehp-rule);}
 .ehp-teams-step button{width:34px;height:32px;font:16px var(--font-mono), monospace;color:var(--ehp-ink);background:none;border:0;cursor:pointer;}
 .ehp-teams-step button:hover:not(:disabled){background:var(--ehp-ink);color:var(--ehp-bg);}
 .ehp-teams-step button:disabled{color:var(--ehp-faint);cursor:default;}
 .ehp-teams-step output{min-width:46px;display:grid;place-items:center;font:600 20px var(--font-display), sans-serif;border-left:1px solid var(--ehp-rule);border-right:1px solid var(--ehp-rule);font-variant-numeric:tabular-nums;}
-.ehp-teams-go{grid-area:go;justify-self:end;display:inline-flex;align-items:baseline;gap:12px;background:none;border:0;border-bottom:1px solid var(--ehp-mark);padding:0 0 3px;cursor:pointer;color:var(--ehp-ink);}
+.ehp-teams-go{grid-area:go;justify-self:end;align-self:baseline;display:inline-flex;align-items:baseline;gap:12px;background:none;border:0;border-bottom:1px solid var(--ehp-mark);padding:0 0 3px;cursor:pointer;color:var(--ehp-ink);}
 .ehp-teams-k{font:11px var(--font-mono), monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ehp-dim);}
 .ehp-teams-go b{font:500 17px var(--font-display), sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ehp-mark);}
 .ehp-teams-arrow{font:14px var(--font-mono), monospace;transition:transform .2s;}
