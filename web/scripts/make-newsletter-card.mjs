@@ -56,3 +56,18 @@ const sq = Buffer.from(await new ImageResponse(square, { width: S, height: S, fo
 await writeFile("../brand/singularity-drive-square-2048.png", sq);
 await sharp(sq).resize(1080, 1080, { kernel: "lanczos3" }).png().toFile("../brand/singularity-drive-square-1080.png");
 console.log("brand/singularity-drive-square-2048.png and -1080.png");
+
+// The email header (founder, Dec 6 2026): a wide, short strip for the top of every Singularity Drive email. Emails show it ~600px wide, so it is drawn at 2400 x 720 and saved at
+// 1200 x 360 (2x for sharp phone screens). The name on one line, the mark at the left.
+const EW = 2400, EH = 720;
+const header = h("div", { style: { width: EW, height: EH, display: "flex", alignItems: "center", background: C.void, padding: "0 130px", gap: 90, borderTop: `14px solid ${C.ember}` } },
+  markSvg(480),
+  h("div", { style: { display: "flex", flexDirection: "column", flex: 1 } },
+    text("DYNASTY SINGULARITY · EVERY TUESDAY", { fontFamily: "MM", fontSize: 34, letterSpacing: 4, color: C.ember, marginBottom: 34 }),
+    text("THE SINGULARITY DRIVE", { fontFamily: "BS", fontWeight: 800, fontSize: 168, lineHeight: 0.9, color: C.bone, letterSpacing: 4 }),
+    h("div", { style: { display: "flex", width: 220, height: 4, background: C.rule, margin: "40px 0 30px" } }),
+    text("Journey into your Dynasty Singularity!", { fontFamily: "MM", fontSize: 36, color: C.dim })));
+const hb = Buffer.from(await new ImageResponse(header, { width: EW, height: EH, fonts }).arrayBuffer());
+await writeFile("../brand/singularity-drive-email-header-2400x720.png", hb);
+await sharp(hb).resize(1200, 360, { kernel: "lanczos3" }).png().toFile("../brand/singularity-drive-email-header-1200x360.png");
+console.log("brand/singularity-drive-email-header-1200x360.png and -2400x720.png");
