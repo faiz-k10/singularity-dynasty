@@ -15,7 +15,7 @@ export const PLANS = [
     feats: [
       "Unlimited leagues, all live on the Game Board",
       "Season Simulations for every player, with pace, charts and player comps",
-      "Full access to The Observatory and all stats",
+      "Full access to The Observatory",
       "Compare 4 players side by side",
       "Bonus prospect data",
       "Your founding price, locked while you stay",
