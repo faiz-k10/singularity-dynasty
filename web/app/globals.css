@@ -6155,22 +6155,22 @@ body:has(.ehp){--ehp-bg:#0B0B0B;--ehp-ink:#ECE7DC;--ehp-dim:#A39E92;--ehp-faint:
 .ehp-bill button{font:11.5px var(--font-mono), monospace;font-stretch:82%;padding:8px 14px;color:var(--ehp-dim);background:none;border:0;cursor:pointer;}
 .ehp-bill button.on{background:var(--ehp-ink);color:var(--ehp-bg);}
 /* leagues counter under the plans: best-fit plan + its price per league a month */
-.ehp-teams{margin-top:26px;border-top:1px solid var(--ehp-ink);padding-top:18px;display:grid;gap:14px;}
-.ehp-teams-q{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--ehp-ink);}
+.ehp-teams{margin-top:26px;border-top:1px solid var(--ehp-ink);border-bottom:1px solid var(--ehp-rule);padding:16px 0;display:grid;grid-template-columns:1fr auto;align-items:end;gap:14px 24px;}
+.ehp-teams-q{display:grid;justify-items:start;gap:10px;font-size:15px;color:var(--ehp-ink);} /* the question, the stepper under it */
 .ehp-teams-step{display:inline-flex;align-items:stretch;border:1px solid var(--ehp-rule);}
-.ehp-teams-step button{width:38px;height:36px;font:16px var(--font-mono), monospace;color:var(--ehp-ink);background:none;border:0;cursor:pointer;}
+.ehp-teams-step button{width:34px;height:32px;font:16px var(--font-mono), monospace;color:var(--ehp-ink);background:none;border:0;cursor:pointer;}
 .ehp-teams-step button:hover:not(:disabled){background:var(--ehp-ink);color:var(--ehp-bg);}
 .ehp-teams-step button:disabled{color:var(--ehp-faint);cursor:default;}
-.ehp-teams-step output{min-width:52px;display:grid;place-items:center;font:600 22px var(--font-display), sans-serif;border-left:1px solid var(--ehp-rule);border-right:1px solid var(--ehp-rule);font-variant-numeric:tabular-nums;}
-.ehp-teams-fit{display:grid;grid-template-columns:1fr auto;grid-template-areas:"math go";align-items:center;gap:10px 16px;padding:16px 0 18px;border-bottom:1px solid var(--ehp-rule);} /* answer under the question, action under the stepper */
-.ehp-teams-go{grid-area:go;display:inline-flex;align-items:baseline;gap:14px;justify-self:end;background:none;border:0;border-bottom:1px solid var(--ehp-mark);padding:0 0 4px;cursor:pointer;color:var(--ehp-ink);}
+.ehp-teams-step output{min-width:46px;display:grid;place-items:center;font:600 20px var(--font-display), sans-serif;border-left:1px solid var(--ehp-rule);border-right:1px solid var(--ehp-rule);font-variant-numeric:tabular-nums;}
+.ehp-teams-fit{display:grid;justify-items:end;gap:6px;} /* the best fit, its price under it */
+.ehp-teams-go{display:inline-flex;align-items:baseline;gap:12px;background:none;border:0;border-bottom:1px solid var(--ehp-mark);padding:0 0 3px;cursor:pointer;color:var(--ehp-ink);}
 .ehp-teams-k{font:11px var(--font-mono), monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ehp-dim);}
 .ehp-teams-go b{font:500 17px var(--font-display), sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ehp-mark);}
 .ehp-teams-arrow{font:14px var(--font-mono), monospace;transition:transform .2s;}
 .ehp-teams-go:hover:not(:disabled) .ehp-teams-arrow{transform:translateX(4px);}
-.ehp-teams-math{grid-area:math;font:12px var(--font-mono), monospace;color:var(--ehp-dim);}
-.ehp-teams-math strong{display:inline-block;margin-right:8px;font:600 26px var(--font-display), sans-serif;color:var(--ehp-ink);vertical-align:-3px;}
-@media (max-width:640px){.ehp-teams-fit{grid-template-columns:1fr;grid-template-areas:"math" "go";} .ehp-teams-go{justify-self:start;}}
+.ehp-teams-math{font:12px var(--font-mono), monospace;color:var(--ehp-dim);}
+.ehp-teams-math strong{margin-right:6px;font:600 20px var(--font-display), sans-serif;color:var(--ehp-ink);}
+@media (max-width:640px){.ehp-teams{grid-template-columns:1fr;align-items:start;} .ehp-teams-fit{justify-items:start;}}
 .ehp-pd{margin-top:18px;border-top:1px solid var(--ehp-ink);}
 /* when the plan list itself is narrow (a ~900-1150px window, where the plans share the row with the orbits) the one-line description
    gets its own line under the name instead of a ~70px column that wraps after every word (Nov 23 2026) */
