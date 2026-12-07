@@ -30,7 +30,7 @@ export function subscriptionBody({ email, first, last, type, source }, { fields 
   const body = {
     email: String(email || "").trim().toLowerCase(),
     reactivate_existing: false, // someone who unsubscribed in beehiiv stays unsubscribed
-    send_welcome_email: true,
+    send_welcome_email: false, // the welcome comes from the beehiiv automation (trigger: Signed up, source API), not beehiiv's built-in email -- both would send two
     utm_source: "dynastysingularity.com",
     utm_medium: String(source || "website").replace(/[^a-z-]/gi, "").slice(0, 30) || "website",
   };

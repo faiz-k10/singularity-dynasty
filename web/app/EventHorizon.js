@@ -593,7 +593,7 @@ function Plans() {
               <b>{p.name}{p.tag && <i className="ehp-pd-tag">{[].concat(p.tag).map((t) => <span key={t}>{t}</span>)}</i>}</b>
               <span>{p.say}</span>
               <em>
-                {p.month ? <>{yearly ? <s>${p.month}</s> : p.full !== p.month && <s>${p.full}</s>}${yearly ? p.year : p.month} / mo</> : "Free"}
+                {p.month ? <>{yearly && <s>${p.month}</s>}${yearly ? p.year : p.month} / mo</> : "Free"}
               </em>
               <button type="button" onClick={() => choose(p.id)} disabled={busy === p.id}>
                 {busy === p.id ? "…" : p.month ? "Choose →" : "Start →"}
