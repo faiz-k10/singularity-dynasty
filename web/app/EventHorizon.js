@@ -895,7 +895,7 @@ export default function EventHorizon({ signedIn, tier, member, invited, discount
           <div className="ehp-cta">
             {member?.rows?.length ? (
               <>
-                <ToolLink className="ehp-go" href="/my-team">Dive into the Game Board →</ToolLink>
+                <ToolLink className="ehp-go" href="/tools/redraft-rankings">Dive into the Weekly Projections →</ToolLink>
                 <a className="ehp-link" href="#pricing">See the plans</a>
               </>
             ) : (
