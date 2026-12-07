@@ -6162,14 +6162,14 @@ body:has(.ehp){--ehp-bg:#0B0B0B;--ehp-ink:#ECE7DC;--ehp-dim:#A39E92;--ehp-faint:
 .ehp-teams-step button:hover:not(:disabled){background:var(--ehp-ink);color:var(--ehp-bg);}
 .ehp-teams-step button:disabled{color:var(--ehp-faint);cursor:default;}
 .ehp-teams-step output{min-width:52px;display:grid;place-items:center;font:600 22px var(--font-display), sans-serif;border-left:1px solid var(--ehp-rule);border-right:1px solid var(--ehp-rule);font-variant-numeric:tabular-nums;}
-.ehp-teams-fit{display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"k name go" "math math math";align-items:baseline;gap:8px 14px;padding:14px 0;border-bottom:1px solid var(--ehp-rule);}
-.ehp-teams-k{grid-area:k;} .ehp-teams-fit b{grid-area:name;} .ehp-teams-math{grid-area:math;} .ehp-teams-fit button{grid-area:go;}
+.ehp-teams-fit{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--ehp-rule);}
+.ehp-teams-go{display:inline-flex;align-items:baseline;gap:14px;justify-self:start;background:none;border:0;border-bottom:1px solid var(--ehp-mark);padding:0 0 4px;cursor:pointer;color:var(--ehp-ink);}
 .ehp-teams-k{font:11px var(--font-mono), monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ehp-dim);}
-.ehp-teams-fit b{font:500 17px var(--font-display), sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ehp-mark);}
+.ehp-teams-go b{font:500 17px var(--font-display), sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ehp-mark);}
+.ehp-teams-arrow{font:14px var(--font-mono), monospace;transition:transform .2s;}
+.ehp-teams-go:hover:not(:disabled) .ehp-teams-arrow{transform:translateX(4px);}
 .ehp-teams-math{font:12px var(--font-mono), monospace;color:var(--ehp-dim);}
 .ehp-teams-math strong{color:var(--ehp-ink);font-weight:700;}
-.ehp-teams-fit button{white-space:nowrap;font:12px var(--font-mono), monospace;color:var(--ehp-ink);background:none;border:0;border-bottom:1px solid var(--ehp-mark);padding:0 0 2px;cursor:pointer;justify-self:end;}
-@media (max-width:640px){.ehp-teams-fit{grid-template-columns:auto 1fr;grid-template-areas:"k name" "math math" "go go";} .ehp-teams-fit button{justify-self:start;}}
 .ehp-pd{margin-top:18px;border-top:1px solid var(--ehp-ink);}
 /* when the plan list itself is narrow (a ~900-1150px window, where the plans share the row with the orbits) the one-line description
    gets its own line under the name instead of a ~70px column that wraps after every word (Nov 23 2026) */
