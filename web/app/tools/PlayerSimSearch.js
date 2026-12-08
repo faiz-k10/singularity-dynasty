@@ -467,9 +467,11 @@ function StatDetailRow({ row, colSpan, shapePeers, wrTePool, tagsByName, maxCeil
                   ))}
                 </div>
                 {/* One sentence for whichever tag was clicked (click it again to close). */}
-                {openTag && (
-                  <p className="role-block-blurb">{openTag === "role" ? ARCHETYPE_BLURB[row.archetype] : SEASON_LABELS[openTag]?.plain}</p>
-                )}
+                {openTag && (() => {
+                  const text = openTag === "role" ? ARCHETYPE_BLURB[row.archetype] : SEASON_LABELS[openTag]?.plain;
+                  // --len sizes the one line to its own length (globals.css .role-block-blurb), so a short caption stays full size.
+                  return text ? <p className="role-block-blurb" style={{ "--len": text.length }}>{text}</p> : null;
+                })()}
               </div>
             )}
             <table className="stat-detail-table">
