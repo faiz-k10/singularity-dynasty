@@ -158,7 +158,9 @@ export default function InteractiveScript() {
           // the toggle click. Skip drag-init on any of these so real
           // clicks work normally; only a press starting on genuinely
           // inert cell content begins a drag.
-          if (e.target.closest('a, button, [role="button"], summary')) return;
+          // Sliders and form controls are left alone too: the Season Sims week bar (role="slider") inside an opened row lost its drag
+          // to this after 4px -- the table took the pointer and panned instead (Dec 8 2026).
+          if (e.target.closest('a, button, [role="button"], [role="slider"], summary, input, select, textarea, label')) return;
           // The pointer is only captured once it has really moved (DRAG_PX): capturing on the press itself still ate plain clicks on
           // clickable rows that are none of the above -- My Team's league rows (a <tr> with onClick) never opened (Dec 1 2026).
           dragging = true;
