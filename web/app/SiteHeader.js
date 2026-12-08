@@ -37,7 +37,7 @@ import {
 // cache last returned, so "re-rolled on every site refresh" still holds
 // for the picks themselves, just not for the underlying data fetch.
 // The ticker is the top 20 of this week's rankings, three entries each (founder, Dec 8 2026): his Weekly Projection Rankings badges, his
-// Season Simulations vs-pace number and his Player Progress tags (role, level, trend). Up to 60 entries, shuffled in TickerTrack.
+// Season Simulations vs-pace number and one random Player Progress tag (role, level or trend). Up to 60 entries, shuffled in TickerTrack.
 const TICKER_PLAYERS = 20;
 
 const EMPTY_TICKER = { topRows: [], paceByName: {}, achievementInputs: null, redraftFieldsByName: {}, woprPercentileByName: {}, groupRankByName: {} };
@@ -152,13 +152,13 @@ async function TickerFeed() {
     // 2. His vs-pace number from the season simulation.
     const v = paceByName?.[name];
     if (typeof v === "number") tickerItems.push({ name, key: "pace", variant: v >= 0 ? "hot" : "cold", label: `${v >= 0 ? "+" : ""}${v.toFixed(2)}` });
-    // 3. His Player Progress tags, as on Season Simulations: role, then the level and trend labels in their colours.
+    // 3. ONE of his Player Progress tags (role, level or trend), picked at random in the browser (TickerTrack), in its tag colour.
     const role = sims?.archetypeByName?.[name]?.a;
     const tags = [
       ...(role ? [{ label: ARCHETYPE_SHORT[role] || role, tone: "role" }] : []),
       ...(sims?.seasonLabelsByName?.[name] || []).filter((k) => SEASON_LABELS[k]).map((k) => ({ label: SEASON_LABELS[k].name, tone: SEASON_LABELS[k].tone })),
     ];
-    if (tags.length) tickerItems.push({ name, key: "tags", tags });
+    if (tags.length) tickerItems.push({ name, key: "tags", tags }); // TickerTrack shows one of them, picked at random
   }
   return <TickerTrack items={tickerItems} />;
 }

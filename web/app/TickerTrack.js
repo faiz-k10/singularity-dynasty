@@ -82,7 +82,9 @@ function buildTicker(track, tickerItems) {
   for (let rep = 0; rep < 2; rep++) {
     items.forEach((item) => {
       if (item.key === "tags") {
-        const tags = item.tags.map((t) => `<span class="ticker-tag tone-${esc(t.tone)}">${esc(t.label)}</span>`).join("");
+        // one of his Player Progress tags, picked once per page load (both copies of the strip show the same one)
+        item.pick ??= item.tags[Math.floor(Math.random() * item.tags.length)];
+        const tags = `<span class="ticker-tag tone-${esc(item.pick.tone)}">${esc(item.pick.label)}</span>`;
         html += `<span class="ticker-item">${esc(item.name)} <span class="ticker-badges">${tags}</span></span>`;
         return;
       }
