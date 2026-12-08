@@ -12,7 +12,8 @@ export async function GET(request) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type");
-  const next = safeNext(url.searchParams.get("next")) || (type === "recovery" ? "/account/password" : "/my-team");
+  // The confirmation email's link (Supabase template, Dec 7 2026) carries no `next`, so a new account lands on My Team's welcome.
+  const next = safeNext(url.searchParams.get("next")) || (type === "recovery" ? "/account/password" : type === "signup" || type === "email" ? "/my-team?welcome=1" : "/my-team");
 
   const supabase = await createClient();
   let error = true;
