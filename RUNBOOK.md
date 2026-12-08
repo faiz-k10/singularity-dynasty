@@ -98,11 +98,7 @@ Attacks, breakdowns and what to do about each (leaked key, hacked account, data 
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
 
-   Copy both values from `web/.env.local` on your Mac. Once Resend is set up, also add:
-   - `RESEND_API_KEY`
-   - `EMAIL_FROM`
-   - `NEXT_PUBLIC_SITE_URL`
-   - `EMAIL_FOOTER_ADDRESS`
+   Copy both values from `web/.env.local` on your Mac. (The newsletter is sent by beehiiv, so no email keys are needed here.)
 2. **Test it.** Run `game-results-only` by hand (above). It should say Passed in `/admin` within a few minutes.
 3. **Turn off the old Claude-run schedules** once a GitHub run has passed (Claude Code desktop app → Scheduled tasks → disable the four weekly ones). Until then they cover for each other:
    - **Tuesday and Sunday:** the Claude task runs first (noon / 10 AM), and GitHub skips if it passed.
