@@ -18,8 +18,9 @@
 // - The random stream is seeded, so the same inputs always give the same answer (no flicker between polls).
 
 import { round1, round2 } from "./format.js";
+import { Z10 } from "./normal.js";
 
-export const Z10 = 1.2816; // standard-normal z of the 10th / 90th percentile
+export { Z10 }; // standard-normal z of the 10th / 90th percentile (lib/normal.js)
 // The ceiling is a 90th percentile at every position (see above); kept as a function so a position can differ again.
 export const ceilZ = () => Z10;
 

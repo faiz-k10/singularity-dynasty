@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MODES, SHOW, ageValueOf, boardRows, buildBoard, metaFromData, pBetter, phi, rowsFromData, runwayOf, scoreRows, viewBoard } from "../lib/dynastyBoard.js";
+import { MODES, SHOW, ageValueOf, boardRows, buildBoard, metaFromData, pBetter, rowsFromData, runwayOf, scoreRows, viewBoard } from "../lib/dynastyBoard.js";
+import { phi } from "../lib/normal.js";
 import data from "../data/dynasty-values.json" with { type: "json" };
 
 const row = (name, pos, p1, ps, age, sd = 2) => ({ id: name, name, pos, team: "AAA", age: 25, games: 17, ppg: 15, ageValue: age, runway: 10, por1qb: p1, porSf: ps, sdProd: sd });

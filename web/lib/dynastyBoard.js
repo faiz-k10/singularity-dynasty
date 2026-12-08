@@ -1,4 +1,5 @@
 import { acquiringGm, coachFor } from "./teamStaff.js";
+import { phi } from "./normal.js";
 
 // The Dynasty Board's rankings: scoring, ranges and the tier rule. Pure, so it is tested (test/dynastyBoard.test.mjs).
 //
@@ -110,12 +111,6 @@ export function metaFromData(data) {
   };
 }
 
-// Standard normal CDF (Abramowitz-Stegun 7.1.26 on erf, |error| < 1.5e-7).
-export function phi(z) {
-  const x = Math.abs(z) / Math.SQRT2, t = 1 / (1 + 0.3275911 * x);
-  const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-  return z >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
-}
 
 // Tiebreak between players with the same score as shown (founder, Nov 16 2026). The two context columns may ONLY break ties: they
 // add nothing to next-season points once production and age are known (model/backtest_staff_context.R), so they never move a

@@ -1401,6 +1401,14 @@ footer .fcoord{font-size:10.5px; color:var(--star-dim); letter-spacing:0.08em;}
    the canvas, not a taller hump. */
 .outcome-curve-detail{width:100%; max-width:440px; height:auto; display:block; margin:0 auto;} /* height follows the width (the viewBox's shape), no fixed 210px box around a ~145px drawing */
 .outcome-curve-peak-dot{fill:var(--neon-blue);}
+/* Hover band on the opened player's curve (OutcomeCurveDetail.js): a level line across the hump, a dot and score at each end, the
+   chance of landing between them under it. Text carries a panel-coloured halo so it reads on the grey fill. */
+.outcome-curve-detail .outcome-curve-middle{cursor:crosshair;}
+.outcome-curve-band line{stroke:var(--star); stroke-width:1.5;}
+.outcome-curve-band circle{fill:var(--star); stroke:var(--void-panel); stroke-width:2;}
+.outcome-curve-band text{font-family:var(--font-mono), monospace; fill:var(--star); paint-order:stroke; stroke:var(--void-panel); stroke-width:3px; stroke-linejoin:round;}
+.outcome-curve-band-val{font-size:12px; font-weight:600;}
+.outcome-curve-band-chance{font-size:12px; font-weight:600; letter-spacing:.02em;}
 .outcome-curve-median-label{
   font-family:var(--font-mono), monospace; font-size:19px; font-weight:600;
   fill:var(--neon-blue); text-transform:uppercase; letter-spacing:0.02em;

@@ -1,4 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import { ordinal } from "@/lib/format";
+import { bandAt } from "@/lib/curveBand";
 
 // Larger, fully-labeled version of OutcomeCurve.js used only inside a
 // Weekly Projection Rankings row's expanded detail panel (WeeklyDetailRow)
@@ -71,6 +75,7 @@ function humpHalf(xPeak, xEdge) {
 }
 
 export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, floorPct, medianPct, ceilingPct }) {
+  const [hoverH, setHoverH] = useState(null); // the pointed-at height on the hump, as a share of the peak (lib/curveBand.js)
   if (![floor, median, ceiling].every((v) => typeof v === "number" && Number.isFinite(v))) {
     return null;
   }
@@ -114,12 +119,56 @@ export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, 
     `Outcome curve: floor ${floor.toFixed(1)}, median ${median.toFixed(1)}, ceiling ${ceiling.toFixed(1)} points. ` +
     `Its width is drawn relative to the widest range in this week's pool.`;
 
+  // Hover band (founder, Dec 8 2026): point anywhere on the hump and a level line runs across it at that height, a dot at each
+  // end with its score, and under the line the chance he lands between the two. Touch: a tap shows it and it stays until the
+  // next tap. Off the hump (or on a tail wedge) it hides.
+  const band = hoverH == null ? null : bandAt(hoverH, floor, median, ceiling);
+  function track(e) {
+    const svg = e.currentTarget;
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const h = (BASE_Y - pt.y) / (BASE_Y - PEAK_Y);
+    const b = bandAt(h, floor, median, ceiling);
+    const inside = b && pt.x >= xPeak + b.t * (xFloor - xPeak) && pt.x <= xPeak + b.t * (xCeiling - xPeak);
+    setHoverH(inside ? Math.min(1, h) : null);
+  }
+  let bandEl = null;
+  if (band) {
+    const y = BASE_Y - hoverH * (BASE_Y - PEAK_Y);
+    const xL = xPeak + band.t * (xFloor - xPeak);
+    const xR = xPeak + band.t * (xCeiling - xPeak);
+    const captionY = y > BASE_Y - 20 ? y - 9 : y + 16; // under the line, or over it when the line is near the baseline labels
+    const pct = Math.round(band.chance * 100);
+    bandEl = (
+      <g className="outcome-curve-band" pointerEvents="none">
+        <line x1={xL} y1={y} x2={xR} y2={y} />
+        <circle cx={xL} cy={y} r={4} />
+        <circle cx={xR} cy={y} r={4} />
+        <text className="outcome-curve-band-val" x={xL - 7} y={y + 4} textAnchor="end">{band.lo.toFixed(1)}</text>
+        <text className="outcome-curve-band-val" x={xR + 7} y={y + 4} textAnchor="start">{band.hi.toFixed(1)}</text>
+        <text className="outcome-curve-band-chance" x={(xL + xR) / 2} y={captionY} textAnchor="middle">
+          {pct < 1 ? "<1" : pct}% chance
+        </text>
+      </g>
+    );
+  }
+
   return (
-    <svg className="outcome-curve-detail" viewBox={`0 ${-TOP_PAD} ${WIDTH} ${HEIGHT + TOP_PAD}`} role="img" aria-label={title}>
+    <svg
+      className="outcome-curve-detail"
+      viewBox={`0 ${-TOP_PAD} ${WIDTH} ${HEIGHT + TOP_PAD}`}
+      role="img"
+      aria-label={title}
+      onPointerMove={track}
+      onPointerDown={track}
+      onPointerLeave={(e) => e.pointerType !== "touch" && setHoverH(null)}
+    >
       <path className="outcome-curve-tail-floor" d={leftTailPath} />
       <path className="outcome-curve-tail-ceiling" d={rightTailPath} />
       <path className="outcome-curve-middle" d={middlePath} />
       <circle className="outcome-curve-peak-dot" cx={xPeak} cy={PEAK_Y} r={3.5} />
+      {bandEl}
       <text className="outcome-curve-median-label" x={xMedianLabel} y={MEDIAN_LABEL_Y} textAnchor="middle">
         Median {median.toFixed(1)}
       </text>
