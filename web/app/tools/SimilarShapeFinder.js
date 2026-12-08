@@ -85,16 +85,34 @@ function pairFor(stat, peer, layer, key, comparePool) {
   return { player: stat[`${layer}Pctile`], comp: compPctileFor(peer, layer, key) };
 }
 
-function CompareBars({ selection, stats, peer, comparePool }) {
+// "Christian McCaffrey" -> "McCaffrey", "Kenneth Walker III" -> "Walker".
+const lastName = (name) => (name || "").replace(/\s+(jr\.?|sr\.?|ii|iii|iv|v)$/i, "").trim().split(/\s+/).pop();
+
+// The heading over the bars says what is measured and against whom ("Median percentile · RB pool"), and a key under it
+// names the two dots, so the +/- figure reads as "blue's lead over red" without having to work it out (founder, Dec 8 2026:
+// "X vs. player" was confusing).
+function CompareHead({ title, pool, ownName, peerName }) {
+  return (
+    <div className="shape-compare-head">
+      <span>{title} percentile · {pool}</span>
+      <span className="shape-compare-key">
+        <span className="shape-compare-key-item is-player">{lastName(ownName)}</span>
+        <span className="shape-compare-key-item is-comp">{lastName(peerName)}</span>
+      </span>
+    </div>
+  );
+}
+
+function CompareBars({ selection, stats, peer, comparePool, ownName }) {
   if (!selection) return null;
-  const poolNote = comparePool ? " · WR + TE pool" : "";
+  const pool = comparePool ? "WR + TE pool" : `${peer.position} pool`;
 
   if (selection.mode === "column") {
     const layer = selection.layer;
     // Same order as the stat table above (stats is built in table order).
     return (
       <div className="shape-compare">
-        <div className="shape-compare-head">{LAYER_LABEL[layer]} vs. player{poolNote}</div>
+        <CompareHead title={LAYER_LABEL[layer]} pool={pool} ownName={ownName} peerName={peer.name} />
         {stats.map((stat) => {
           const pair = pairFor(stat, peer, layer, stat.key, comparePool);
           return <CompareBar key={stat.key} label={stat.label} playerPctile={pair.player} compPctile={pair.comp} />;
@@ -108,7 +126,7 @@ function CompareBars({ selection, stats, peer, comparePool }) {
   const layers = selection.mode === "cell" ? [selection.layer] : ["floor", "median", "ceiling"];
   return (
     <div className="shape-compare">
-      <div className="shape-compare-head">{stat.label} vs. player{poolNote}</div>
+      <CompareHead title={stat.label} pool={pool} ownName={ownName} peerName={peer.name} />
       {layers.map((layer) => {
         const pair = pairFor(stat, peer, layer, selection.key, comparePool);
         return <CompareBar key={layer} label={LAYER_LABEL[layer]} playerPctile={pair.player} compPctile={pair.comp} />;
@@ -353,7 +371,7 @@ export default function SimilarShapeFinder({
                   onSelectLayer={(clickedLayer) => onSelect(p.name, clickedLayer)}
                 />
               </div>
-              {stats && <CompareBars selection={selection} stats={stats} peer={p} comparePool={comparePool} />}
+              {stats && <CompareBars selection={selection} stats={stats} peer={p} comparePool={comparePool} ownName={ownName} />}
             </div>
           );
         })}
