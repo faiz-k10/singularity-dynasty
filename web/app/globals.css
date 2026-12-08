@@ -1917,9 +1917,9 @@ footer .fcoord{font-size:10.5px; color:var(--star-dim); letter-spacing:0.08em;}
 .pctile-line-title{font-family:var(--font-mono), monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--star-dim);}
 /* Same columns as the bars under it (.stat-detail-grid .pctile-rows: flex, 2px gap, each bar flex:1 1 0), so each figure sits over its bar. */
 .pctile-line-cells{display:flex; width:100%; gap:2px;}
-.pctile-line-cell{flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0;}
-.pctile-line-val{font-family:var(--font-mono), monospace; font-size:clamp(14px, 1.5vw, 19px); font-weight:600; color:var(--star); white-space:nowrap;}
-.pctile-line-lbl{font-family:var(--font-mono), monospace; font-size:10.5px; color:var(--star-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+.pctile-line-cell{flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:0; min-width:0;}
+.pctile-line-val{font-family:var(--font-mono), monospace; font-size:clamp(14px, 1.5vw, 19px); font-weight:600; color:var(--star); white-space:nowrap; line-height:1.15;}
+.pctile-line-lbl{font-family:var(--font-mono), monospace; font-size:10.5px; color:var(--star-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; line-height:1.2;}
 .stat-detail-grid .pctile-vbar-track{width:20px; height:100px;}
 .stat-detail-grid .pctile-bar{height:5px; margin-bottom:6px;}
 .stat-detail-grid .pctile-bar-lg{height:7px; margin-top:6px;}
