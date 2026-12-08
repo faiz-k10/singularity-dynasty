@@ -95,8 +95,8 @@ async function decide(admin, referredId, referrer) {
   });
 }
 
-// Pays the referrer once `referredId`'s first payment has stood for the refund window (rewardDecision): one month of the
-// referrer's plan as Stripe account credit. Called when the friend's checkout completes (too early: it waits), on every later
+// Pays the referrer once `referredId`'s first payment has stood for the refund window (rewardDecision): one month of
+// Explorer as Stripe account credit. Called when the friend's checkout completes (too early: it waits), on every later
 // subscription event of the friend (a renewal settles it) and when the referrer opens their account page (settleReferrals).
 // A referral that will never pay ("void": refunded, cancelled, the referrer's own card) is closed with no credit. Exactly
 // once: the referral row is claimed (joined -> rewarded) before Stripe is called, and the credit carries an idempotency key;
@@ -117,7 +117,7 @@ export async function rewardReferral(referredId) {
 
   const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString();
   const { count } = await admin.from("referrals").select("id", { count: "exact", head: true }).eq("referrer_id", referrer.id).eq("status", "rewarded").gt("reward_cents", 0).gte("rewarded_at", yearAgo);
-  const cents = (count ?? 0) >= REWARD_CAP_PER_YEAR ? 0 : rewardFor(referrer.tier);
+  const cents = (count ?? 0) >= REWARD_CAP_PER_YEAR ? 0 : rewardFor();
 
   const { data: claimed } = await admin
     .from("referrals")
