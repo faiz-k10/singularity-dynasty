@@ -293,6 +293,8 @@ body::before{
 .ticker-pace{font-weight:600; padding:1px 7px; border:1px solid currentColor; border-radius:2px; line-height:1.35;} /* a box: green (hot) or red (cold) */
 .ticker-pace.hot{color:var(--up); background:color-mix(in srgb, var(--up) 16%, transparent); border-color:color-mix(in srgb, var(--up) 55%, transparent);}
 .ticker-pace.cold{color:var(--down); background:color-mix(in srgb, var(--down) 16%, transparent); border-color:color-mix(in srgb, var(--down) 55%, transparent);}
+/* Player Progress tags in the ticker (role, level, trend), outlined in their tag colour like the Season Simulations pills; a role has no colour of its own */
+.ticker-tag{--tone:var(--star-dim); padding:1px 7px; border:1px solid color-mix(in srgb, var(--tone) 60%, transparent); border-radius:2px; line-height:1.35; color:var(--tone);}
 
 /* ---------- BRAND MARK ---------- */
 .brandmark{

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { sampleUnique } from "@/lib/sample";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { fetchAllRows, must, cachedOrElse } from "@/lib/fetchAllRows";
@@ -15,6 +14,9 @@ import ToolsMenuRows from "./ToolsMenu";
 import { resolveTier } from "@/lib/tier";
 import BrandMark from "./BrandMark";
 import { getAchievements } from "./tools/achievements";
+import { getCachedWeekData } from "./tools/player-simulations/data";
+import { ARCHETYPE_SHORT } from "@/lib/archetypes";
+import { SEASON_LABELS } from "@/lib/seasonLabels";
 import { getCachedRedraftData, getCachedTdProfile, getCachedUsageProfile, computeRanks } from "./tools/redraft-rankings/data";
 import { computeRegressionScore } from "@/lib/regressionScore";
 import { buildTeamWeeks, indexGameLog, teamGamesThrough } from "@/lib/teamGames";
@@ -34,8 +36,9 @@ import {
 // SAMPLING below still runs fresh on every request against whatever the
 // cache last returned, so "re-rolled on every site refresh" still holds
 // for the picks themselves, just not for the underlying data fetch.
-const TICKER_PLAYERS = 36;
-const TICKER_ITEMS = 60;
+// The ticker is the top 20 of this week's rankings, three entries each (founder, Dec 8 2026): his Weekly Projection Rankings badges, his
+// Season Simulations vs-pace number and his Player Progress tags (role, level, trend). Up to 60 entries, shuffled in TickerTrack.
+const TICKER_PLAYERS = 20;
 
 const EMPTY_TICKER = { topRows: [], paceByName: {}, achievementInputs: null, redraftFieldsByName: {}, woprPercentileByName: {}, groupRankByName: {} };
 const getCachedTickerInputs = cachedOrElse(
@@ -128,56 +131,34 @@ const getCachedTickerInputs = cachedOrElse(
 // so the heaviest data on every page (the whole season's game log and the ranking data) never holds the page's first byte back: the nav and the page render
 // at once and the strip fills in a moment later (right away when the cache is warm; after a deploy the first visitor used to wait for all of it).
 async function TickerFeed() {
-  // Ticker: a random assortment of 50 achievement badges -- the FULL set
-  // (On Fire/On Thin Ice/Risky Icarus/Steady Eddy/Buy Low/Sell High/
-  // Super Hero/Honorable/Con Artist; Confidence excluded, see below) drawn from the top 20
-  // players of the latest published redraft_rankings week, same as every
-  // other badge surface on the site now uses (achievementsData.js).
-  // Confidence (Established/Building) is the one flag deliberately left
-  // out by request -- it's common enough among the top 20 that it was
-  // dominating the ticker and crowding out every rarer flag. The
-  // expensive per-player data (getCachedTickerInputs above) is cached
-  // 60s; the random SAMPLING here still runs fresh on every request
-  // against whatever that cache last returned, so "re-rolled on every
-  // site refresh" still holds for the actual picks shown.
-  let tickerItems = [];
-  const { topRows, paceByName, achievementInputs, redraftFieldsByName, woprPercentileByName, groupRankByName } = await getCachedTickerInputs();
-  if (achievementInputs) {
-    // One ticker item per player: his name followed by ALL his badge icons (no text labels), so the strip reads as
-    // "who, and what they have earned" at a glance. Players with no badge are skipped.
-    const pool = (topRows || [])
-      .map((r) => {
-        const badges = getAchievements({
-          ...buildAchievementRow(r.player_name, r.position, { ...achievementInputs, redraftFieldsByName, woprPercentileByName }),
-          groupRank: groupRankByName?.[r.player_name],
-        })
-          .filter((a) => a.key !== "confidence")
-          .map((a) => ({ key: a.key, variant: a.variant, ...(a.tier ? { tier: a.tier } : {}) }));
-        return badges.length ? { name: r.player_name, badges } : null;
+  const [inputs, sims] = await Promise.all([
+    getCachedTickerInputs(),
+    getCachedWeekData().catch(() => null), // the Player Progress tags; optional, a failed read just leaves them out
+  ]);
+  const { topRows, paceByName, achievementInputs, redraftFieldsByName, woprPercentileByName, groupRankByName } = inputs;
+  const tickerItems = [];
+  for (const r of topRows || []) {
+    const name = r.player_name;
+    // 1. His badges as icons (Established / Building left out: common enough among the top players to crowd out every rarer flag).
+    if (achievementInputs) {
+      const badges = getAchievements({
+        ...buildAchievementRow(name, r.position, { ...achievementInputs, redraftFieldsByName, woprPercentileByName }),
+        groupRank: groupRankByName?.[name],
       })
-      .filter(Boolean);
-    // Each player's vs. pace number is its own kind of item. Badge items lead the strip (about two thirds of it); a sample of
-    // each kind is drawn separately so the smaller badge pool is not drowned out by the larger pace pool.
-    const pacePool = [];
-    for (const r of topRows || []) {
-      const v = paceByName?.[r.player_name];
-      if (typeof v === "number") {
-        pacePool.push({
-          name: r.player_name,
-          key: "pace",
-          variant: v >= 0 ? "hot" : "cold",
-          label: `${v >= 0 ? "+" : ""}${v.toFixed(2)}`,
-        });
-      }
+        .filter((a) => a.key !== "confidence")
+        .map((a) => ({ key: a.key, variant: a.variant, ...(a.tier ? { tier: a.tier } : {}) }));
+      if (badges.length) tickerItems.push({ name, badges });
     }
-    const badgeShare = pool.length > 0 && pacePool.length > 0 ? Math.round(TICKER_ITEMS * 0.65) : pool.length > 0 ? TICKER_ITEMS : 0;
-    // One strip item per player: a name shared by the badge and pace pools is drawn once.
-    const seen = new Set();
-    const picks = [
-      ...(badgeShare > 0 ? sampleUnique(pool, badgeShare, seen) : []),
-      ...(pacePool.length > 0 ? sampleUnique(pacePool, TICKER_ITEMS - badgeShare, seen) : []),
+    // 2. His vs-pace number from the season simulation.
+    const v = paceByName?.[name];
+    if (typeof v === "number") tickerItems.push({ name, key: "pace", variant: v >= 0 ? "hot" : "cold", label: `${v >= 0 ? "+" : ""}${v.toFixed(2)}` });
+    // 3. His Player Progress tags, as on Season Simulations: role, then the level and trend labels in their colours.
+    const role = sims?.archetypeByName?.[name]?.a;
+    const tags = [
+      ...(role ? [{ label: ARCHETYPE_SHORT[role] || role, tone: "role" }] : []),
+      ...(sims?.seasonLabelsByName?.[name] || []).filter((k) => SEASON_LABELS[k]).map((k) => ({ label: SEASON_LABELS[k].name, tone: SEASON_LABELS[k].tone })),
     ];
-    if (picks.length > 0) tickerItems = picks;
+    if (tags.length) tickerItems.push({ name, key: "tags", tags });
   }
   return <TickerTrack items={tickerItems} />;
 }
