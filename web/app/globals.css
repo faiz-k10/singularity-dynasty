@@ -2482,6 +2482,8 @@ footer .fcoord{font-size:10.5px; color:var(--star-dim); letter-spacing:0.08em;}
   padding:10px 0; border-bottom:1px solid rgba(var(--shadow-rgb),0.5); font-size:14px;
 }
 .weekly-gamelog-item{border-bottom:1px solid rgba(var(--shadow-rgb),0.5);}
+/* At most 10 games in view (10 rows x 47px); the rest of the season scrolls inside the panel (founder, Dec 8 2026). */
+.weekly-gamelog-rows{max-height:470px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;}
 .weekly-gamelog-item:last-child{border-bottom:none;}
 .weekly-gamelog-row{border-bottom:none; cursor:default;}
 .weekly-gamelog-row.is-clickable{cursor:pointer;}
