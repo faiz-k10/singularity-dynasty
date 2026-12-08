@@ -13,7 +13,6 @@ const gamesOf = (n) => rows.filter((r) => r.player_name === n);
 
 test("totals keyed like the simulation's stats, and target share", () => {
   const a = seasonLine(gamesOf("A"), idx);
-  assert.equal(a.games, 2);
   assert.equal(a.targets, 13);
   assert.equal(a.receiving_yards, 100);
   assert.equal(a.rushing_yards, 9);

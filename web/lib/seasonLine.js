@@ -40,12 +40,12 @@ export function teamTargetIndex(rows) {
   return out;
 }
 
-// His totals through week `through` (all loaded weeks by default), plus `games`. A stat the log doesn't carry is null.
+// His totals through week `through` (all loaded weeks by default). A stat the log doesn't carry is null.
 // null when he has no games by then.
 export function seasonLine(games, teamTargets, through = Infinity) {
   const played = (games || []).filter((g) => g.week <= through);
   if (played.length === 0) return null;
-  const line = { games: played.length };
+  const line = {};
   for (const [key, col] of Object.entries(FROM_LOG)) {
     const vals = played.map((g) => g[col]);
     line[key] = vals.some(isNum) ? vals.reduce((a, v) => a + (isNum(v) ? v : 0), 0) : null;
