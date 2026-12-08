@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 // founder's address. Everyone else -- signed out, unconfirmed, any other account -- gets a plain 404, so the page's existence
 // isn't advertised. Checked with getUser() (asks Supabase, so a revoked session is refused at once) on the page AND in every
 // admin action.
-const ADMINS = (process.env.ADMIN_EMAILS || "eremruh11@gmail.com")
+const ADMINS = (process.env.ADMIN_EMAILS || "hello@dynastysingularity.com")
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
