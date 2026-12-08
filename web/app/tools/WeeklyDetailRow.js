@@ -1,6 +1,5 @@
 "use client";
 
-import { weeklyRead } from "@/lib/weeklyRead";
 import { useEffect, useRef, useState } from "react";
 import OutcomeCurveDetail from "./OutcomeCurveDetail";
 import TeamBadge from "./TeamBadge";
@@ -409,7 +408,6 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
   // the exact same function. This just attaches the full icon component
   // each flag renders as here, which the dot preview has no use for.
   const achievements = getAchievements(row).map((a) => ({ ...a, node: achievementNode(a, row) }));
-  const read = weeklyRead(row); // one plain-English line on top of the opened player
 
   // Confidence / streak / spread flags as one row of flat-fill pills, each click / tap-to-reveal its own 1-2 word label via ExpandableBadge. They
   // sit beside the name in the opened player's header (share) and on the identity line in the compare profiles.
@@ -459,7 +457,6 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
             )}
             {!share && achievementPills}
           </div>
-          {share && read && <p className="weekly-player-read">{read}</p>}
         </div>
       </div>
       {share && (

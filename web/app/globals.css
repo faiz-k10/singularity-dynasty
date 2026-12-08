@@ -7036,10 +7036,8 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) :is(.sky-panel-fill, .sky-skin-art) .sky-core:not(.is-collapsed):not(.skin-horizon) .sky-core-shine{display:inline}}
 :root[data-theme="light"] :is(.sky-panel-fill, .sky-skin-art) .sky-core:not(.is-collapsed):not(.skin-horizon) .sky-core-shine{display:inline}
 
-/* ===== Weekly Projection Rankings: the opened player's one-line read + phone layout (Dec 6 2026, founder) ===== */
-.weekly-player-read{margin:6px 0 0; font-family:var(--font-body); font-size:15px; line-height:1.35; color:var(--star);}
+/* ===== Weekly Projection Rankings: the opened player's phone layout (Dec 6 2026, founder) ===== */
 @media (max-width:640px){
-  .weekly-player-read{font-size:14px; text-align:center;}
   /* An empty "Your player" note doesn't need the two-league height. */
   .weekly-detail-mine-panel:has(.mine-empty-note){flex:0 0 auto; min-height:0;}
   /* Recent games: the newest six on a phone (the rest are a scroll away on a desktop). */
