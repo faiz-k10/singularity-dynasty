@@ -11,8 +11,9 @@ test("referral codes: 8 unambiguous characters, and only those pass", () => {
 });
 
 test("rewardFor: a month of the referrer's plan, Explorer for free members", () => {
-  assert.equal(REWARD_CENTS, 1200);
-  assert.equal(rewardFor(), 1200); // a month of Explorer, whatever the referrer's plan
+  assert.equal(rewardFor("singularity"), REWARD_CENTS.singularity);
+  assert.equal(rewardFor("explorer"), REWARD_CENTS.explorer);
+  assert.equal(rewardFor("stargazer"), REWARD_CENTS.explorer);
 });
 
 test("referralApplies: different person, first subscription only", () => {

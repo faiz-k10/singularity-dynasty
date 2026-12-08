@@ -193,7 +193,7 @@ export default async function AccountPage({ searchParams }) {
               <ReferralCard
                 link={`${origin}/?ref=${refCode}`}
                 discountPct={FRIEND_DISCOUNT_PERCENT}
-                rewardLabel={`a free month of Explorer ($${rewardFor() / 100})`}
+                rewardLabel={`a free month of ${profile?.tier === "singularity" ? "Singularity" : "Explorer"} ($${rewardFor(profile?.tier) / 100})`}
                 summary={refSummary}
               />
             </details>
