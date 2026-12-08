@@ -4242,7 +4242,7 @@ svg text, .pctile-vbar-label, .pctile-vbar-value{font-family:var(--font-mono), m
 .stat-detail-grid .stat-panel-percentile .pctile-row-ordinal{font-size:12px;}
 /* every bar label is ONE line (founder, Nov 10 2026): the bar is a size container and the label's size follows its width (12 characters of the mono face ~ 6em), 11px at most */
 .stat-detail-grid .pctile-vbar{container-type:inline-size;}
-.stat-detail-grid .stat-panel-percentile .pctile-vbar-label{font-size:min(11px, 13.5cqw); white-space:nowrap; letter-spacing:-0.02em; min-width:0; max-width:100%;} /* ONE line always; the size follows the column's width, so labels never run into each other */
+.stat-detail-grid .stat-panel-percentile .pctile-vbar-label{font-size:min(11px, 13.5cqw); white-space:nowrap; letter-spacing:-0.02em; min-width:0; max-width:100%; margin-top:-8px;} /* ONE line always; the size follows the column's width, so labels never run into each other. The -8px cancels the bar column's gap so the label sits right under its number (founder, Dec 8 2026). */
 .stat-detail-grid .pctile-rows{overflow-x:hidden;}
 
 /* Martian Mono's width axis (the only font here that has one): a touch narrower than its default so data fits compact panels. */
