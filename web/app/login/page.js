@@ -22,8 +22,11 @@ export default async function LoginPage({ searchParams }) {
     typed = JSON.parse((await cookies()).get(FORM_COOKIE)?.value || "{}") || {};
   } catch {}
   const shown = params?.error ? typed : {};
-  const title = mode === "signin" ? "Welcome back." : "Claim your orbit.";
-  const sub = mode === "signup" ? "Create an account to start your 14 days of Explorer."
+  // Right after creating an account (or resending the email) the page asks them to confirm, so it doesn't greet them with "Welcome back."
+  const justJoined = ["check-email", "check-email-trial-used", "resent"].includes(params?.message);
+  const title = justJoined ? "Almost there." : mode === "signin" ? "Welcome back." : "Claim your orbit.";
+  const sub = justJoined ? "Tap the link in your email, and you're in."
+    : mode === "signup" ? "Create an account to start your 14 days of Explorer."
     : mode === "signin" ? "Sign in to pick up where you left off."
     : "Create an account to start your 14 days of Explorer, or sign in to pick up where you left off.";
 
