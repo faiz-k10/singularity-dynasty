@@ -4913,8 +4913,8 @@ html{font-stretch:82%;}
 .lu-lean.is-tough{color:var(--tough);}
 .league-dash-tabs button.has-alerts{box-shadow:inset 0 0 0 2px var(--horizon);}
 .league-dash-tabs button.has-alerts.active{box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--on-brand) 60%, transparent);}
-.compare-tabs{margin:0 0 18px; display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap;} /* the tab switch sits at the right edge */
-.compare-tabs .compare-share{margin-right:auto;} /* the start / sit Share button, at the left of the same row (.lab-copy resets margins, hence the extra class) */
+.compare-tabs{margin:0 0 18px; display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap;} /* view switch at the left, Share buttons together at the right (a lone Share button sits at the right edge) */
+.compare-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto;}
 .compare-pos{display:inline-flex; align-items:center; justify-content:center; gap:8px;} /* position label, dot and team logo on one centre line */
 /* Compare Simulations' tag rows (Role / Production / Career stage): every pill the same size and centred in its column (founder, Nov 23 2026) */
 .compare-h2h td .archetype-pill-compact{display:inline-block; width:132px; max-width:100%; box-sizing:border-box; padding:4px 8px; font-size:11px; line-height:1.3; text-align:center; vertical-align:middle;}
