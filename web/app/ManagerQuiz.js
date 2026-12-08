@@ -67,7 +67,7 @@ export default function ManagerQuiz({ source = "quiz", compact = false }) {
             <dd>{result.watch}</dd>
           </dl>
         )}
-        <p className="mq-fine">Keep a lookout for The Singularity Drive, written for contenders and rebuilders alike, including you.</p>
+        <p className="mq-fine">Keep a lookout for The Singularity Drive newsletter, written for contenders and rebuilders alike, including you.</p>
       </div>
     );
   }
