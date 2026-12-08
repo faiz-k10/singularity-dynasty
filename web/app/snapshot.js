@@ -180,6 +180,7 @@ export async function snapshotPng(el, { skip = ".share-card-btn, [data-noshot]" 
   const { toBlob } = await loadLib();
   await new Promise((r) => setTimeout(r, 20)); // lets the pop-up paint first
   const restore = await sameSiteImages(el);
+  el.setAttribute("data-shooting", ""); // shows the .shot-only pieces (the brand lockup where a Share button sits) for the picture
   try {
     const fontEmbedCSS = await fontsFor(el);
     const blob = await withStyleList(el, () => toBlob(el, {
@@ -194,6 +195,7 @@ export async function snapshotPng(el, { skip = ".share-card-btn, [data-noshot]" 
     if (!blob) throw new Error("no image");
     return blob;
   } finally {
+    el.removeAttribute("data-shooting");
     restore();
   }
 }

@@ -463,7 +463,7 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
       {share && (
         <div className="weekly-player-corner">
         {/* The brand lockup over the Share button (founder, Dec 8 2026). The share picture keeps it here, in the header, and has no strip of its own. */}
-        <span className="weekly-player-brand" aria-hidden="true">
+        <span className="brand-lockup weekly-player-brand" aria-hidden="true">
           <BrandMark initials />
           <span className="brand-word">Dynasty Singularity</span>
         </span>

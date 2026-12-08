@@ -5453,13 +5453,21 @@ select.lab-select{min-width:200px;}
 /* One block: the lockup on top, Share stretched to the lockup's width under it, both centred (founder, Dec 8 2026: "more balanced"). */
 .weekly-player-corner{position:absolute; top:50%; right:14px; transform:translateY(-50%); display:flex; flex-direction:column; align-items:stretch; gap:10px;}
 .weekly-player-corner .weekly-player-share{justify-content:center;}
-.weekly-player-brand{display:flex; justify-content:center; align-items:center; gap:9px; color:var(--star); font-size:13px; white-space:nowrap;}
-.weekly-player-brand .ring{width:26px; height:26px; flex-shrink:0;}
-.weekly-player-brand .brand-word{margin-right:-.34em;} /* the tracking adds space after the last letter; take it back so the lockup centres */
+/* The brand lockup (initials logo + wordmark) on a dashboard, beside / in place of its Share button: the opened weekly player, the opened sims row. */
+.brand-lockup{display:flex; justify-content:center; align-items:center; gap:9px; color:var(--star); font-size:13px; white-space:nowrap;}
+.brand-lockup .ring{width:26px; height:26px; flex-shrink:0;}
+.brand-lockup .brand-word{margin-right:-.34em;} /* the tracking adds space after the last letter; take it back so the lockup centres */
+/* Shown only in a share picture (app/snapshot.js marks the pictured element data-shooting while it draws); on screen it keeps its room. */
+.shot-only{visibility:hidden;}
+[data-shooting] .shot-only{visibility:visible;}
 /* The centred name + badges need the middle of the strip: below 860px of content width the wordmark would run into them (measured: the tightest of the top players needs ~820), so only the logo stays. */
 .weekly-player-header:has(.weekly-player-corner){container-type:inline-size;}
 @container (max-width:860px){ .weekly-player-brand .brand-word{display:none;} }
-.stat-panel-share{align-self:center; margin-top:14px} /* Share on the opened sims row, under the Season Simulation table (DashboardShareButton.js) */
+/* Share on the opened sims row, under the Season Simulation table (DashboardShareButton.js): stretched to the brand lockup's width like the weekly
+   one; the lockup shares its cell, hidden on screen, and takes the button's place in the share picture (founder, Dec 8 2026). */
+.stat-panel-share-slot{display:grid; align-self:center; align-items:center; margin-top:14px;}
+.stat-panel-share-slot > *{grid-area:1 / 1;}
+.stat-panel-share{justify-content:center;}
 .lab-share-downloads{display:flex; flex-wrap:wrap; gap:8px;}
 .lab-share-downloads .lab-copy{text-decoration:none;}
 @media (max-width:640px){ .weekly-player-corner{position:static; transform:none; align-items:center; margin:0 auto;} }

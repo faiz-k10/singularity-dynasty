@@ -34,6 +34,7 @@ import { scrubStops, nearestStop } from "@/lib/scrubStops";
 import useProgressiveCount from "./useProgressiveCount";
 import { ordinal } from "@/lib/format";
 import DashboardShareButton from "../DashboardShareButton";
+import BrandMark from "../BrandMark";
 
 // Week-scrubber data comes from /api/player-sim-history, fetched lazily and
 // remembered for the life of the page (one request per player, one for the
@@ -547,8 +548,14 @@ function StatDetailRow({ row, colSpan, shapePeers, wrTePool, tagsByName, maxCeil
               </tbody>
             </table>
             {/* Share: the four panels across the top of the opened row (not the similar players below), as on screen (DashboardShareButton.js); under the table (founder, Nov 17 2026) */}
+            <div className="stat-panel-share-slot">
+            <span className="brand-lockup shot-only" aria-hidden="true">
+              <BrandMark initials />
+              <span className="brand-word">Dynasty Singularity</span>
+            </span>
             <DashboardShareButton
               target=".stat-detail-grid"
+              strip={false}
               only=".stat-detail-grid > .stat-panel:not(.stat-panel-finder)"
               title={`${pv.player_name}: season simulation`}
               heading="Season Simulations"
@@ -556,6 +563,7 @@ function StatDetailRow({ row, colSpan, shapePeers, wrTePool, tagsByName, maxCeil
               file={`dynasty-singularity-${pv.player_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-season`}
               className="lab-copy stat-panel-share"
             />
+            </div>
           </div>
           <div className="stat-panel stat-panel-percentile">
             <span className="weekly-panel-title">Percentile</span>
