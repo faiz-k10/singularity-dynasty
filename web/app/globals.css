@@ -6895,7 +6895,7 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 .ehp-why dd{margin:0;font-size:16px;line-height:1.55;}
 .ehp-chap .ehp-two{align-items:start;}
 .ehp-trio .ehp-h{margin:0 0 30px;}
-.ehp-trio ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ehp-holeink);}
+.ehp-trio ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));border-top:1px solid var(--ehp-holeink);}
 .ehp-trio li{padding:30px 28px 10px 0;display:flex;flex-direction:column;}
 .ehp-trio li+li{padding-left:28px;border-left:1px solid color-mix(in srgb, var(--ehp-holeink) 16%, transparent);}
 .ehp-trio .ehp-ico{margin-bottom:14px;color:var(--ehp-holeink);}

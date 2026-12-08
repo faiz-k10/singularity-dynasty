@@ -427,6 +427,23 @@ function Why({ k }) {
   );
 }
 
+// A row of smaller tool chapters (Season Sims; The Observatory + The Night Sky), numbered in the overview's order.
+function ToolRow({ items }) {
+  return (
+    <ol style={{ "--n": items.length }}>
+      {items.map(([no, name, h, k, href, rings]) => (
+        <li key={k}>
+          <OrbitIcon rings={rings} />
+          <div className="ehp-k">{no} · {name}</div>
+          <h3>{h}</h3>
+          <Why k={k} />
+          <ToolLink className="ehp-link" href={href}>Dive into {name} →</ToolLink>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function OrbitIcon({ rings }) {
   const rx = (k) => +(8 + k * 4.4).toFixed(1);
   const out = rx(rings - 1);
@@ -949,27 +966,10 @@ export default function EventHorizon({ signedIn, tier, member, invited, discount
       {/* 4 · each tool in turn (anchor kept for /#tools links) */}
       <div id="tools" />
 
-      <section className="ehp-dark ehp-chap" id="game-board">
-        <div className="ehp-wrap ehp-two">
-          <div>
-            <div className="ehp-k">01 · {member?.rows?.length ? "The Game Board" : "The Game Board · a sample week"}</div>
-            <h2 className="ehp-h">
-              Every League on Radar
-            </h2>
-            <Why k="board" />
-            <ToolLink className="ehp-link" href="/my-team">Dive into the Game Board →</ToolLink>
-          </div>
-          <div>
-            <Matchups rows={member?.rows?.length ? member.rows : SAMPLE_ROWS} />
-            {!member?.rows?.length && <Alerts items={SAMPLE_ALERTS} sample />}
-          </div>
-        </div>
-      </section>
-
       <section className="ehp-dark ehp-chap" id="weekly">
         <div className="ehp-wrap ehp-two">
           <div>
-            <div className="ehp-k">02 · Weekly Projection Rankings</div>
+            <div className="ehp-k">01 · Weekly Projection Rankings</div>
             <h2 className="ehp-h">
               Will Your Superstar Fly High or Crash Land?
             </h2>
@@ -1007,7 +1007,7 @@ export default function EventHorizon({ signedIn, tier, member, invited, discount
       <section className="ehp-dark ehp-chap" id="dynasty">
         <div className="ehp-wrap ehp-two">
           <div>
-            <div className="ehp-k">03 · Dynasty Board</div>
+            <div className="ehp-k">02 · Dynasty Board</div>
             <h2 className="ehp-h">
               Chart Your Dynasty&apos;s Destination
             </h2>
@@ -1032,22 +1032,36 @@ export default function EventHorizon({ signedIn, tier, member, invited, discount
 
       <section className="ehp-dark ehp-chap ehp-trio">
         <div className="ehp-wrap">
+          <ToolRow items={[["03", "Player Season Simulations", "Map the season. Spot the breakout.", "sims", "/tools/player-simulations", 3]]} />
+        </div>
+      </section>
+
+      <section className="ehp-dark ehp-chap" id="game-board">
+        <div className="ehp-wrap ehp-two">
+          <div>
+            <div className="ehp-k">04 · {member?.rows?.length ? "The Game Board" : "The Game Board · a sample week"}</div>
+            <h2 className="ehp-h">
+              Every League on Radar
+            </h2>
+            <Why k="board" />
+            <ToolLink className="ehp-link" href="/my-team">Dive into the Game Board →</ToolLink>
+          </div>
+          <div>
+            <Matchups rows={member?.rows?.length ? member.rows : SAMPLE_ROWS} />
+            {!member?.rows?.length && <Alerts items={SAMPLE_ALERTS} sample />}
+          </div>
+        </div>
+      </section>
+
+      <section className="ehp-dark ehp-chap ehp-trio">
+        <div className="ehp-wrap">
           <h2 className="ehp-h">More Leagues? <em>More Power!</em></h2>
-          <ol>
-            {[
-              ["04", "Player Season Simulations", "Map the season. Spot the breakout.", "sims", "/tools/player-simulations"],
-              ["05", "The Observatory", "All the numbers. All the charts.", "lab", "/tools/lab"],
-              ["06", "The Night Sky", "Chase the stars. Build your sky.", "sky", signedIn ? "/account/sky" : joinHref("/account/sky")],
-            ].map(([no, name, h, k, href], i) => (
-              <li key={k}>
-                <OrbitIcon rings={i + 3} />
-                <div className="ehp-k">{no} · {name}</div>
-                <h3>{h}</h3>
-                <Why k={k} />
-                <ToolLink className="ehp-link" href={href}>Dive into {name} →</ToolLink>
-              </li>
-            ))}
-          </ol>
+          <ToolRow
+            items={[
+              ["05", "The Observatory", "All the numbers. All the charts.", "lab", "/tools/lab", 4],
+              ["06", "The Night Sky", "Chase the stars. Build your sky.", "sky", signedIn ? "/account/sky" : joinHref("/account/sky"), 5],
+            ]}
+          />
         </div>
       </section>
 
