@@ -6099,9 +6099,9 @@ body:has(.ehp){--ehp-bg:#0B0B0B;--ehp-ink:#ECE7DC;--ehp-dim:#A39E92;--ehp-faint:
 .ehp-title{font:800 30px/1.04 var(--font-display), sans-serif;letter-spacing:.014em;margin:12px 0 20px;color:inherit;text-transform:uppercase;}
 .ehp-form{display:flex;width:206px;border-bottom:1px solid var(--ehp-holedim);transition:border-color .2s;}
 .ehp-form:focus-within{border-color:var(--ehp-holeink);}
-.ehp-form input{flex:1;min-width:0;padding:7px 0;font:11.5px var(--font-mono), monospace;font-stretch:82%;background:none;border:0;outline:none;color:var(--ehp-holeink);}
+.ehp-form input{flex:1;min-width:0;padding:7px 0 7px 24px;text-align:center;font:11.5px var(--font-mono), monospace;font-stretch:82%;background:none;border:0;outline:none;color:var(--ehp-holeink);}
 .ehp-form input::placeholder{color:var(--ehp-holedim);}
-.ehp-form button{font:13px var(--font-mono), monospace;color:var(--ehp-holeink);background:none;border:0;cursor:pointer;padding-left:8px;transition:transform .2s, color .2s;}
+.ehp-form button{flex:none;width:24px;text-align:right;font:13px var(--font-mono), monospace;color:var(--ehp-holeink);background:none;border:0;cursor:pointer;padding:0;transition:transform .2s, color .2s;}
 .ehp-form button:hover:not(:disabled){color:var(--ehp-mark);transform:translateX(3px);}
 .ehp-form button:disabled{opacity:.4;cursor:default;}
 .ehp-err{margin-top:10px;font:italic 13px var(--font-body), serif;color:var(--ehp-mark);max-width:210px;}
