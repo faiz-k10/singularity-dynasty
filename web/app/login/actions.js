@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { authErrorCode, safeNext } from "@/lib/authMessages";
+import { FORM_COOKIE, authErrorCode, safeNext } from "@/lib/authMessages";
 import { siteOrigin } from "@/lib/siteOrigin";
 import { cookies, headers } from "next/headers";
 import { allowHit, clientIp } from "@/lib/rateLimit";
 import { recordReferral } from "@/lib/referrals";
 import { addSubscriber } from "@/lib/emailList";
 import { pushSubscriber } from "@/lib/beehiiv";
-import { startTrial } from "@/lib/trial";
+import { restartTrialClock, startTrial } from "@/lib/trial";
 import { fetchSleeperUser } from "@/lib/sleeper";
 import { REF_COOKIE } from "@/lib/referralRules";
 import { TURNSTILE_FIELD, tooFast } from "@/lib/turnstile";
@@ -22,6 +22,14 @@ const MIN_PASSWORD = 8;
 // they were on (`mode`: "signin" / "signup", the one-button versions of /login; founder, Nov 23 2026).
 function back(path, key, code, next, mode) {
   redirect(`${path}?${key}=${code}${mode ? `&mode=${mode}` : ""}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
+}
+
+// What the visitor typed (never the password) is kept for two minutes in an httpOnly cookie, so a rejected sign-in or sign-up shows the
+// form filled in again (founder, Dec 7 2026: a mistyped Sleeper name used to wipe everything). Read by app/login/page.js.
+async function keepTyped(formData) {
+  const email = String(formData.get("email") || "").trim().slice(0, 254);
+  const sleeper = String(formData.get("sleeper") || "").trim().slice(0, 40);
+  (await cookies()).set(FORM_COOKIE, JSON.stringify({ email, sleeper }), { httpOnly: true, sameSite: "lax", secure: true, path: "/login", maxAge: 120 });
 }
 
 function fields(formData) {
@@ -60,32 +68,40 @@ export async function login(formData) {
   if (!email || !password) back("/login", "error", "missing-fields", next, "signin");
   if (await overLimit("login", email)) back("/login", "error", "rate-limit", next, "signin");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password, options: captcha(formData) });
-  if (error) back("/login", "error", authErrorCode(error), next, "signin");
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: captcha(formData) });
+  if (error) {
+    await keepTyped(formData);
+    back("/login", "error", authErrorCode(error), next, "signin");
+  }
+  await restartTrialClock(data?.user);
   revalidatePath("/", "layout");
   redirect(next || "/my-team");
 }
 
 export async function signup(formData) {
   const { email, password, next } = fields(formData);
-  if (!email || !password) back("/login", "error", "missing-fields", next, "signup");
-  if (password.length < MIN_PASSWORD) back("/login", "error", "weak-password", next, "signup");
+  const fail = async (code) => {
+    await keepTyped(formData);
+    back("/login", "error", code, next, "signup");
+  };
+  if (!email || !password) await fail("missing-fields");
+  if (password.length < MIN_PASSWORD) await fail("weak-password");
   // A new account types its password twice (founder, Nov 22 2026), so a typo can't lock someone out of an account they just made; sign-in
   // uses the same form and ignores this field.
-  if (String(formData.get("confirm") || "").slice(0, 200) !== password) back("/login", "error", "passwords-differ", next, "signup");
+  if (String(formData.get("confirm") || "").slice(0, 200) !== password) await fail("passwords-differ");
   if (isBot(formData)) back("/login", "message", "check-email", next, "signin");
-  if (await overLimit("signup", email)) back("/login", "error", "rate-limit", next, "signup");
+  if (await overLimit("signup", email)) await fail("rate-limit");
   // A Sleeper username is required to sign up (founder, Nov 22 2026): the 14-day Explorer trial starts now and belongs to that Sleeper
   // account, one trial per Sleeper account (lib/trial.js). It must be a real Sleeper account; checked before the account is made.
   const sleeperName = String(formData.get("sleeper") || "").trim().slice(0, 40);
-  if (!sleeperName) back("/login", "error", "missing-sleeper", next, "signup");
+  if (!sleeperName) await fail("missing-sleeper");
   const sleeper = await fetchSleeperUser(sleeperName).catch(() => null);
-  if (!sleeper?.user_id) back("/login", "error", "sleeper-not-found", next, "signup");
+  if (!sleeper?.user_id) await fail("sleeper-not-found");
   const supabase = await createClient();
   // The confirmation email links to /auth/confirm, which signs the new account in and continues to `next`.
   const confirm = `${await siteOrigin()}/auth/confirm?next=${encodeURIComponent(next || "/my-team?welcome=1")}`;
   const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: confirm, ...captcha(formData) } });
-  if (error) back("/login", "error", authErrorCode(error), next, "signup");
+  if (error) await fail(authErrorCode(error));
   // Came through a friend's link? Record it now (a brand-new account only: Supabase answers an existing email with a user
   // that has no identities, so it can't be claimed by someone typing another person's address).
   const ref = (await cookies()).get(REF_COOKIE)?.value;

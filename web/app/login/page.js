@@ -2,7 +2,8 @@ import Link from "next/link";
 import { login, signup } from "./actions";
 import BotGuard from "@/app/BotGuard";
 import AuthCard from "./AuthCard";
-import { safeNext } from "@/lib/authMessages";
+import { FORM_COOKIE, safeNext } from "@/lib/authMessages";
+import { cookies } from "next/headers";
 
 export const metadata = {
   title: "Sign In — Dynasty Singularity",
@@ -16,6 +17,12 @@ export default async function LoginPage({ searchParams }) {
   const mode = params?.mode === "signup" || params?.mode === "signin" ? params.mode : null;
   const up = mode !== "signin", inn = mode !== "signup";
   const other = (m) => `/login?mode=${m}${next ? `&next=${encodeURIComponent(next)}` : ""}`;
+  // What was typed before a rejected attempt (set by the actions, two minutes, never the password).
+  let typed = {};
+  try {
+    typed = JSON.parse((await cookies()).get(FORM_COOKIE)?.value || "{}") || {};
+  } catch {}
+  const shown = params?.error ? typed : {};
   const title = mode === "signin" ? "Welcome back." : "Claim your orbit.";
   const sub = mode === "signup" ? "Create an account to start your 14 days of Explorer."
     : mode === "signin" ? "Sign in to pick up where you left off."
@@ -35,6 +42,7 @@ export default async function LoginPage({ searchParams }) {
           required
           maxLength={254}
           autoComplete="email"
+          defaultValue={shown.email || undefined}
           className="feed-input auth-input"
           placeholder="you@email.com"
         />
@@ -62,6 +70,7 @@ export default async function LoginPage({ searchParams }) {
             id="confirm"
             name="confirm"
             type="password"
+            required={mode === "signup"}
             maxLength={200}
             autoComplete="new-password"
             className="feed-input auth-input"
@@ -75,6 +84,8 @@ export default async function LoginPage({ searchParams }) {
             id="sleeper"
             name="sleeper"
             type="text"
+            required={mode === "signup"}
+            defaultValue={shown.sleeper || undefined}
             maxLength={40}
             autoComplete="off"
             autoCapitalize="none"

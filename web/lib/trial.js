@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchSleeperUser } from "@/lib/sleeper";
-import { TRIAL_DAYS, TRIAL_TIER } from "@/lib/tierLimits";
+import { TRIAL_DAYS, TRIAL_TIER, trialRestart } from "@/lib/tierLimits";
 
 // The 14-day Explorer trial, ONE PER SLEEPER ACCOUNT (founder, Nov 22 2026). A Sleeper username is required to sign up, and the trial starts
 // right then (startTrial, from app/login/actions.js signup) -- not with the first saved league, or an account could sit on a trial-less
@@ -65,5 +65,19 @@ export async function guardTrial(userId, sleeperUsername, now = Date.now()) {
   } catch (e) {
     console.error("[trial]", e?.message || e);
     return {};
+  }
+}
+
+// On the first confirmed visit (app/auth/confirm, the sign-in action): start the 14 days from the email confirmation (rule in
+// lib/tierLimits.js trialRestart). `user` is the Supabase auth user. Never throws.
+export async function restartTrialClock(user, now = Date.now()) {
+  try {
+    if (!user?.id || !user.email_confirmed_at) return;
+    const admin = createAdminClient();
+    const { data: prof } = await admin.from("profiles").select("tier, bonus_tier, bonus_until, trial_started_at").eq("id", user.id).maybeSingle();
+    const patch = trialRestart(prof, user.email_confirmed_at, now);
+    if (patch) await admin.from("profiles").update(patch).eq("id", user.id).eq("trial_started_at", prof.trial_started_at);
+  } catch (e) {
+    console.error("[trial] restart:", e?.message || e);
   }
 }

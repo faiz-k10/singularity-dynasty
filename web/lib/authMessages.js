@@ -54,3 +54,6 @@ export function safeNext(value) {
     return "";
   }
 }
+
+// The cookie that keeps what a visitor typed (email, Sleeper name; never the password) across a rejected sign-in / sign-up (app/login).
+export const FORM_COOKIE = "sd_auth_form";

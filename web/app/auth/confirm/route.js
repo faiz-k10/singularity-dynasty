@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/authMessages";
+import { restartTrialClock } from "@/lib/trial";
 
 // Where Supabase's email links land (sign-up confirmation, password reset): turns the link into a signed-in session and
 // continues to `next`. Handles both link styles -- ?code= (the PKCE flow the server client uses; the code can only be
@@ -20,6 +21,9 @@ export async function GET(request) {
   } else if (tokenHash && ["signup", "email", "recovery", "email_change", "invite", "magiclink"].includes(type)) {
     ({ error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash }));
   }
+
+  // A new account's 14-day trial starts from this confirmation, not from the sign-up form (lib/tierLimits.js trialRestart).
+  if (!error) await restartTrialClock((await supabase.auth.getUser()).data?.user);
 
   const dest = new URL(error ? "/login?error=link-expired" : next, url.origin);
   return NextResponse.redirect(dest);

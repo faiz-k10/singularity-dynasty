@@ -26,3 +26,22 @@ test("savedTeamLimit: unknown / missing tier -> stargazer cap", () => {
 test("SAVED_TEAM_LIMITS shape stays in sync with the pricing copy", () => {
   assert.deepEqual(Object.keys(SAVED_TEAM_LIMITS).sort(), ["explorer", "singularity", "stargazer"]);
 });
+
+test("trialRestart moves the 14 days to the email confirmation", async () => {
+  const { trialRestart } = await import("../lib/tierLimits.js");
+  const D = 86_400_000, t0 = Date.parse("2026-12-01T19:29:00Z");
+  const prof = { tier: "stargazer", bonus_tier: "explorer", trial_started_at: new Date(t0).toISOString(), bonus_until: new Date(t0 + 14 * D).toISOString() };
+  const conf = new Date(t0 + 7 * D).toISOString();
+  const p = trialRestart(prof, conf, t0 + 7 * D);
+  assert.equal(p.trial_started_at, conf);
+  assert.equal(p.bonus_until, new Date(t0 + 21 * D).toISOString());
+  // idempotent once moved
+  assert.equal(trialRestart({ ...prof, ...p }, conf, t0 + 8 * D), null);
+  // confirmed right away: nothing to move
+  assert.equal(trialRestart(prof, new Date(t0 + 30_000).toISOString(), t0 + D), null);
+  // never for a paid member or a non-trial bonus
+  assert.equal(trialRestart({ ...prof, tier: "explorer" }, conf, t0 + 7 * D), null);
+  assert.equal(trialRestart({ ...prof, bonus_tier: "singularity" }, conf, t0 + 7 * D), null);
+  // a trial that would already be over stays over
+  assert.equal(trialRestart(prof, conf, t0 + 30 * D), null);
+});
