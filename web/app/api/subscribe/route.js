@@ -1,5 +1,8 @@
 import { headers } from "next/headers";
 import { NextResponse, after } from "next/server";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { computeAndSaveInsight } from "@/lib/insights";
 import { pushSubscriber } from "@/lib/beehiiv";
 import { addSubscriber } from "@/lib/emailList";
 import { cleanName, cleanQuizAnswers } from "@/lib/emailRules";
@@ -41,6 +44,18 @@ export async function POST(request) {
     if (!res.ok) return NextResponse.json({ ok: false, error: "That doesn't look like an email address." }, { status: 400 });
     // hand them to beehiiv (where the newsletter is sent) after answering, so beehiiv's speed never slows the quiz
     after(() => pushSubscriber({ email: body.email, first, last, type: result.label, source: "quiz" }));
+    // Taken while signed in: it's also this account's manager style, the one My Team shows (founder, Dec 8 2026: the card kept the
+    // old answer). Never fails the sign-up.
+    try {
+      const supabase = await createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await computeAndSaveInsight(supabase, { key: "gm_archetype_quiz", userId: user.id, input: answers });
+        revalidatePath("/my-team");
+      }
+    } catch (e) {
+      console.error("[subscribe] account archetype:", e?.message || e);
+    }
     return NextResponse.json({ ok: true, result: { label: result.label, blurb: result.blurb, key: result.key, edge: result.edge, watch: result.watch, traits: result.traits } });
   } catch (e) {
     console.error("[subscribe]", e.message);
