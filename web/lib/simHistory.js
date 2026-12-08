@@ -7,6 +7,7 @@ import { computeOutcomePercentile } from "@/lib/outcomePercentile";
 import { findBio } from "@/lib/portfolio";
 import { byeWeeks, indexGameLog, missedWeeks, recentWeekRows, settleRecent, teamGamesThrough } from "@/lib/teamGames";
 import { positionRanks } from "@/lib/positionRank";
+import { LINE_COLUMNS, seasonLine, teamTargetIndex } from "@/lib/seasonLine";
 
 const GAMES_PER_SEASON = 17;
 
@@ -58,11 +59,11 @@ const getGameRows = unstable_cache(
     return fetchAllRows(
       pub,
       "player_game_log",
-      "player_name, team, season, week, opponent, is_home, fantasy_points_ppr",
+      `player_name, team, season, week, opponent, is_home, fantasy_points_ppr, ${LINE_COLUMNS}`,
       (q) => q.eq("season", season).order("week", { ascending: true }).order("player_name", { ascending: true })
     );
   },
-  ["sim-history-games"],
+  ["sim-history-games-v2"],
   { revalidate: 3600, tags: ["model-data"] }
 );
 
@@ -92,6 +93,7 @@ async function buildSimHistoryContext() {
   latestRows.forEach((r) => (rowByName[r.player_name] = r));
 
   const { gamesByName, teamWeeks, lastGameWeek } = indexGameLog(gameRows);
+  const teamTargets = teamTargetIndex(gameRows);
 
   // Each sim week's full pool, ranked against itself for stat percentiles.
   const poolByWeek = { [latest.week]: latestRows };
@@ -113,7 +115,7 @@ async function buildSimHistoryContext() {
   const historyByName = {};
   for (const h of historyRows) (historyByName[h.player_name] ??= {})[h.week] = h;
 
-  return { latest, latestRows, rowByName, gamesByName, teamWeeks, lastGameWeek, poolByWeek, percByWeek, rankByWeek, historyByName };
+  return { latest, latestRows, rowByName, gamesByName, teamWeeks, lastGameWeek, poolByWeek, percByWeek, rankByWeek, historyByName, teamTargets };
 }
 
 // "W3" = every game through week 3 and the projection as it stood after
@@ -154,6 +156,7 @@ export function buildSnapshots(ctx, name, rookie = false) {
       paceSeasonTotal: oc?.paceSeasonTotal ?? null,
       outcomePercentile: oc?.percentile ?? null,
       recentGames: settleRecent(recentWeekRows(games, byes, w, 3, missed), rookie),
+      line: seasonLine(games, ctx.teamTargets, w),
       ...(proj.stat_ranges && perc ? { stat_ranges: proj.stat_ranges, ...perc } : {}),
     });
   }

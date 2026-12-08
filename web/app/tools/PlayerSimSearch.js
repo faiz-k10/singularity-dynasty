@@ -27,6 +27,7 @@ const hasTags = (row, ids, match) => {
   return match === "and" ? [...ids].every((id) => mine.includes(id)) : [...ids].some((id) => mine.includes(id));
 };
 import PercentileCard from "./PercentileCard";
+import SeasonLineStrip from "./SeasonLineStrip";
 import { radarLayoutFor } from "./radarLayout";
 import { missedSegments } from "@/lib/teamGames";
 import { scrubStops, nearestStop } from "@/lib/scrubStops";
@@ -556,6 +557,7 @@ function StatDetailRow({ row, colSpan, shapePeers, wrTePool, tagsByName, maxCeil
           </div>
           <div className="stat-panel stat-panel-percentile">
             <span className="weekly-panel-title">Percentile</span>
+            <SeasonLineStrip line={pv.line} position={row.position} week={pv.week} />
             <PercentileCard stats={percentileStats} position={row.position} selection={selection} onSelectCell={selectCell} />
           </div>
           <div className="stat-panel stat-panel-radar">

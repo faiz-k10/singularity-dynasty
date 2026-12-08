@@ -8,6 +8,7 @@ import { findBio } from "@/lib/portfolio";
 import { fetchAllRows, must } from "@/lib/fetchAllRows";
 import { ARCHETYPE_NEAR_CONFIDENCE } from "@/lib/archetypes";
 import { seasonLabelsByName } from "@/lib/seasonLabels";
+import { LINE_COLUMNS, seasonLine, teamTargetIndex } from "@/lib/seasonLine";
 import { byeWeeks, indexGameLog, missedWeeks, recentWeekRows, settleRecent, teamGamesThrough } from "@/lib/teamGames";
 
 // Data layer of Player Season Simulations, split out of page.js so the Compare Player Sims tool reads the same rows.
@@ -135,7 +136,7 @@ export const getCachedWeekData = unstable_cache(
       fetchAllRows(
         publicSupabase,
         "player_game_log",
-        "player_name, team, season, week, opponent, is_home, fantasy_points_ppr",
+        `player_name, team, season, week, opponent, is_home, fantasy_points_ppr, ${LINE_COLUMNS}`,
         (q) => q.eq("season", latest.season).order("week", { ascending: true }).order("player_name", { ascending: true })
       ),
       loadArchetypes(publicSupabase, latest),
@@ -159,7 +160,11 @@ export const getCachedWeekData = unstable_cache(
     const teamGamesByName = {};
     const missedWeeksByName = {};
     const byeWeeksByName = {};
+    const lineByName = {}; // season so far, for the Percentile panel's strip (lib/seasonLine.js)
+    const teamTargets = teamTargetIndex(logRows);
     for (const [name, games] of Object.entries(gameIndex.gamesByName)) {
+      const line = seasonLine(games, teamTargets);
+      if (line) lineByName[name] = line;
       const byes = byeWeeks(gameIndex, name);
             const n = teamGamesThrough(gameIndex, name);
       if (n != null) teamGamesByName[name] = n;
@@ -169,9 +174,9 @@ export const getCachedWeekData = unstable_cache(
       if (byes.length) byeWeeksByName[name] = byes;
     }
 
-    return { latest, rows: data || [], totalCount: count || 0, actualProductionByName, recentByName, lastGameWeek, teamGamesByName, missedWeeksByName, byeWeeksByName, archetypeByName, groupsByName, seasonLabelsByName: seasonLabelsByName_ };
+    return { latest, rows: data || [], totalCount: count || 0, actualProductionByName, recentByName, lastGameWeek, teamGamesByName, missedWeeksByName, byeWeeksByName, lineByName, archetypeByName, groupsByName, seasonLabelsByName: seasonLabelsByName_ };
   },
-  ["player-simulations-latest-week-v2"],
+  ["player-simulations-latest-week-v3"],
   { revalidate: 3600, tags: ["model-data"] }
 );
 
@@ -180,7 +185,7 @@ export const getCachedWeekData = unstable_cache(
 // `hasFullAccess` false = the free teaser slice only. Returns the full pool too (heat, ranges and percentiles always mean
 // the whole league, never the teaser slice).
 export function buildSimRows({ cached, hasFullAccess, bioByNamePos, leagueTeams = 12, superflex = false }) {
-  const { latest, rows, totalCount: fetchedCount, actualProductionByName, recentByName, teamGamesByName, missedWeeksByName, byeWeeksByName, archetypeByName, groupsByName, seasonLabelsByName: seasonLabelKeys } = cached;
+  const { latest, rows, totalCount: fetchedCount, actualProductionByName, recentByName, teamGamesByName, missedWeeksByName, byeWeeksByName, lineByName, archetypeByName, groupsByName, seasonLabelsByName: seasonLabelKeys } = cached;
   let sims = [];
   let poolRows = [];
   let totalCount = 0;
@@ -300,6 +305,7 @@ export function buildSimRows({ cached, hasFullAccess, bioByNamePos, leagueTeams 
       floorHeat: round(heatFor("floor", row), 2),
       ceilingHeat: round(heatFor("ceiling", row), 2),
       headshot: findBio(bioByNamePos, row.player_name, row.position)?.headshot || null,
+      ...(lineByName?.[row.player_name] ? { line: lineByName[row.player_name] } : {}),
       por: round(porByName[row.player_name], 1),
       regressionScore: round(regression?.regressionScore ?? null, 2),
       currentPPG: round(regression?.currentPPG ?? null, 3),
