@@ -5447,9 +5447,12 @@ select.lab-select{min-width:200px;}
 .share-table{margin:0 0 22px;}
 /* Share buttons for the share cards (ShareCardButton.js) and the pop-up's download links */
 .share-card-btn{display:inline-flex; align-items:center; gap:7px;}
-.weekly-player-corner{position:absolute; top:50%; right:14px; transform:translateY(-50%); display:flex; flex-direction:column; align-items:flex-end; gap:12px;}
-.weekly-player-brand{display:inline-flex; align-items:center; gap:9px; color:var(--star); font-size:13px; white-space:nowrap;}
+/* One block: the lockup on top, Share stretched to the lockup's width under it, both centred (founder, Dec 8 2026: "more balanced"). */
+.weekly-player-corner{position:absolute; top:50%; right:14px; transform:translateY(-50%); display:flex; flex-direction:column; align-items:stretch; gap:10px;}
+.weekly-player-corner .weekly-player-share{justify-content:center;}
+.weekly-player-brand{display:flex; justify-content:center; align-items:center; gap:9px; color:var(--star); font-size:13px; white-space:nowrap;}
 .weekly-player-brand .ring{width:26px; height:26px; flex-shrink:0;}
+.weekly-player-brand .brand-word{margin-right:-.34em;} /* the tracking adds space after the last letter; take it back so the lockup centres */
 /* The centred name + badges need the middle of the strip: below 860px of content width the wordmark would run into them (measured: the tightest of the top players needs ~820), so only the logo stays. */
 .weekly-player-header:has(.weekly-player-corner){container-type:inline-size;}
 @container (max-width:860px){ .weekly-player-brand .brand-word{display:none;} }
