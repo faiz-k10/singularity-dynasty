@@ -19,16 +19,16 @@
 export const MIN_MEDIAN = 40;
 export const STREAK_WEEKS = 3;
 
-// `plain` is the one-sentence caption under a clicked pill: deliberately vague, so it says what the tag means without giving away the rule.
+// `plain` is the one short sentence under a clicked pill: deliberately vague, so it says what the tag means without giving away the rule.
 export const SEASON_LABELS = {
-  leagueWinners: { name: "League Winner", tone: "win", plain: "His season has gone far better than we could have reasonably hoped." },
-  breakout: { name: "Breakout", tone: "win", plain: "He has turned into a better player than we expected before the season." },
-  tankCommander: { name: "Tank Commander", tone: "lose", plain: "His season has gone far worse than we could have reasonably feared." },
-  collapse: { name: "Collapse", tone: "lose", plain: "He has turned out much worse than we expected before the season." },
-  neutral: { name: "Neutral", tone: "neutral", plain: "So far he is about where we expected him to be." },
-  riser: { name: "Riser", tone: "win", plain: "His outlook has been getting better week after week." },
-  steady: { name: "Steady", tone: "neutral", plain: "His outlook has been holding level lately." },
-  faller: { name: "Faller", tone: "lose", plain: "His outlook has been getting worse week after week." },
+  leagueWinners: { name: "League Winner", tone: "win", plain: "His season has far exceeded our hopes." },
+  breakout: { name: "Breakout", tone: "win", plain: "He's better than we expected before the season." },
+  tankCommander: { name: "Tank Commander", tone: "lose", plain: "His season has gone far worse than we feared." },
+  collapse: { name: "Collapse", tone: "lose", plain: "He's worse than we expected before the season." },
+  neutral: { name: "Neutral", tone: "neutral", plain: "He's about where we expected." },
+  riser: { name: "Riser", tone: "win", plain: "His outlook keeps improving." },
+  steady: { name: "Steady", tone: "neutral", plain: "His outlook is holding level." },
+  faller: { name: "Faller", tone: "lose", plain: "His outlook keeps slipping." },
 };
 
 // The two families in display order (the Tags filter and the pills): label keys, best to worst.

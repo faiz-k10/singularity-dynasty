@@ -9,26 +9,26 @@
 export const ARCHETYPE_NEAR_CONFIDENCE = 0.15;
 
 export const ARCHETYPE_BLURB = {
-  // Purely descriptive on purpose: no workload numbers (the stat table beside it has those).
+  // Purely descriptive on purpose: no workload numbers (the stat table beside it has those). One short sentence each (founder, Dec 8 2026).
   // RB
-  "Dual-Threat Workhorse": "An every-down back who does it all: a heavy carry load and a real role in the passing game.",
-  "Lead Back": "The primary rusher in his backfield, with a modest role as a receiver.",
-  "Rotational Rusher": "Shares the backfield, mostly early-down rushing with little work in the passing game.",
-  "Receiving Back": "A pass-catching specialist: few carries, with much of his production coming through the air.",
+  "Dual-Threat Workhorse": "An every-down back who runs and catches.",
+  "Lead Back": "His backfield's main runner, with some catches.",
+  "Rotational Rusher": "Shares the backfield, mostly running on early downs.",
+  "Receiving Back": "A pass-catching back with few carries.",
   // WR
-  "Target Alpha": "The offense's top target, drawing a large share of his team's looks.",
-  "Outside Starter": "A starting perimeter receiver, working downfield.",
-  "Slot / YAC Receiver": "A short-area receiver: shorter routes, with much of his yardage coming after the catch.",
-  "Deep-Threat Depth": "A low-volume downfield option: few targets, each traveling far.",
+  "Target Alpha": "His offense's top target.",
+  "Outside Starter": "A starting outside receiver who works downfield.",
+  "Slot / YAC Receiver": "A short-route receiver who gains after the catch.",
+  "Deep-Threat Depth": "A low-volume deep threat.",
   // QB
-  "Dual-Threat QB": "A mobile quarterback who adds real rushing production on top of his passing.",
-  "Downfield Passer": "A pocket passer who attacks downfield, with little rushing.",
+  "Dual-Threat QB": "A quarterback who adds real rushing to his passing.",
+  "Downfield Passer": "A pocket passer who attacks downfield.",
   "Balanced Starter": "A pass-first starter with some mobility.",
-  "Pocket Distributor": "A high-volume passer working short to intermediate, rarely running.",
+  "Pocket Distributor": "A high-volume passer working short to intermediate.",
   // TE
-  "Featured Receiving TE": "A focal part of the passing game, drawing a large share of his team's targets.",
-  "Balanced TE": "A mid-volume tight end, used downfield more than most.",
-  "Low-Volume TE": "A low-volume tight end, mostly short work after the catch.",
+  "Featured Receiving TE": "A tight end at the center of the passing game.",
+  "Balanced TE": "A mid-volume tight end used downfield.",
+  "Low-Volume TE": "A low-volume tight end in short areas.",
 };
 
 // Short forms for the small pill under a comparison card's match % (that column is only ~52px wide).
