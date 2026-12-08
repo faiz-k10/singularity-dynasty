@@ -7173,6 +7173,10 @@ button.sky-variant:focus-visible{outline:2px solid var(--ember);outline-offset:1
 .sky-tasks-prog-line{display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--ehp-dim, var(--star-dim));}
 .sky-tasks-bar{height:4px; margin-top:6px; background:rgba(var(--star-dot-rgb),0.14);}
 .sky-tasks-bar i{display:block; height:100%; background:var(--ember);}
+/* The site header's nav-link rules (.top-nav-bar a, mono 15px, nowrap, !important) also reach the links INSIDE this panel; undo them here. */
+.top-nav-bar .sky-tasks-panel a{font:13px var(--font-body), serif !important; letter-spacing:normal !important; text-transform:none !important; white-space:normal !important; padding:0 !important; color:var(--ehp-ink, var(--star)) !important;}
+.top-nav-bar .sky-tasks-panel a::after{content:none !important;}
+.top-nav-bar .sky-tasks-panel a.ehp-nl-go{font:12px var(--font-mono), monospace !important; font-stretch:82% !important; padding:0 0 2px !important;}
 .sky-tasks .sky-tasks-next{margin:6px 0 0; font:12px/1.35 var(--font-body), serif; color:var(--ehp-dim, var(--star-dim)); white-space:normal;}
 
 /* ===== The Night Sky's first-visit tour (SkyTour.js, Dec 6 2026) ===== */
