@@ -41,7 +41,9 @@ keep <- c("player_id", "player_display_name", "position", "team", "opponent_team
           "season", "week", "fantasy_points_ppr",
           "receptions", "targets", "receiving_yards", "receiving_tds",
           "rushing_yards", "carries", "rushing_tds",
-          "passing_yards", "passing_tds")
+          "passing_yards", "passing_tds", "passing_interceptions", "interceptions")
+# nflverse renamed interceptions -> passing_interceptions; read whichever this version has.
+if (!"passing_interceptions" %in% names(ps) && "interceptions" %in% names(ps)) ps$passing_interceptions <- ps$interceptions
 keep <- intersect(keep, names(ps))
 ps <- ps[ps$season_type == "REG" &
            ps$position %in% POSITIONS &
@@ -112,6 +114,12 @@ out <- data.frame(
   rush_att           = num0(d$carries),
   pass_yards         = num0(d$passing_yards),
   tds = num0(d$receiving_tds) + num0(d$rushing_tds) + num0(d$passing_tds),
+  # Split touchdowns and interceptions for the Season Sims "season so far" strip (lib/seasonLine.js), which shows the
+  # same stats as the simulation's bars (Dec 8 2026). Columns from migration 0050.
+  pass_tds           = num0(d$passing_tds),
+  rush_tds           = num0(d$rushing_tds),
+  rec_tds            = num0(d$receiving_tds),
+  ints               = num0(d$passing_interceptions),
   stringsAsFactors = FALSE
 )
 out <- out[order(out$player_name, out$season, out$week), ]

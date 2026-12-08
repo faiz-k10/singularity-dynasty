@@ -557,7 +557,7 @@ function StatDetailRow({ row, colSpan, shapePeers, wrTePool, tagsByName, maxCeil
           </div>
           <div className="stat-panel stat-panel-percentile">
             <span className="weekly-panel-title">Percentile</span>
-            <SeasonLineStrip line={pv.line} position={row.position} week={pv.week} />
+            <SeasonLineStrip line={pv.line} stats={entries} week={pv.week} />
             <PercentileCard stats={percentileStats} position={row.position} selection={selection} onSelectCell={selectCell} />
           </div>
           <div className="stat-panel stat-panel-radar">

@@ -65,6 +65,12 @@ if (rows.length === 0) {
   process.exit(1);
 }
 
+// Split touchdowns + interceptions (migration 0050). Checked BEFORE the delete below: sending a column the table doesn't have
+// would fail every insert after the old rows are gone. Without the columns they are just left out.
+const { error: splitErr } = await supabase.from("player_game_log").select("pass_tds, rush_tds, rec_tds, ints").limit(1);
+const hasSplit = !splitErr && "pass_tds" in rows[0];
+if (!hasSplit) console.warn("player_game_log has no pass_tds / rush_tds / rec_tds / ints columns yet (run migration 0050); publishing without them.");
+
 const payload = rows.map((r) => ({
   normalized_name: r.normalized_name,
   player_name: r.player_name,
@@ -84,6 +90,7 @@ const payload = rows.map((r) => ({
   rush_att: num(r.rush_att),
   pass_yards: num(r.pass_yards),
   tds: num(r.tds),
+  ...(hasSplit ? { pass_tds: num(r.pass_tds), rush_tds: num(r.rush_tds), rec_tds: num(r.rec_tds), ints: num(r.ints) } : {}),
 }));
 
 console.log(`Rebuilding player_game_log with ${payload.length} player-weeks...`);

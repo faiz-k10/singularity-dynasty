@@ -1,20 +1,33 @@
 // A player's season so far from player_game_log: the "current stats" strip over the Season Simulations Percentile panel.
-// The game log keeps one combined touchdown count (receiving + rushing + passing) and no interceptions, so the line
-// shows "TDs" as a total and has no INT figure. Target share = his targets over his team's targets in the games he
-// played (every player's row counts toward his team's weekly total).
+// It is keyed like the simulation's stat_ranges (passing_yards, rushing_tds, targets, ...), so the strip shows exactly
+// the stats the bars under it show. Split touchdowns and interceptions come from the pass_tds / rush_tds / rec_tds / ints
+// columns (migration 0050); a game log without them gives null for those, shown as a dash. Target share = his targets
+// over his team's targets in the games he played (every player's row counts toward his team's weekly total).
 
-// The game-log columns this needs (added to the page's and the history route's game reads).
-export const LINE_COLUMNS = "targets, receptions, rec_yards, rush_att, rush_yards, pass_yards, tds";
+const BASE_COLUMNS = "targets, receptions, rec_yards, rush_att, rush_yards, pass_yards";
+const SPLIT_COLUMNS = "pass_tds, rush_tds, rec_tds, ints";
 
-// What each position shows, left to right: [field, label].
-export const LINE_FIELDS = {
-  QB: [["games", "Games"], ["pass_yards", "Pass Yds"], ["rush_yards", "Rush Yds"], ["tds", "TDs"]],
-  RB: [["games", "Games"], ["rush_att", "Carries"], ["rush_yards", "Rush Yds"], ["receptions", "Rec"], ["rec_yards", "Rec Yds"], ["tds", "TDs"]],
-  WR: [["games", "Games"], ["targets", "Targets"], ["receptions", "Rec"], ["rec_yards", "Rec Yds"], ["tds", "TDs"], ["target_share", "Tgt Share"]],
-  TE: [["games", "Games"], ["targets", "Targets"], ["receptions", "Rec"], ["rec_yards", "Rec Yds"], ["tds", "TDs"], ["target_share", "Tgt Share"]],
+// The game-log columns to read: the split ones only once the table has them (a select naming a missing column fails,
+// and these reads feed the whole page).
+export async function lineColumns(client) {
+  const { error } = await client.from("player_game_log").select(SPLIT_COLUMNS).limit(1);
+  return error ? BASE_COLUMNS : `${BASE_COLUMNS}, ${SPLIT_COLUMNS}`;
+}
+
+// stat_ranges key -> game-log column.
+const FROM_LOG = {
+  passing_yards: "pass_yards",
+  passing_tds: "pass_tds",
+  passing_interceptions: "ints",
+  rushing_yards: "rush_yards",
+  rushing_tds: "rush_tds",
+  targets: "targets",
+  receptions: "receptions",
+  receiving_yards: "rec_yards",
+  receiving_tds: "rec_tds",
 };
 
-const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 // Team targets per "TEAM|week".
 export function teamTargetIndex(rows) {
@@ -22,21 +35,23 @@ export function teamTargetIndex(rows) {
   for (const g of rows || []) {
     if (!g.team) continue;
     const k = `${g.team}|${g.week}`;
-    out[k] = (out[k] || 0) + num(g.targets);
+    out[k] = (out[k] || 0) + (isNum(g.targets) ? g.targets : 0);
   }
   return out;
 }
 
-// His totals through week `through` (all loaded weeks by default). null when he has no games by then.
+// His totals through week `through` (all loaded weeks by default), plus `games`. A stat the log doesn't carry is null.
+// null when he has no games by then.
 export function seasonLine(games, teamTargets, through = Infinity) {
   const played = (games || []).filter((g) => g.week <= through);
   if (played.length === 0) return null;
-  const line = { games: played.length, targets: 0, receptions: 0, rec_yards: 0, rush_att: 0, rush_yards: 0, pass_yards: 0, tds: 0 };
-  let teamTgt = 0;
-  for (const g of played) {
-    for (const k of ["targets", "receptions", "rec_yards", "rush_att", "rush_yards", "pass_yards", "tds"]) line[k] += num(g[k]);
-    teamTgt += num(teamTargets?.[`${g.team}|${g.week}`]);
+  const line = { games: played.length };
+  for (const [key, col] of Object.entries(FROM_LOG)) {
+    const vals = played.map((g) => g[col]);
+    line[key] = vals.some(isNum) ? vals.reduce((a, v) => a + (isNum(v) ? v : 0), 0) : null;
   }
-  line.target_share = teamTgt > 0 ? Math.round((line.targets / teamTgt) * 1000) / 10 : null; // percent, one decimal
+  let teamTgt = 0;
+  for (const g of played) teamTgt += teamTargets?.[`${g.team}|${g.week}`] || 0;
+  line.target_share = teamTgt > 0 && isNum(line.targets) ? Math.round((line.targets / teamTgt) * 1000) / 10 : null; // percent
   return line;
 }

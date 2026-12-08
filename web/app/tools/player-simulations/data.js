@@ -8,7 +8,7 @@ import { findBio } from "@/lib/portfolio";
 import { fetchAllRows, must } from "@/lib/fetchAllRows";
 import { ARCHETYPE_NEAR_CONFIDENCE } from "@/lib/archetypes";
 import { seasonLabelsByName } from "@/lib/seasonLabels";
-import { LINE_COLUMNS, seasonLine, teamTargetIndex } from "@/lib/seasonLine";
+import { lineColumns, seasonLine, teamTargetIndex } from "@/lib/seasonLine";
 import { byeWeeks, indexGameLog, missedWeeks, recentWeekRows, settleRecent, teamGamesThrough } from "@/lib/teamGames";
 
 // Data layer of Player Season Simulations, split out of page.js so the Compare Player Sims tool reads the same rows.
@@ -136,7 +136,7 @@ export const getCachedWeekData = unstable_cache(
       fetchAllRows(
         publicSupabase,
         "player_game_log",
-        `player_name, team, season, week, opponent, is_home, fantasy_points_ppr, ${LINE_COLUMNS}`,
+        `player_name, team, season, week, opponent, is_home, fantasy_points_ppr, ${await lineColumns(publicSupabase)}`,
         (q) => q.eq("season", latest.season).order("week", { ascending: true }).order("player_name", { ascending: true })
       ),
       loadArchetypes(publicSupabase, latest),
@@ -176,7 +176,7 @@ export const getCachedWeekData = unstable_cache(
 
     return { latest, rows: data || [], totalCount: count || 0, actualProductionByName, recentByName, lastGameWeek, teamGamesByName, missedWeeksByName, byeWeeksByName, lineByName, archetypeByName, groupsByName, seasonLabelsByName: seasonLabelsByName_ };
   },
-  ["player-simulations-latest-week-v3"],
+  ["player-simulations-latest-week-v4"],
   { revalidate: 3600, tags: ["model-data"] }
 );
 

@@ -7,7 +7,7 @@ import { computeOutcomePercentile } from "@/lib/outcomePercentile";
 import { findBio } from "@/lib/portfolio";
 import { byeWeeks, indexGameLog, missedWeeks, recentWeekRows, settleRecent, teamGamesThrough } from "@/lib/teamGames";
 import { positionRanks } from "@/lib/positionRank";
-import { LINE_COLUMNS, seasonLine, teamTargetIndex } from "@/lib/seasonLine";
+import { lineColumns, seasonLine, teamTargetIndex } from "@/lib/seasonLine";
 
 const GAMES_PER_SEASON = 17;
 
@@ -59,11 +59,11 @@ const getGameRows = unstable_cache(
     return fetchAllRows(
       pub,
       "player_game_log",
-      `player_name, team, season, week, opponent, is_home, fantasy_points_ppr, ${LINE_COLUMNS}`,
+      `player_name, team, season, week, opponent, is_home, fantasy_points_ppr, ${await lineColumns(pub)}`,
       (q) => q.eq("season", season).order("week", { ascending: true }).order("player_name", { ascending: true })
     );
   },
-  ["sim-history-games-v2"],
+  ["sim-history-games-v3"],
   { revalidate: 3600, tags: ["model-data"] }
 );
 
