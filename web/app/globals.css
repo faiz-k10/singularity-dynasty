@@ -1923,7 +1923,6 @@ footer .fcoord{font-size:10.5px; color:var(--star-dim); letter-spacing:0.08em;}
 .stat-detail-grid .pctile-vbar-track{width:20px; height:100px;}
 .stat-detail-grid .pctile-bar{height:5px; margin-bottom:6px;}
 .stat-detail-grid .pctile-bar-lg{height:7px; margin-top:6px;}
-.stat-detail-grid .shape-finder-name{padding-bottom:6px;}
 .stat-detail-grid .shape-finder-layers{padding-bottom:2px;}
 /* Shared card chrome for the three panels above -- a shade lighter than
    the void-panel-2 background behind the whole expanded row, with its
@@ -2662,7 +2661,7 @@ tr.stat-row-selected td{background:var(--void-panel);}
    room to show basically any name without truncating. */
 .shape-finder-name{
   all:unset; cursor:pointer; display:flex; justify-content:center; align-items:baseline; gap:6px; width:100%;
-  color:var(--star); font-size:12.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--line);
+  color:var(--star); font-size:12.5px; margin-bottom:4px; /* close over the Floor / Median / Ceiling headings (founder, Dec 8 2026) */
   transition:color .15s ease;
 }
 .shape-finder-name span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
