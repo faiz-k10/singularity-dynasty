@@ -1,6 +1,6 @@
-// Page state kept in the address bar (founder, Dec 6 2026: "a link reopens exactly that view"). Pages read their first state from the
-// server's searchParams (so the server render and the browser agree) and write changes back with history.replaceState -- never a navigation,
-// which would re-render the page on the server and drop full screen (see useClientSort).
+// Page state that arrives in a link (founder, Dec 6 2026: "a link reopens exactly that view"). Pages read their first state from the
+// server's searchParams (so the server render and the browser agree), then clear it from the address so a refresh starts from the
+// default view (Dec 8 2026). Changes made on the page are no longer written back to the address.
 
 // One value from a searchParams object (Next hands an array when a key repeats).
 export function strParam(params, key, fallback = "") {
@@ -15,18 +15,15 @@ export function listParam(params, key, sep = ",") {
   return s ? s.split(sep).map((x) => x.trim()).filter(Boolean) : [];
 }
 
-// Writes several keys at once; null / "" / an empty list removes the key. Lists are joined with `sep`.
-export function writeParams(values, sep = ",") {
+// Takes the given keys out of the address without a navigation (founder, Dec 8 2026: a refresh returns a tool to its default state). A link
+// still opens the view it names -- the page reads it once on arrival -- and the keys are then dropped, so reloading starts fresh.
+export function clearParams(keys) {
   if (typeof window === "undefined") return;
   try {
     const url = new URL(window.location.href);
-    for (const [k, v] of Object.entries(values)) {
-      const list = Array.isArray(v) || v instanceof Set ? [...v] : null;
-      if (v == null || v === "" || (list && list.length === 0)) url.searchParams.delete(k);
-      else url.searchParams.set(k, list ? list.join(sep) : String(v));
-    }
+    for (const k of keys) url.searchParams.delete(k);
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   } catch {
-    // the view still changes on screen
+    // nothing to do
   }
 }

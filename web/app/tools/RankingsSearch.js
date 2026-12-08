@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { listParam, strParam, writeParams } from "@/lib/urlState";
+import { clearParams, listParam, strParam } from "@/lib/urlState";
 import RankingsTable from "./RankingsTable";
 import RankingsToolbar from "./RankingsToolbar";
 import { matchesBadgeFilters } from "./badgeFilters";
@@ -33,7 +33,7 @@ export default function RankingsSearch({
   compareHref, // a Compare Players button at the end of the toolbar (Weekly Projection Rankings)
 }) {
   const showPositionFilter = Array.isArray(positions) && positions.length > 0;
-  // Every filter and the opened players live in the page address too, so a copied link reopens exactly this view (lib/urlState.js):
+  // A link can open a view (lib/urlState.js), read once here and then cleared from the address so a refresh resets the table:
   // ?q= search, ?badges=a,b, ?bm=and, ?teams=BUF,KC, ?view=mine|all, ?lg=<team index>, ?open=Name|Name, ?pos= (owned by the parent).
   const [query, setQuery] = useState(() => strParam(currentParams, "q"));
   const [badgeIds, setBadgeIds] = useState(() => new Set(listParam(currentParams, "badges")));
@@ -56,18 +56,8 @@ export default function RankingsSearch({
     league: strParam(currentParams, "lg", "all"),
   });
   const allPos = !showPositionFilter || selected.length === 0 || selected.length === positions.length;
-  useEffect(() => {
-    writeParams({
-      q: query.trim(),
-      badges: badgeIds,
-      bm: badgeMatch === "and" && badgeIds.size > 0 ? "and" : null,
-      teams: teamIds,
-      pos: allPos ? null : selected,
-      view: !mine?.signedIn ? null : myView.on ? "mine" : "all",
-      lg: myView.on && myView.league !== "all" ? myView.league : null,
-    });
-    writeParams({ open: openNames }, "|");
-  }, [query, badgeIds, badgeMatch, teamIds, allPos, selected, mine?.signedIn, myView.on, myView.league, openNames]);
+  // A link's view is read once above; drop it from the address so a refresh opens the default table (founder, Dec 8 2026).
+  useEffect(() => clearParams(["q", "badges", "bm", "teams", "pos", "view", "lg", "open"]), []);
   function toggleBadge(id) {
     setBadgeIds((prev) => {
       const next = new Set(prev);

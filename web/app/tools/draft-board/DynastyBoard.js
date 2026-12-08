@@ -7,7 +7,7 @@ import DynastyProfile from "./DynastyProfile";
 import DynastyOrbit from "./DynastyOrbit";
 import { FORMATS, MODES, MOVE_MIN, viewBoard } from "@/lib/dynastyBoard";
 import { normalizePlayerName } from "@/lib/portfolio";
-import { listParam, strParam, writeParams } from "@/lib/urlState";
+import { clearParams, listParam, strParam } from "@/lib/urlState";
 import { MyPlayersFilter, MyPlayersNote, mineClass, useMyView } from "../MyPlayers";
 
 const nameOfRow = (r) => r.name;
@@ -321,17 +321,8 @@ export default function DynastyBoard({ rows, meta, mine, gated, params }) {
   // The pane shows the picked player while he is on the list (and matches the search), else the top one shown.
   const open = L.find((p, i) => p.id === pickedId && (!hit || hit[i])) || L.find((_, i) => !hit || hit[i]) || L.find((p) => p.id === pickedId) || L[0] || null;
 
-  const openName = open?.id === pickedId ? open?.name : null;
-  useEffect(() => {
-    writeParams({
-      fmt: format === "sf" ? null : format,
-      mode: mode === "contender" ? null : mode,
-      pos: picked.length && picked.length < POSITIONS.length ? picked : null,
-      q: query.trim(),
-      view: myView.on ? "mine" : null,
-    });
-    writeParams({ player: openName }, "|");
-  }, [format, mode, picked, query, myView.on, openName]);
+  // A link's view is read once on arrival; drop it from the address so a refresh opens the default board (founder, Dec 8 2026).
+  useEffect(() => clearParams(["fmt", "mode", "pos", "q", "view", "player"]), []);
 
   // picking from the spread brings his row into view inside the list
   const pickAndShow = (id) => {
