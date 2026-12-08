@@ -149,8 +149,16 @@ export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, 
     const xR = xPeak + band.t * (xCeiling - xPeak);
     const captionY = y > BASE_Y - 20 ? y - 9 : y + 16; // under the line, or over it when the line is near the baseline labels
     const pct = Math.round(band.chance * 100);
+    // The slice of the hump the chance is about: every score between the two dots, curve top down to the baseline.
+    const slice = [];
+    for (let i = 0; i <= SAMPLES; i++) slice.push(band.t * (1 - i / SAMPLES)); // from the left dot in to the peak...
+    const sx = (u, xEdge) => xPeak + u * (xEdge - xPeak);
+    const sy = (u) => BASE_Y - (0.5 + 0.5 * Math.cos(Math.PI * u)) * (BASE_Y - PEAK_Y);
+    const pts = [...slice.map((u) => [sx(u, xFloor), sy(u)]), ...slice.slice(0, -1).reverse().map((u) => [sx(u, xCeiling), sy(u)])];
+    const slicePath = `M${fmt(xL, BASE_Y)} L${pts.map(([x, yy]) => fmt(x, yy)).join(" L")} L${fmt(xR, BASE_Y)} Z`;
     bandEl = (
       <g className={`outcome-curve-band${pinned ? " is-pinned" : ""}`} pointerEvents="none">
+        <path className="outcome-curve-band-fill" d={slicePath} />
         <line x1={xL} y1={y} x2={xR} y2={y} />
         <circle cx={xL} cy={y} r={4} />
         <circle cx={xR} cy={y} r={4} />
