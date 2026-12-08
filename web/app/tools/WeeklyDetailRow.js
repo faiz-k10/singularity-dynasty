@@ -17,6 +17,7 @@ import { ageOn, formatHeight } from "@/lib/format";
 import { PROFILE_METRICS as METRICS } from "@/lib/statMetrics";
 import Define from "../Define";
 import DashboardShareButton from "../DashboardShareButton";
+import BrandMark from "../BrandMark";
 
 // ROLE = how the offense uses him; PLAYER = what he does with it (which numbers go where: lib/statPanel.js, which also ranks players by group).
 // A number he doesn't have (below the volume gate, or not published) is just left out.
@@ -460,6 +461,12 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
         </div>
       </div>
       {share && (
+        <div className="weekly-player-corner">
+        {/* The brand lockup over the Share button (founder, Dec 8 2026); left out of the share picture, whose card has its own. */}
+        <span className="weekly-player-brand" data-noshot aria-hidden="true">
+          <BrandMark initials />
+          <span className="brand-word">Dynasty Singularity</span>
+        </span>
         <DashboardShareButton
           target=".weekly-detail-wrap"
           title={`${row.player_name} this week`}
@@ -468,6 +475,7 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
           file={`dynasty-singularity-${row.player_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
           className="lab-copy weekly-player-share"
         />
+        </div>
       )}
     </div>
   );

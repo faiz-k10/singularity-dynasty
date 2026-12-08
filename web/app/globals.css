@@ -5447,11 +5447,16 @@ select.lab-select{min-width:200px;}
 .share-table{margin:0 0 22px;}
 /* Share buttons for the share cards (ShareCardButton.js) and the pop-up's download links */
 .share-card-btn{display:inline-flex; align-items:center; gap:7px;}
-.weekly-player-share{position:absolute; top:50%; right:14px; transform:translateY(-50%);}
+.weekly-player-corner{position:absolute; top:50%; right:14px; transform:translateY(-50%); display:flex; flex-direction:column; align-items:flex-end; gap:12px;}
+.weekly-player-brand{display:inline-flex; align-items:center; gap:9px; color:var(--star); font-size:13px; white-space:nowrap;}
+.weekly-player-brand .ring{width:26px; height:26px; flex-shrink:0;}
+/* The centred name + badges need the middle of the strip: below 860px of content width the wordmark would run into them (measured: the tightest of the top players needs ~820), so only the logo stays. */
+.weekly-player-header:has(.weekly-player-corner){container-type:inline-size;}
+@container (max-width:860px){ .weekly-player-brand .brand-word{display:none;} }
 .stat-panel-share{align-self:center; margin-top:14px} /* Share on the opened sims row, under the Season Simulation table (DashboardShareButton.js) */
 .lab-share-downloads{display:flex; flex-wrap:wrap; gap:8px;}
 .lab-share-downloads .lab-copy{text-decoration:none;}
-@media (max-width:640px){ .weekly-player-share{position:static; transform:none; margin:0 auto;} }
+@media (max-width:640px){ .weekly-player-corner{position:static; transform:none; align-items:center; margin:0 auto;} }
 
 /* ---- Dynasty Draft Board, rankings view (app/tools/draft-board/DynastyBoard.js): the tabular recipe -------------------------
    Player rows on the left; boxes that merge rows on the right -- Tied (col 5), Tier (6), Group (7). A heavier rule across a row
