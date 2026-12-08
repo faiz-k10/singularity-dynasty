@@ -10,7 +10,8 @@ import { snapshotPng, toShareCard, uploadShare, blockRects, unionRect, warmShare
 // the usual Share to social pop-up. It pictures what the viewer can already see, so it can never show more than their plan allows.
 // The button itself is left out of the picture. `blocks`: for a tall dashboard, the sections to lay out in columns;
 // `head`: the identity pieces to centre across the top of that layout; `only`: crop the picture to the region these cover (app/snapshot.js).
-export default function DashboardShareButton({ target, blocks, head, only, title, caption, heading, file = "dynasty-singularity", label = "Share", className = "lab-copy" }) {
+// `strip={false}`: no branded strip -- for a dashboard that carries the brand lockup itself, so the picture shows it where it is on screen.
+export default function DashboardShareButton({ target, blocks, head, only, title, caption, heading, strip = true, file = "dynasty-singularity", label = "Share", className = "lab-copy" }) {
   const btn = useRef(null);
   const [open, setOpen] = useState(false);
   const urls = useRef([]);
@@ -27,7 +28,7 @@ export default function DashboardShareButton({ target, blocks, head, only, title
       // measured before the picture is drawn, from the page as it is
       const parts = only ? unionRect(el, only) : blocks ? blockRects(el, blocks, { head }) : null;
       const shot = await snapshotPng(el);
-      const card = await toShareCard(shot, { right: heading }, parts, { type: "image/jpeg" });
+      const card = await toShareCard(shot, strip ? { right: heading } : null, parts, { type: "image/jpeg" });
       const preview = URL.createObjectURL(card), full = URL.createObjectURL(shot);
       urls.current.push(preview, full);
       // phones see the full dashboard (tall, like the screen it came from) by default; the wide card is still the link preview
@@ -42,7 +43,7 @@ export default function DashboardShareButton({ target, blocks, head, only, title
         ],
       };
     },
-    [target, blocks, head, only, title, caption, heading, file]
+    [target, blocks, head, only, title, caption, heading, strip, file]
   );
   return (
     <>

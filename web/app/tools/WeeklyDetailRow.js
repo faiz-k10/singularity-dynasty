@@ -462,8 +462,8 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
       </div>
       {share && (
         <div className="weekly-player-corner">
-        {/* The brand lockup over the Share button (founder, Dec 8 2026); left out of the share picture, whose card has its own. */}
-        <span className="weekly-player-brand" data-noshot aria-hidden="true">
+        {/* The brand lockup over the Share button (founder, Dec 8 2026). The share picture keeps it here, in the header, and has no strip of its own. */}
+        <span className="weekly-player-brand" aria-hidden="true">
           <BrandMark initials />
           <span className="brand-word">Dynasty Singularity</span>
         </span>
@@ -471,6 +471,7 @@ export function PlayerHeaderPanel({ row, share = false, logoByName = false }) {
           target=".weekly-detail-wrap"
           title={`${row.player_name} this week`}
           heading="Weekly Projection Rankings"
+          strip={false}
           caption={`${row.player_name} this week: ${isBye(row.opponent) ? "on a bye" : `${row.projection?.toFixed(1)} median, ${row.floor?.toFixed(1)} to ${row.ceiling?.toFixed(1)} range`}.`}
           file={`dynasty-singularity-${row.player_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
           className="lab-copy weekly-player-share"
