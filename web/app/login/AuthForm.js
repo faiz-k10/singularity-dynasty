@@ -150,7 +150,7 @@ export default function AuthForm({ mode, next, shown = {}, showResend, actions }
           {/* ticked to start; beehiiv (which sends the newsletter) only takes people who chose it */}
           <label className="auth-check">
             <input type="checkbox" name="newsletter" defaultChecked />
-            <span>Send me The Singularity Drive, the free Tuesday newsletter</span>
+            <span>Send me The Singularity Drive,<br />the free Tuesday newsletter</span>
           </label>
         </>
       )}
