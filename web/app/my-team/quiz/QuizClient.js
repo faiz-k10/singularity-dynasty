@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import QuizTraits from "../../quizTraits";
 import { submitGmArchetypeQuiz } from "../actions";
 
 export default function QuizClient({ questions, initialResult }) {
@@ -35,6 +36,15 @@ export default function QuizClient({ questions, initialResult }) {
         <div className="quiz-result-label">Your GM Archetype</div>
         <h2 className="quiz-result-title">{result.label}</h2>
         <p className="quiz-result-blurb">{result.blurb}</p>
+        <QuizTraits traits={result.traits} />
+        {result.edge && (
+          <dl className="mq-notes">
+            <dt>Your edge</dt>
+            <dd>{result.edge}</dd>
+            <dt>Watch out for</dt>
+            <dd>{result.watch}</dd>
+          </dl>
+        )}
         <button
           type="button"
           className="btn-ghost"

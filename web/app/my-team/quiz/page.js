@@ -35,7 +35,7 @@ export default async function GmArchetypeQuizPage() {
         <div className="eyebrow">My Team</div>
         <h1>What Kind of GM Are You?</h1>
         <p className="tool-sub">
-          Four questions, no roster required. We&apos;ll compare this to what your
+          Ten questions, no roster required. We&apos;ll compare this to what your
           actual team says about you once Team Analysis ships.
         </p>
 

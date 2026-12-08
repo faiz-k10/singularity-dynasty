@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import BotGuard from "./BotGuard";
+import QuizTraits from "./quizTraits";
 import { GM_ARCHETYPE_QUESTIONS as QS } from "@/lib/insights/gmArchetype";
 
-// The Dynasty Manager quiz = the newsletter sign-up (founder, Nov 16 2026): four questions one at a time, then first name, last
+// The Dynasty Manager quiz = the newsletter sign-up (founder, Nov 16 2026; ten questions since Dec 8 2026): the questions one at a time, then first name, last
 // name and email; the answer is which kind of dynasty manager you are, and you're on the Singularity Drive. Saved by
 // app/api/subscribe (the server scores the answers itself). Anti-bot: BotGuard (honeypot, fill time, Turnstile).
 export default function ManagerQuiz({ source = "quiz", compact = false }) {
@@ -57,6 +58,15 @@ export default function ManagerQuiz({ source = "quiz", compact = false }) {
         <div className="mq-k">You are</div>
         <div className="mq-result">{result.label}</div>
         {result.blurb && <p className="mq-blurb">{result.blurb}</p>}
+        <QuizTraits traits={result.traits} />
+        {result.edge && (
+          <dl className="mq-notes">
+            <dt>Your edge</dt>
+            <dd>{result.edge}</dd>
+            <dt>Watch out for</dt>
+            <dd>{result.watch}</dd>
+          </dl>
+        )}
         <p className="mq-fine">You&apos;re on the Singularity Drive. The first one lands next Tuesday, written for your style.</p>
       </div>
     );

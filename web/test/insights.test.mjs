@@ -1,27 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scoreGmArchetype } from "../lib/insights/gmArchetype.js";
 import { computeSeasonRecordBadge } from "../lib/insights/seasonRecord.js";
 import { computePortfolioSummary } from "../lib/insights/portfolioSummary.js";
 import { registerInsight, getInsight } from "../lib/insights/registry.js";
 
-test("scoreGmArchetype: all-aggressive answers land on the top archetype", () => {
-  const result = scoreGmArchetype({ window: 2, riskInDraft: 2, tradeStyle: 2, benchStash: 2 });
-  assert.equal(result.key, "boom_bust_gambler");
-  assert.equal(result.score, 8);
-});
-
-test("scoreGmArchetype: all-patient answers land on the bottom archetype", () => {
-  const result = scoreGmArchetype({ window: -2, riskInDraft: -2, tradeStyle: -2, benchStash: -2 });
-  assert.equal(result.key, "patient_architect");
-  assert.equal(result.score, -8);
-});
-
-test("scoreGmArchetype: missing answers count as 0, not a crash", () => {
-  const result = scoreGmArchetype({ window: 1 });
-  assert.equal(result.score, 1);
-  assert.equal(result.key, "opportunist");
-});
+// The manager quiz's scoring is tested in gmArchetype.test.mjs.
 
 test("computeSeasonRecordBadge: tiers by win count", async () => {
   assert.equal((await computeSeasonRecordBadge({ settings: { record: "11-2" } })).tier, "gold");

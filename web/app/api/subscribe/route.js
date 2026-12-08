@@ -7,7 +7,7 @@ import { GM_ARCHETYPE_QUESTIONS, scoreGmArchetype } from "@/lib/insights/gmArche
 import { allowHit, clientIp } from "@/lib/rateLimit";
 import { tooFast, verifyTurnstile } from "@/lib/turnstile";
 
-// The newsletter sign-up = the Dynasty Manager quiz (app/ManagerQuiz.js: first name, last name, email + the four questions). Anti-bot, in order: same-site only; a hidden "website" field people never fill and a form sent faster than a
+// The newsletter sign-up = the Dynasty Manager quiz (app/ManagerQuiz.js: first name, last name, email + the ten questions). Anti-bot, in order: same-site only; a hidden "website" field people never fill and a form sent faster than a
 // person can (both told "ok" and nothing is saved, so a bot learns nothing); 5 sign-ups per address per 10 minutes; Turnstile
 // once its keys are set (lib/turnstile.js).
 const hits = new Map();
@@ -41,7 +41,7 @@ export async function POST(request) {
     if (!res.ok) return NextResponse.json({ ok: false, error: "That doesn't look like an email address." }, { status: 400 });
     // hand them to beehiiv (where the newsletter is sent) after answering, so beehiiv's speed never slows the quiz
     after(() => pushSubscriber({ email: body.email, first, last, type: result.label, source: "quiz" }));
-    return NextResponse.json({ ok: true, result: { label: result.label, blurb: result.blurb, key: result.key } });
+    return NextResponse.json({ ok: true, result: { label: result.label, blurb: result.blurb, key: result.key, edge: result.edge, watch: result.watch, traits: result.traits } });
   } catch (e) {
     console.error("[subscribe]", e.message);
     return NextResponse.json({ ok: false, error: "Couldn't save that just now. Please try again." }, { status: 500 });
