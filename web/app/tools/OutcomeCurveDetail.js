@@ -76,6 +76,7 @@ function humpHalf(xPeak, xEdge) {
 
 export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, floorPct, medianPct, ceilingPct }) {
   const [hoverH, setHoverH] = useState(null); // the pointed-at height on the hump, as a share of the peak (lib/curveBand.js)
+  const [pinned, setPinned] = useState(false); // a click freezes the line where it is; the next click lets it follow the pointer again
   if (![floor, median, ceiling].every((v) => typeof v === "number" && Number.isFinite(v))) {
     return null;
   }
@@ -120,10 +121,12 @@ export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, 
     `Its width is drawn relative to the widest range in this week's pool.`;
 
   // Hover band (founder, Dec 8 2026): point anywhere on the hump and a level line runs across it at that height, a dot at each
-  // end with its score, and under the line the chance he lands between the two. Touch: a tap shows it and it stays until the
-  // next tap. Off the hump (or on a tail wedge) it hides.
+  // end with its score, and under the line the chance he lands between the two. A click freezes it there (it stays when the
+  // pointer leaves); the next click lets it follow the pointer again. Touch: a tap shows and freezes it, the next tap moves it.
+  // Off the hump (or on a tail wedge) it hides.
   const band = hoverH == null ? null : bandAt(hoverH, floor, median, ceiling);
-  function track(e) {
+  function track(e, force = false) {
+    if (pinned && !force) return;
     const svg = e.currentTarget;
     const m = svg.getScreenCTM();
     if (!m) return;
@@ -133,6 +136,12 @@ export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, 
     const inside = b && pt.x >= xPeak + b.t * (xFloor - xPeak) && pt.x <= xPeak + b.t * (xCeiling - xPeak);
     setHoverH(inside ? Math.min(1, h) : null);
   }
+  function togglePin(e) {
+    if (pinned) {
+      setPinned(false);
+      track(e, true); // back to following the pointer, from where it is now
+    } else if (hoverH != null) setPinned(true);
+  }
   let bandEl = null;
   if (band) {
     const y = BASE_Y - hoverH * (BASE_Y - PEAK_Y);
@@ -141,7 +150,7 @@ export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, 
     const captionY = y > BASE_Y - 20 ? y - 9 : y + 16; // under the line, or over it when the line is near the baseline labels
     const pct = Math.round(band.chance * 100);
     bandEl = (
-      <g className="outcome-curve-band" pointerEvents="none">
+      <g className={`outcome-curve-band${pinned ? " is-pinned" : ""}`} pointerEvents="none">
         <line x1={xL} y1={y} x2={xR} y2={y} />
         <circle cx={xL} cy={y} r={4} />
         <circle cx={xR} cy={y} r={4} />
@@ -160,9 +169,10 @@ export default function OutcomeCurveDetail({ floor, median, ceiling, maxSpread, 
       viewBox={`0 ${-TOP_PAD} ${WIDTH} ${HEIGHT + TOP_PAD}`}
       role="img"
       aria-label={title}
-      onPointerMove={track}
-      onPointerDown={track}
-      onPointerLeave={(e) => e.pointerType !== "touch" && setHoverH(null)}
+      onPointerMove={(e) => track(e)}
+      onPointerDown={(e) => track(e)}
+      onPointerLeave={(e) => !pinned && e.pointerType !== "touch" && setHoverH(null)}
+      onClick={togglePin}
     >
       <path className="outcome-curve-tail-floor" d={leftTailPath} />
       <path className="outcome-curve-tail-ceiling" d={rightTailPath} />
