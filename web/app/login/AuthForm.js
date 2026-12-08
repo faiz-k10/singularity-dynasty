@@ -24,7 +24,7 @@ function Submit({ action, label, busy, primary, ready, skipChecks }) {
   );
 }
 
-function Password({ id, name, autoComplete, label, required }) {
+function Password({ id, name, autoComplete, label, required, placeholder, onValue, inputRef }) {
   const [show, setShow] = useState(false);
   const [caps, setCaps] = useState(false);
   const onKey = (e) => setCaps(Boolean(e.getModifierState?.("CapsLock")));
@@ -41,7 +41,9 @@ function Password({ id, name, autoComplete, label, required }) {
           minLength={autoComplete === "new-password" ? 8 : undefined}
           autoComplete={autoComplete}
           className="feed-input auth-input"
-          placeholder="••••••••"
+          placeholder={placeholder}
+          ref={inputRef}
+          onChange={(e) => onValue?.(e.target.value)}
           onKeyUp={onKey}
           onKeyDown={onKey}
           onBlur={() => setCaps(false)}
@@ -105,6 +107,16 @@ export default function AuthForm({ mode, next, shown = {}, showResend, actions }
   const [waited, setWaited] = useState(!TURNSTILE);
   const [email, setEmail] = useState(shown.email || "");
   const [typo, setTypo] = useState(null);
+  // Passwords are checked here before anything is sent (Dec 7 2026: a mismatch used to round-trip to the server, which never keeps
+  // passwords, so both boxes came back empty). The browser blocks the submit with this message; an empty confirm box (signing in on the
+  // combined form) is never flagged.
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const confirmRef = useRef(null);
+  const mismatch = Boolean(pw2) && pw2 !== pw;
+  useEffect(() => {
+    confirmRef.current?.setCustomValidity(mismatch ? "The two passwords don't match." : "");
+  }, [mismatch]);
   useEffect(() => {
     if (waited) return;
     const t = setTimeout(() => setWaited(true), CHECK_WAIT_MS);
@@ -141,11 +153,33 @@ export default function AuthForm({ mode, next, shown = {}, showResend, actions }
         </p>
       )}
 
-      <Password id="password" name="password" label="PASSWORD" required autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+      <Password
+        id="password"
+        name="password"
+        label="PASSWORD"
+        required
+        autoComplete={mode === "signup" ? "new-password" : "current-password"}
+        placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+        onValue={setPw}
+      />
 
       {up && (
         <>
-          <Password id="confirm" name="confirm" label="CONFIRM PASSWORD" autoComplete="new-password" required={mode === "signup"} />
+          <Password
+            id="confirm"
+            name="confirm"
+            label="CONFIRM PASSWORD"
+            autoComplete="new-password"
+            required={mode === "signup"}
+            placeholder={mode === "signup" ? "Type it again" : "Type it again (new accounts)"}
+            onValue={setPw2}
+            inputRef={confirmRef}
+          />
+          {pw2 && (
+            <p className="auth-hint mono" role="status">
+              {mismatch ? <span className="is-bad">Doesn&apos;t match yet.</span> : <span className="is-ok">✓ Passwords match</span>}
+            </p>
+          )}
           <SleeperField initial={shown.sleeper} check={actions.checkSleeper} required={mode === "signup"} />
           {/* ticked to start; beehiiv (which sends the newsletter) only takes people who chose it */}
           <label className="auth-check">
