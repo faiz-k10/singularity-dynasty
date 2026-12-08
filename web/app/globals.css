@@ -2776,7 +2776,7 @@ tr.stat-row-selected td{background:var(--void-panel);}
   .role-block-tags .archetype-pill{font-size:10.5px; padding:3px 8px; white-space:nowrap; flex:0 0 auto;} /* whole words, never "..." -- a tag that does not fit drops to the next line (Nov 10 2026) */
 }
 .archetype-pill-compact{grid-column:1; grid-row:1; justify-self:start; align-self:center; padding:2px 8px; font-size:10.5px; line-height:1.3; letter-spacing:0; white-space:nowrap;}
-.role-block{text-align:center; margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed var(--line); container-type:inline-size;}
+.role-block{text-align:center; margin-bottom:0; padding-bottom:6px; border-bottom:1px dashed var(--line); container-type:inline-size;} /* sits right on the table under it (founder, Dec 8 2026) */
 .role-block-caption{font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--star-dim); margin-bottom:6px;}
 /* Every tag caption on ONE line (founder, Dec 8 2026): no width cap, the line runs into the panel's side padding, and its size
    follows the panel and its own length (--len, set in PlayerSimSearch.js; ~0.5em a character in the serif) so a narrow panel
