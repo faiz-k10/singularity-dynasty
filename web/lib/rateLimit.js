@@ -24,3 +24,14 @@ export function clientIp(headerList) {
   const first = (v) => (v || "").split(",")[0].trim();
   return first(headerList.get("x-vercel-forwarded-for")) || first(headerList.get("x-real-ip")) || first(headerList.get("x-forwarded-for")) || "local";
 }
+
+// The same window, split in two so a caller can count only the attempts that matter (sign-in counts failed passwords, sign-up counts
+// accounts actually requested -- a typo caught before anything is sent must never use up someone's tries). Pure.
+export function isLimited(hits, key, now, limit, windowMs) {
+  return (hits.get(key) || []).filter((t) => now - t < windowMs).length >= limit;
+}
+export function recordHit(hits, key, now, windowMs) {
+  const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  hits.set(key, recent);
+}

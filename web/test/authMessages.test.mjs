@@ -6,10 +6,11 @@ test("authErrorCode: Supabase errors map to fixed messages", () => {
   assert.equal(authErrorCode({ code: "invalid_credentials", message: "Invalid login credentials" }), "credentials");
   assert.equal(authErrorCode({ message: "Email not confirmed" }), "unconfirmed");
   assert.equal(authErrorCode({ code: "weak_password" }), "weak-password");
-  assert.equal(authErrorCode({ code: "over_email_send_rate_limit" }), "rate-limit");
+  assert.equal(authErrorCode({ code: "over_email_send_rate_limit" }), "email-busy");
+  assert.equal(authErrorCode({ code: "over_request_rate_limit" }), "rate-limit");
   assert.equal(authErrorCode({ message: "For security purposes, you can only request this after 30 seconds." }), "rate-limit");
   assert.equal(authErrorCode({ message: "something new" }), "unknown");
-  for (const c of ["credentials", "unconfirmed", "weak-password", "rate-limit", "unknown"]) assert.ok(AUTH_ERRORS[c]);
+  for (const c of ["credentials", "unconfirmed", "weak-password", "rate-limit", "email-busy", "captcha", "unknown"]) assert.ok(AUTH_ERRORS[c]);
 });
 
 test("safeNext: same-site paths only", () => {

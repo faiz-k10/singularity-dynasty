@@ -3,9 +3,10 @@
 // ("Your account is locked, call ...") on our sign-in page.
 export const AUTH_ERRORS = {
   credentials: "That email and password don't match an account.",
-  unconfirmed: "Confirm your email first: open the link we sent you, then sign in. Didn't get it? Use Create Account again to resend it.",
+  unconfirmed: "Confirm your email first: open the link we sent you, then sign in. Can't find it? Check your spam folder, or send it again below.",
   "weak-password": "Use a password of at least 8 characters.",
-  "rate-limit": "Too many attempts. Wait a few minutes and try again.",
+  "rate-limit": "Too many tries in a short time. Please wait 15 minutes and try again.",
+  "email-busy": "Our email system is busy for a moment. Wait a few minutes, then press the button again; what you typed is kept.",
   "missing-fields": "Enter your email and a password.",
   "link-expired":
     "That link has expired or was opened on another device. If you were confirming your email, it's confirmed: sign in below. To reset your password, request a new link.",
@@ -14,13 +15,14 @@ export const AUTH_ERRORS = {
   "reset-needs-session": "Open the reset link from your email to set a new password.",
   "missing-sleeper": "Enter your Sleeper username to create an account.",
   "sleeper-not-found": "We couldn't find that Sleeper username. Check the spelling (it's the name on your Sleeper profile) and try again.",
-  captcha: "We couldn't confirm you're a person. Finish the check above the buttons and try again.",
+  captcha: "The quick security check didn't go through. Press the button again (if a box appears above it, tick it first).",
   unknown: "Something went wrong. Please try again.",
 };
 
 export const AUTH_MESSAGES = {
   "check-email": "Check your email to confirm your account, then sign in. Your 14 days of Explorer have started.",
   "check-email-trial-used": "Check your email to confirm your account, then sign in. That Sleeper account already used its free Explorer trial, so this account starts on Stargazer.",
+  resent: "If that email is waiting to be confirmed, a new link is on its way. It can take a minute; check your spam folder too.",
   "reset-sent": "If that email has an account, a link to reset the password is on its way.",
   "signed-out": "You're signed out.",
   "account-deleted": "Your account and everything saved with it have been deleted. Any subscription was canceled.",
@@ -35,6 +37,7 @@ export function authErrorCode(error) {
   if (code === "same_password") return "same-password";
   if (code === "weak_password" || msg.includes("password should")) return "weak-password";
   if (code === "captcha_failed" || msg.includes("captcha")) return "captcha";
+  if (code === "over_email_send_rate_limit" || msg.includes("email rate limit")) return "email-busy";
   if (code.startsWith("over_") || msg.includes("rate limit") || msg.includes("security purposes")) return "rate-limit";
   return "unknown";
 }

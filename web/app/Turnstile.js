@@ -36,9 +36,17 @@ export default function Turnstile({ onToken, action }) {
         sitekey: KEY,
         action,
         theme: document.documentElement.dataset.theme === "light" ? "light" : "auto",
+        // Invisible unless Cloudflare needs the visitor to tick a box; an expired token renews itself, and a failed check tries again
+        // once (Dec 7 2026: a stale or failed token was behind "we couldn't confirm you're a person").
+        appearance: "interaction-only",
+        "refresh-expired": "auto",
         callback: (t) => cb.current?.(t),
         "expired-callback": () => cb.current?.(""),
-        "error-callback": () => cb.current?.(""),
+        "error-callback": () => {
+          cb.current?.("");
+          setTimeout(() => { try { if (id != null) window.turnstile?.reset(id); } catch {} }, 1500);
+          return true;
+        },
       });
     }).catch(() => {});
     return () => { dead = true; if (id != null) try { window.turnstile?.remove(id); } catch {} };
